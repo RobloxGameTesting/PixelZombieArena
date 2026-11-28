@@ -1,0 +1,926 @@
+local Fx = require(script.Parent.Parent.Fx)
+local Haptics = require(script.Parent.Parent.Haptics)
+local Sounds = require(script.Parent.Parent.Sounds)
+local Create = require(script.Parent.Parent.UI.Create)
+local PixelUi = require(script.Parent.Parent.UI.PixelUi)
+
+local v = { Color3.fromRGB(176, 140, 92), Color3.fromRGB(140, 106, 66), Color3.fromRGB(208, 176, 122) }
+
+local color = Color3.fromRGB(235, 64, 52)
+local color2 = Color3.fromRGB(122, 84, 52)
+local color3 = Color3.fromRGB(46, 30, 20)
+local color4 = Color3.fromRGB(176, 238, 96)
+local color5 = Color3.fromRGB(156, 222, 92)
+local color6 = Color3.fromRGB(104, 168, 70)
+local color7 = Color3.fromRGB(172, 142, 106)
+local v2 = { Color3.fromRGB(150, 120, 88), Color3.fromRGB(116, 92, 66), Color3.fromRGB(190, 164, 126) }
+local v3 = { Color3.fromRGB(122, 84, 52), Color3.fromRGB(152, 110, 72), Color3.fromRGB(90, 62, 40) }
+local v4 = { Color3.fromRGB(214, 170, 96), Color3.fromRGB(176, 128, 70), Color3.fromRGB(240, 204, 134) }
+local color8 = Color3.fromRGB(255, 190, 80)
+
+local DropPodViews = {}
+DropPodViews.__index = DropPodViews
+
+function DropPodViews.new(matchView)
+	local object = setmetatable({}, DropPodViews)
+	object.matchView = matchView
+	object.view = matchView.view
+	object.list = {}
+	object.splits = {}
+	object.collapses = {}
+	object.splitHandled = {}
+	return object
+end
+
+local function zoneIdOf(id: number) -- 2 equivalent calls inferred from this helper
+	return `pod{id}`
+end
+
+function DropPodViews:art(p: string)
+	local pixel = self.matchView.pixel
+	local fx = pixel and pixel.fx
+	return if fx and fx.sprites:get(p) then fx else nil
+end
+
+local v5 = {
+	ScrapPod = {
+		{ "fx_sporepod_", "fx_scrappod_" },
+		{ "zombie_SporePod_", "zombie_ScrapPod_" }
+	}
+}
+
+local v6 = {
+	ScrapPod = { fx_sporepod_spore = "fx_scrappod_smoke" }
+}
+
+local v7 = { ScrapPod = "fx_scrappod_lid" }
+
+local v8 = { ScrapPod = 0.88 }
+local function podPitch(p) -- 5 equivalent calls inferred from this helper
+	return p and v8[p.kind] or 1
+end
+
+function DropPodViews:podName(p, value: string)
+	local v9 = p and v6[p.kind]
+	local selected = v9 and v9[value]
+
+	if selected and self:art(selected) then
+		return selected
+	end
+
+	local v10 = p and v5[p.kind]
+
+	if not v10 then
+		return value
+	end
+
+	for _, v11 in v10 do
+		local v12 = v11[1]
+		local v13 = v11[2]
+
+		if string.sub(value, 1, #v12) == v12 then
+			local v14 = v13 .. string.sub(value, #v12 + 1)
+
+			if self:art(v14) then
+				return v14
+			end
+
+			break
+		end
+	end
+
+	return value
+end
+
+local function buildPod(effects)
+	local pod = Create("Frame", {
+		Name = "SporePodFall",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(46, 58),
+		BackgroundColor3 = color2,
+		BorderSizePixel = 0,
+		ZIndex = 60,
+		Parent = effects
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		Create("UIStroke", { Color = color3, Thickness = 3 })
+	})
+
+	for k, v9 in { -0.22, 0, 0.22 } do
+		Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5 + v9, 0.5),
+			Size = UDim2.new(0, 4, k == 2 and 0.62 or 0.42, 0),
+			BackgroundColor3 = color4,
+			BorderSizePixel = 0,
+			ZIndex = 61,
+			Parent = pod
+		}, { Create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	end
+
+	return pod
+end
+
+function DropPodViews:warn(data, p: number)
+	if typeof(data.id) ~= "number" or typeof(data.x) ~= "number" or typeof(data.y) ~= "number" then
+		return
+	end
+
+	if self.list[data.id] then
+		return
+	end
+
+	local matchView = self.matchView
+	local layers = self.view.layers
+	local delay = math.max(0.05, tonumber(data.land) or 1.8)
+	local r = tonumber(data.r) or 70
+	self.sideFlip = not self.sideFlip
+	local v9 = self.sideFlip and 1 or -1
+	local v10 = math.rad(30 + math.random() * 10)
+	local v11 = {
+		x = data.x,
+		y = data.y,
+		startAt = p,
+		landAt = p + delay,
+		landed = false,
+		trailAt = p,
+		zoneId = zoneIdOf(data.id), -- inferred equivalent call
+		fromX = v9 * 460 * math.tan(v10),
+		tilt = v9 * math.deg(v10),
+		kind = typeof(data.kind) ~= "string" and "SporePod" or data.kind
+	}
+
+	matchView.hazards:onZone({
+		id = v11.zoneId,
+		x = data.x,
+		y = data.y,
+		radius = r,
+		delay = delay,
+		color = color,
+		look = "pod",
+		enemy = true
+	})
+
+	local podName = self:podName(v11, "fx_sporepod_fall")
+	local art = self:art(podName)
+
+	if art then
+		v11.fallFx = art:play(podName, data.x + v11.fromX, data.y - 460, {
+			loop = true,
+			z = 60,
+			always = true,
+			rotation = v11.tilt
+		})
+	end
+
+	if not v11.fallFx then
+		v11.pod = buildPod(layers.Effects)
+	end
+
+	local podName2 = self:podName(v11, "fx_sporepod_shadow")
+
+	if self:art(podName2) then
+		v11.shadowArt = podName2
+	elseif matchView.pixel then
+		v11.shadow = PixelUi.flatGlow(PixelUi.worldUnit(), {
+			Position = UDim2.fromScale(data.x, data.y),
+			Size = UDim2.fromOffset(19.2, 6.6),
+			ImageColor3 = Color3.new(0, 0, 0),
+			ImageTransparency = 0.85,
+			Parent = layers.Marks
+		})
+
+		v11.pixelShadow = true
+	else
+		v11.shadow = Fx.shadow(layers.Marks, data.x, data.y, 19.2, 6.6, {
+			round = true,
+			alpha = 0.15
+		})
+	end
+
+	self.list[data.id] = v11
+	self:draw(v11, p)
+	Sounds.play("PodFall", matchView:volumeAt(data.x, data.y), podPitch(v11)) -- inferred equivalent call
+end
+
+local function setShadowAlpha(state, p: number) -- 1 equivalent call inferred from this helper
+	if not state.shadow then
+		return
+	end
+
+	if state.pixelShadow then
+		state.shadow.ImageTransparency = p
+	else
+		state.shadow.BackgroundTransparency = p
+	end
+end
+
+function DropPodViews:clearFall(state)
+	local pixel = self.matchView.pixel
+	local fx = pixel and pixel.fx
+
+	if state.fallFx then
+		if fx then
+			fx:stop(state.fallFx)
+		end
+
+		state.fallFx = nil
+	end
+
+	if state.shadowFx then
+		if fx then
+			fx:stop(state.shadowFx)
+		end
+
+		state.shadowFx = nil
+	end
+
+	state.shadowArt = nil
+
+	if state.shadow then
+		state.shadow:Destroy()
+		state.shadow = nil
+	end
+
+	if state.pod then
+		state.pod:Destroy()
+		state.pod = nil
+	end
+end
+
+local function falling(item): boolean -- 1 equivalent call inferred from this helper
+	return item.fallFx ~= nil or item.pod ~= nil
+end
+
+function DropPodViews:draw(state, p: number)
+	local v9 = math.max(0.05, state.landAt - state.startAt)
+	local v10 = math.clamp((p - state.startAt) / v9, 0, 1)
+	local v11 = state.landed and 0 or 1 - v10 * v10
+	local v12 = v11 * 460
+	local v13 = state.x + (state.fromX or 0) * v11
+	local rotation = state.landed and 0 or state.tilt or 0
+
+	if state.fallFx then
+		local fx = self.matchView.pixel.fx
+		fx:move(state.fallFx, v13, state.y - v12)
+		state.fallFx.holder.Rotation = rotation
+		local podName = self:podName(state, "fx_sporepod_spore")
+
+		if not state.landed and state.trailAt <= p and v12 > 30 and fx.sprites:get(podName) then
+			state.trailAt = p + 0.07
+			local v14 = math.rad(rotation)
+
+			fx:play(podName, v13 + math.sin(v14) * 34 + (math.random() - 0.5) * 8, state.y - v12 - math.cos(v14) * 34, {
+				z = 59
+			})
+		end
+	elseif state.pod then
+		local v14 = state.y - 29
+		state.pod.Position = UDim2.fromScale(v13, v14 - v12)
+		state.pod.Rotation = rotation + math.sin(os.clock() * 12) * 10 * (1 - v10)
+
+		if not state.landed and state.trailAt <= p and v12 > 20 then
+			state.trailAt = p + 0.05
+			local v15 = math.rad(rotation)
+			self.matchView.effects:puff(
+				v13 + math.sin(v15) * 58 * 0.6 + (math.random() - 0.5) * 14,
+				v14 - v12 - math.cos(v15) * 58 * 0.6,
+				14 + math.random() * 8,
+				color5,
+				0.5
+			)
+		end
+	end
+
+	if state.shadowArt then
+		local v14 = math.clamp(math.floor(v10 * 4) + 1, 1, 4)
+
+		if v14 ~= state.shadowFrame then
+			local fx = self.matchView.pixel.fx
+
+			if state.shadowFx then
+				fx:stop(state.shadowFx)
+			end
+
+			state.shadowFx = fx:play(state.shadowArt, v13, state.y, {
+				first = v14,
+				count = 1,
+				loop = true,
+				layer = "Marks",
+				always = true
+			})
+
+			state.shadowFrame = v14
+		end
+	elseif state.shadow then
+		local v14 = v10 * 0.7 + 0.3
+		state.shadow.Size = UDim2.fromOffset(v14 * 64, v14 * 22)
+		setShadowAlpha(state, 1 - (v10 * 0.4 + 0.15)) -- inferred equivalent call
+	end
+
+	if not state.landed and state.landAt <= p then
+		state.landed = true
+
+		if state.pod then
+			state.pod.Rotation = 0
+		end
+
+		if state.fallFx then
+			state.fallFx.holder.Rotation = 0
+			self.matchView.pixel.fx:move(state.fallFx, state.x, state.y)
+		end
+	end
+end
+
+function DropPodViews:podView(p)
+	local enemies = self.matchView.enemies
+	return p.enemyId and enemies and enemies.views[p.enemyId]
+end
+
+function DropPodViews:land(p)
+	local item = self.list[p.id]
+
+	if not item then
+		return
+	end
+
+	local matchView = self.matchView
+	matchView.hazards:onZoneEnd({ id = item.zoneId })
+	item.landed = true
+	item.landedAt = os.clock()
+	item.endFall = os.clock() + 0.15
+	item.enemyId = p.enemyId
+	local x = item.x
+	local y = item.y
+	local effects = matchView.effects
+	local podName = self:podName(item, "fx_sporepod_dust")
+	local art = self:art(podName)
+
+	if art then
+		art:play(podName, x, y, { z = 4 })
+		local podName2 = self:podName(item, "fx_sporepod_mark")
+
+		if art.sprites:get(podName2) then
+			art:play(podName2, x, y, { layer = "Marks", life = 6, fade = 1.5 })
+		end
+	else
+		effects:dust(x, y + 6, 120, color7)
+		effects:ring(x, y, 70, color7)
+		effects:gibs(x, y, v2, 6, 0.9)
+	end
+
+	local volumeAt = matchView:volumeAt(x, y)
+	Sounds.play("PodLand", volumeAt, podPitch(item)) -- inferred equivalent call
+
+	if volumeAt > 0.3 then
+		Haptics.play("boom", 0.35 * volumeAt * volumeAt)
+	end
+end
+
+function DropPodViews:dressPod(p, p2)
+	p.dressed = true
+	local figure = p2.figure
+	figure.idleAnimate = true
+	self.matchView.enemies:showHp(p2, p2.hpShare, false)
+
+	if self.matchView.night and figure.setOverlay and figure.sprites then
+		figure:setOverlay("glow", true)
+
+		local formatted = `{figure.names and figure.names.normal or "zombie_SporePod"}_release`
+		local v9 = figure.sprites:get(formatted)
+
+		if v9 and figure.bodyNames then
+			figure.bodyNames[v9] = formatted
+		end
+	end
+end
+
+function DropPodViews:open(p)
+	local item = self.list[p.id]
+
+	if not item then
+		return
+	end
+
+	local x = item.x
+	local y = item.y
+	local matchView = self.matchView
+	local podView = self:podView(item)
+
+	if podView and podView.figure.playClip and podView.figure:playClip("open", true) then
+		item.releaseAt = os.clock() + 0.5
+	end
+
+	local v9 = v7[item.kind]
+	local v10 = v9 and self:art(v9)
+
+	if v10 then
+		v10:debris(x, y - 22, 1, { v9 })
+	end
+
+	local podName = self:podName(item, "fx_sporepod_spore")
+	local art = self:art(podName)
+
+	if art then
+		for i = 1, 4 do
+			local v11 = i / 4 * 3.141592653589793 * 2 + math.random() * 0.5
+			art:play(podName, x + math.cos(v11) * 22, y - 18 + math.sin(v11) * 10, {
+				z = 5,
+				delay = (i - 1) * 0.06
+			})
+		end
+	else
+		local effects = matchView.effects
+
+		for i = 1, 6 do
+			local v11 = i / 6 * 3.141592653589793 * 2 + math.random() * 0.4
+
+			local v12 = x + math.cos(v11) * 22
+			local v13 = y - 14 + math.sin(v11) * 12
+			local v14 = 20 + math.random() * 10
+			local v15 = if i % 2 == 0 then color5 else color6
+			effects:puff(v12, v13, v14, v15, 0.8)
+		end
+
+		effects:ring(x, y - 10, 46, color5)
+	end
+
+	local volumeAt = matchView:volumeAt(x, y)
+	Sounds.play("PodOpen", volumeAt, podPitch(item)) -- inferred equivalent call
+end
+
+function DropPodViews:finish(p)
+	local item = self.list[p.id]
+
+	if not item then
+		return
+	end
+
+	self.list[p.id] = nil
+	local matchView = self.matchView
+	matchView.hazards:onZoneEnd({ id = item.zoneId })
+	self:clearFall(item)
+
+	if not item.landedAt then
+		return
+	end
+
+	local x = item.x
+	local y = item.y
+	local effects = matchView.effects
+	local volumeAt = matchView:volumeAt(x, y)
+	local podName = self:podName(item, "zombie_SporePod_broken")
+	local art = self:art(podName)
+
+	if art then
+		art:play(podName, x, y, { layer = "Marks", life = 2.4, fade = 0.8 })
+	end
+
+	if p.broken then
+		local podName2 = self:podName(item, "fx_sporepod_shard")
+		local podName3 = self:podName(item, "fx_sporepod_spore")
+		local art2 = self:art(podName2)
+
+		if art2 and art2:debris(x, y - 16, 6, { podName2 }) then
+			if art2.sprites:get(podName3) then
+				for i = 1, 2 do
+					art2:play(podName3, x + (i - 1.5) * 20, y - 16, { z = 5 })
+				end
+			end
+		else
+			effects:gibs(x, y - 16, v3, 8, 1)
+			effects:puff(x, y - 16, 30, color5, 0.7)
+			effects:puff(x + 14, y - 8, 22, color6, 0.6)
+			effects:ring(x, y - 10, 44, color5)
+		end
+
+		Sounds.play("PodBreak", volumeAt, podPitch(item)) -- inferred equivalent call
+	else
+		effects:dust(x, y + 4, 60, color7)
+
+		if not art then
+			effects:puff(x, y - 10, 18, color6, 0.5)
+		end
+
+		Sounds.play("PodCrumble", volumeAt, podPitch(item)) -- inferred equivalent call
+	end
+end
+
+function DropPodViews:split(data)
+	if typeof(data.x) ~= "number" or typeof(data.y) ~= "number" then
+		return
+	end
+
+	local matchView = self.matchView
+	local x = data.x
+	local y = data.y
+
+	if typeof(data.id) == "number" and self.splitHandled[data.id] then
+		self.splitHandled[data.id] = nil
+		return
+	end
+
+	local art = self:art("fx_splitter_burst")
+
+	if art then
+		art:play("fx_splitter_burst", x, y - 18, { z = 4 })
+		art:debris(x, y - 18, 7, { "fx_splitter_shard", "fx_splitter_shard2" })
+
+		if art.sprites:get("fx_splitter_spark") then
+			for i = 1, 3 do
+				local v9 = i / 3 * 3.141592653589793 * 2 + math.random() * 0.6
+				art:play("fx_splitter_spark", x + math.cos(v9) * 14, y - 18 + math.sin(v9) * 10, {
+					z = 5
+				})
+			end
+		end
+	else
+		local effects = matchView.effects
+		effects:gibs(x, y - 18, v4, 7, 1)
+		effects:dust(x, y + 4, 70, color7)
+		local v9 = math.random() * 3.141592653589793 * 2
+
+		effects:sparks(x, y - 18, v9 + 2.0943951023931953, color8, 3)
+		effects:sparks(x, y - 18, v9 + 4.1887902047863905, color8, 3)
+		effects:sparks(x, y - 18, v9 + 6.283185307179586, color8, 3)
+	end
+
+	Sounds.play("SplitterShatter", matchView:volumeAt(x, y))
+end
+
+function DropPodViews:splitterDeath(data): boolean
+	local split = data.def and data.def.split
+	local enemies = self.matchView.enemies
+
+	if not (split and enemies) then
+		return false
+	end
+
+	local figure = data.figure
+	local time = enemies.time
+	local facing = data.facing or figure.facing or 1
+	local v9
+
+	if figure.names then
+		v9 = `{figure.names.normal}_die`
+	end
+
+	local v10 = v9 and figure.sprites and figure.sprites:get(v9)
+	local v11
+
+	if v10 and typeof(v10.snap) == "number" then
+		local v12 = typeof(v10.fps) ~= "number" and 10 or v10.fps
+		v11 = math.clamp((v10.snap - 1) / v12, 0, 0.15)
+	else
+		v11 = 0
+	end
+
+	local riders = {}
+
+	for i = 1, 3 do
+		local formatted = `rider{i}`
+		local v12 = nil
+		local v13 = nil
+
+		if figure.spritePoint then
+			if v10 then
+				v12, v13 = figure:spritePoint(formatted, v9, facing)
+			end
+
+			if not v12 then
+				v12, v13 = figure:spritePoint(formatted, nil, facing)
+			end
+		end
+
+		local head = v12 ~= nil
+
+		if not v12 then
+			local v14
+
+			if figure.heightAt then
+				v14 = figure:heightAt(0.72)
+			else
+				v14 = data.radius * 2.2
+			end
+
+			v12 = (-0.3 * facing + (i - 2) * 0.5) * data.radius
+			v13 = -v14
+		end
+
+		riders[i] = {
+			x = data.x + v12,
+			lift = math.max(0, -v13),
+			head = head
+		}
+	end
+
+	local ropeX = nil
+	local ropeLift = nil
+
+	if figure.spritePoint then
+		local spritePoint, v12 = figure:spritePoint("basket", nil, facing)
+
+		if spritePoint then
+			ropeX = data.x + spritePoint
+			ropeLift = math.max(0, -v12)
+		end
+	end
+
+	local maxLift = 0
+
+	for _, v12 in riders do
+		maxLift = math.max(maxLift, v12.lift)
+	end
+
+	local v12 = {
+		x = data.x,
+		y = data.y,
+		into = split.into,
+		riders = riders,
+		backLift = maxLift,
+		ropeX = ropeX,
+		ropeLift = ropeLift,
+		startAt = time + v11,
+		untilAt = time + v11 + 0.4,
+		ropeAt = time + v11
+	}
+
+	table.insert(self.splits, v12)
+	self.splitHandled[data.id] = true
+
+	for _, view in enemies.views do
+		if #v12.riders == 0 then
+			break
+		end
+
+		if
+			view.typeId ~= split.into
+			or view.leap
+			or not view.bornAt
+			or not (enemies.snapshotIndex - view.bornAt <= 1)
+		then
+			continue
+		end
+
+		self:leapFrom(v12, view)
+	end
+
+	if v10 and figure.playClip and figure:playClip("die", true) then
+		local v13 = typeof(v10.fps) ~= "number" and 10 or v10.fps
+		table.insert(self.collapses, {
+			figure = figure,
+			typeId = data.typeId,
+			x = data.x,
+			y = data.y,
+			endAt = time + #v10.frames / v13 + 0.45
+		})
+
+		return true
+	end
+
+	return false
+end
+
+function DropPodViews:leapFrom(data, state): boolean
+	local v9 = state.x - data.x
+	local v10 = state.y - data.y
+
+	if v9 * v9 + v10 * v10 > 6400 then
+		return false
+	end
+
+	local v11 = 1e999
+	local v12 = nil
+
+	for k, rider in data.riders do
+		local v13 = math.abs(rider.x - state.x)
+
+		if not (v13 < v11) then
+			continue
+		end
+
+		v12 = k
+		v11 = v13
+	end
+
+	if not v12 then
+		return false
+	end
+
+	local v13 = table.remove(data.riders, v12)
+	local lift = v13.lift
+
+	if v13.head then
+		local figure = state.figure
+		local v14
+
+		if figure.heightAt then
+			v14 = figure:heightAt(0.75)
+		else
+			v14 = state.radius * 1.4
+		end
+
+		lift -= v14
+	end
+
+	state.leap = {
+		fromX = v13.x,
+		fromY = data.y + 1,
+		height = math.max(0, lift),
+		startAt = data.startAt,
+		time = 0.32
+	}
+
+	if self.matchView.enemies.time < data.startAt then
+		state.hideUntil = data.startAt
+	end
+
+	return true
+end
+
+function DropPodViews:claimChild(p)
+	local splits = self.splits
+
+	if #splits == 0 then
+		return
+	end
+
+	local time = self.matchView.enemies.time
+
+	for _, split in splits do
+		if split.into == p.typeId and time <= split.untilAt and #split.riders > 0 and self:leapFrom(split, p) then
+			break
+		end
+	end
+end
+
+function DropPodViews:ropeSnap(data)
+	local matchView = self.matchView
+	local ropeX = data.ropeX or data.x
+	local v9 = data.y - (data.ropeLift or not (data.backLift > 0) and 40 or data.backLift)
+	local art = self:art("fx_splitter_rope")
+
+	if art then
+		if art.sprites:get("fx_splitter_snap") then
+			art:play("fx_splitter_snap", ropeX, v9, { z = 5 })
+		end
+
+		local v10 = { "fx_splitter_rope" }
+
+		if art.sprites:get("fx_splitter_rope2") then
+			table.insert(v10, "fx_splitter_rope2")
+		end
+
+		art:debris(ropeX, v9, 4, v10)
+	else
+		matchView.effects:gibs(ropeX, v9, v, 4, 0.7)
+	end
+
+	matchView.effects:dust(ropeX, data.y + 4, 56, color7)
+	Sounds.play("SplitterShatter", matchView:volumeAt(ropeX, data.y))
+end
+
+function DropPodViews:updateSplits()
+	local time = self.matchView.enemies.time
+	local splits = self.splits
+
+	for i = #splits, 1, -1 do
+		local split = splits[i]
+
+		if split.ropeAt and split.ropeAt <= time then
+			split.ropeAt = nil
+			self:ropeSnap(split)
+		end
+
+		if not (split.untilAt < time) or split.ropeAt then
+			continue
+		end
+
+		splits[i] = splits[#splits]
+		splits[#splits] = nil
+	end
+
+	local collapses = self.collapses
+
+	for i = #collapses, 1, -1 do
+		local collaps = collapses[i]
+		local figure = collaps.figure
+
+		if collaps.endAt <= time then
+			self.matchView.effects:dust(collaps.x, collaps.y + 2, 60, color7)
+			self:releaseCollapse(collaps)
+			collapses[i] = collapses[#collapses]
+			collapses[#collapses] = nil
+		else
+			figure:setPosition(collaps.x, collaps.y)
+		end
+	end
+end
+
+function DropPodViews:releaseCollapse(p)
+	local figure = p.figure
+
+	if figure.stopClip then
+		figure:stopClip()
+	end
+
+	local enemies = self.matchView.enemies
+
+	if enemies and enemies.getPool then
+		enemies:getPool(p.typeId):release(figure)
+	else
+		figure:destroy()
+	end
+end
+
+function DropPodViews.restore(p, items)
+	if typeof(items) ~= "table" then
+		return
+	end
+
+	for _, item in items do
+		if not (typeof(item) == "table" and typeof(item.id) == "number" and typeof(item.x) == "number") then
+			continue
+		end
+
+		if typeof(item.y) ~= "number" then
+			continue
+		end
+
+		p.list[item.id] = {
+			x = item.x,
+			y = item.y,
+			startAt = 0,
+			landAt = 0,
+			landed = true,
+			landedAt = os.clock(),
+			zoneId = zoneIdOf(item.id), -- inferred equivalent call
+			enemyId = item.enemyId,
+			kind = typeof(item.kind) ~= "string" and "SporePod" or item.kind,
+			release = item.open == true
+		}
+	end
+end
+
+function DropPodViews:update(p: number)
+	local now = os.clock()
+
+	if #self.splits > 0 or #self.collapses > 0 then
+		self:updateSplits()
+	end
+
+	for _, item in self.list do
+		if falling(item) then -- inferred equivalent call
+			if item.endFall and item.endFall <= now then
+				self:clearFall(item)
+			elseif item.landed and not item.landedAt and p - item.landAt > 1.5 then
+				self:clearFall(item)
+				self.matchView.hazards:onZoneEnd({ id = item.zoneId })
+			else
+				self:draw(item, p)
+			end
+		end
+
+		local v9 = item.enemyId and self:podView(item)
+
+		if not v9 then
+			continue
+		end
+
+		if not item.dressed then
+			self:dressPod(item, v9)
+		end
+
+		if not (item.releaseAt and item.releaseAt <= now or item.release) then
+			continue
+		end
+
+		item.releaseAt = nil
+		item.release = nil
+		local figure = v9.figure
+
+		if figure.stopClip then
+			figure:stopClip()
+		end
+
+		if figure.setAction and figure:hasAction("release") then
+			figure:setAction("release")
+		end
+	end
+end
+
+function DropPodViews:destroy()
+	for k, item in self.list do
+		self:clearFall(item)
+		self.list[k] = nil
+	end
+
+	for _, collaps in self.collapses do
+		collaps.figure:destroy()
+	end
+
+	table.clear(self.collapses)
+	table.clear(self.splits)
+end
+
+return DropPodViews
