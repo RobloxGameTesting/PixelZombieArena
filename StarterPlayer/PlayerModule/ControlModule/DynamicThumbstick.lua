@@ -359,8 +359,8 @@ function object:LayoutMiddleImages(vector3: Vector3, vector3_2: Vector3)
 			local v13 = math.clamp(1 - (v11 - v7) / v9, 0, 1)
 
 			middleImage.Visible = true
-			middleImage.Position = UDim2.new(0, v12.X, 0, v12.Y)
-			middleImage.Size = UDim2.new(0, self.middleSize * v13, 0, self.middleSize * v13)
+			middleImage.Position = UDim2.fromOffset(v12.X, v12.Y)
+			middleImage.Size = UDim2.fromOffset(self.middleSize * v13, self.middleSize * v13)
 		else
 			middleImage.Visible = false
 		end
@@ -370,7 +370,7 @@ end
 function object:MoveStick(p)
 	local v5 = Vector2.new(self.moveTouchStartPosition.X, self.moveTouchStartPosition.Y) - self.thumbstickFrame.AbsolutePosition
 	local v6 = Vector2.new(p.X, p.Y) - self.thumbstickFrame.AbsolutePosition
-	self.endImage.Position = UDim2.new(0, v6.X, 0, v6.Y)
+	self.endImage.Position = UDim2.fromOffset(v6.X, v6.Y)
 	self:LayoutMiddleImages(v5, v6)
 end
 
@@ -448,7 +448,7 @@ function object:Create(parent)
 	self.thumbstickButton.BackgroundTransparency = 1
 	self.thumbstickButton.ImageTransparency = 1
 	self.thumbstickButton.AutoButtonColor = false
-	self.thumbstickButton.Size = UDim2.new(1, 0, 1, 0)
+	self.thumbstickButton.Size = UDim2.fromScale(1, 1)
 	self.thumbstickButton.ZIndex = self.thumbstickFrame.ZIndex
 	self.thumbstickButton.Visible = true
 	self.thumbstickButton.Active = false
@@ -505,8 +505,8 @@ function object:Create(parent)
 		self.endImageCenter.BackgroundTransparency = 0
 		self.endImageCenter.BackgroundColor3 = Color3.fromRGB(213, 215, 221)
 		self.endImageCenter.AnchorPoint = Vector2.new(0.5, 0.5)
-		self.endImageCenter.Size = UDim2.new(0.74, 0, 0.74, 0)
-		self.endImageCenter.Position = UDim2.new(0.5, 0, 0.5, 0)
+		self.endImageCenter.Size = UDim2.fromScale(0.74, 0.74)
+		self.endImageCenter.Position = UDim2.fromScale(0.5, 0.5)
 		self.endImageCenter.ZIndex = 10
 		self.endImageCenter.Parent = self.endImage
 
@@ -604,15 +604,15 @@ function object:Create(parent)
 				)
 			end
 
-			self.startImage.Size = UDim2.new(0, v8, 0, v8)
+			self.startImage.Size = UDim2.fromOffset(v8, v8)
 		end
 
 		self.endImage.Position = self.startImage.Position
 
 		if v3 and self.newStyle then
-			self.endImage.Size = UDim2.new(0, self.thumbstickSize * 0.6, 0, self.thumbstickSize * 0.6)
+			self.endImage.Size = UDim2.fromOffset(self.thumbstickSize * 0.6, self.thumbstickSize * 0.6)
 		else
-			self.endImage.Size = UDim2.new(0, self.thumbstickSize * 0.8, 0, self.thumbstickSize * 0.8)
+			self.endImage.Size = UDim2.fromOffset(self.thumbstickSize * 0.8, self.thumbstickSize * 0.8)
 		end
 	end
 
@@ -699,7 +699,7 @@ function object:Create(parent)
 					)
 
 					self.startImage.Visible = true
-					self.startImage.Position = UDim2.new(0, vector2_3.X, 0, vector2_3.Y)
+					self.startImage.Position = UDim2.fromOffset(vector2_3.X, vector2_3.Y)
 					self.endImage.Visible = true
 					self.endImage.Position = self.startImage.Position
 
@@ -728,7 +728,7 @@ function object:Create(parent)
 
 					if not (v3 and self.newStyle) then
 						TweenService:Create(self.endImage, tweenInfo2, {
-							Size = UDim2.new(0, self.thumbstickSize, 0, self.thumbstickSize),
+							Size = UDim2.fromOffset(self.thumbstickSize, self.thumbstickSize),
 							ImageColor3 = Color3.new(0, 0, 0)
 						}):Play()
 					end

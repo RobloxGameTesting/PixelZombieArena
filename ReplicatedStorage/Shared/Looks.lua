@@ -193,6 +193,8 @@ Looks.PAW_COLOR = Color3.fromHex("f478a0")
 
 Looks.CAPE_PALETTES = { set = Looks.TOP_COLORS }
 
+Looks.PRESET_SLOTS = 5
+
 Looks.COLOR_SLOTS = {
 	"hairColor",
 	"skinColor",
@@ -652,7 +654,17 @@ Looks.PIXEL_PARTS = {
 	{ id = "bottom_frostmage", category = "bottom", name = "Frost Mage Pants", order = 8.6 },
 	{ id = "top_santa", category = "top", name = "Santa Coat", order = 8.7 },
 	{ id = "bottom_santapants", category = "bottom", name = "Santa Pants", order = 8.7 },
-	{ id = "bottom_santaskirt", category = "bottom", name = "Santa Skirt", order = 8.8 }
+	{ id = "bottom_santaskirt", category = "bottom", name = "Santa Skirt", order = 8.8 },
+	{
+		id = "dress_maid",
+		category = "top",
+		covers = "bottom",
+		name = "Maid Dress",
+		order = 8.9,
+		palette = "set",
+		colorTitle = "Trim color",
+		colorGroup = "maid"
+	}
 }
 
 for _, v5 in Looks.PIXEL_PARTS do
@@ -664,7 +676,9 @@ for _, v5 in Looks.PIXEL_PARTS do
 		pixelOnly = true,
 		palette = v5.palette,
 		colorTitle = v5.colorTitle,
-		colorGroup = v5.colorGroup
+		colorGroup = v5.colorGroup,
+		covers = v5.covers,
+		soon = v5.soon
 	}
 	local v6
 
@@ -730,6 +744,14 @@ Looks.HAIRS = {
 		tint = true,
 		oldHair = "hair_long",
 		description = "Big wavy hair down to your waist."
+	},
+	hair_shadowbangs = {
+		category = "hair",
+		name = "Shadow Bangs",
+		order = 8.3,
+		tint = true,
+		oldHair = "hair_short",
+		description = "Long bangs with a mysterious shadow. Sold by the Mystery Merchant."
 	}
 }
 
@@ -862,6 +884,24 @@ Looks.PIXEL_ITEMS = {
 		nameLift = 3,
 		description = "Fuzzy reindeer antlers for the holidays. Reach step 400 in the Gift Tower."
 	},
+	hat_travelerhat = {
+		category = "hat",
+		name = "Traveler's Hat",
+		order = 112,
+		nameLift = 0,
+		colorGroup = "traveler",
+		description = "A wide straw hat from far away. Sold by the Mystery Merchant."
+	},
+	hat_maidband = {
+		category = "hat",
+		name = "Maid Ribbon",
+		order = 113,
+		nameLift = 0,
+		palette = "cloth",
+		colorTitle = "Lace color",
+		colorGroup = "maid",
+		description = "A maid ribbon with white lace. Sold by the Mystery Merchant."
+	},
 	boots_santa = {
 		category = "boots",
 		name = "Santa Boots",
@@ -934,7 +974,8 @@ Looks.HAT_RECOLOR = {
 	hat_trapper = { palette = "cloth", colorTitle = "Hat color" },
 	hat_frostmage = { palette = "cloth", colorTitle = "Hat color" },
 	hat_earmuffs = { palette = "cloth", colorTitle = "Earmuffs color" },
-	hat_bunnyears = { palette = "hair", colorTitle = "Ears color" }
+	hat_bunnyears = { palette = "hair", colorTitle = "Ears color" },
+	hat_travelerhat = { palette = "cloth", colorTitle = "Hat color", late = true }
 }
 
 for k, v5 in Looks.HAT_RECOLOR do
@@ -1021,9 +1062,10 @@ function Looks.shownItem(value: string?)
 	return not (item and item.book) or Looks.bookOn()
 end
 
-function Looks.nameLift(p)
+function Looks.nameLift(p, flag: boolean?)
 	local v7 = p and Looks.shownItem(p.hat) and Looks.PIXEL_ITEMS[p.hat]
-	return v7 and v7.nameLift or 0
+	local v8 = flag and p and p.effect and Looks.EXTRAS[p.effect]
+	return (math.max(v7 and v7.nameLift or 0, v8 and v8.nameLift or 0))
 end
 
 Looks.EXTRAS = {
@@ -1050,6 +1092,13 @@ Looks.EXTRAS = {
 		name = "Butterfly Wings",
 		order = 5,
 		description = "Bright wings that gently flutter."
+	},
+	wings_mini_angel = {
+		category = "extra",
+		overHair = true,
+		name = "Maid Wings",
+		order = 5.5,
+		description = "Little white wings. Sold by the Mystery Merchant."
 	},
 	cape_crescent = {
 		category = "cape",
@@ -1121,6 +1170,19 @@ Looks.EXTRAS = {
 		name = "Moonlight",
 		order = 7,
 		description = "Silver stars and a crescent moon glow around you. From the Pet Book."
+	},
+	fx_flower_steps = {
+		category = "trail",
+		name = "Flower Steps",
+		order = 4,
+		description = "Little flowers bloom where you walk."
+	},
+	fx_star_halo = {
+		category = "effect",
+		name = "Star Halo",
+		order = 8,
+		description = "A ring of stars spins behind your head.",
+		nameLift = 12
 	}
 }
 
@@ -1577,6 +1639,28 @@ end
 function Looks.topPalette(p: string?)
 	local v8 = p and Looks.PARTS[p]
 	return v8 and v8.category == "top" and v8.palette and Looks.TOP_PALETTES[v8.palette] or nil
+end
+
+function Looks.covers(value)
+	local v8 = typeof(value) == "string" and Looks.PARTS[value] or nil
+	return v8 and v8.covers or nil
+end
+
+function Looks.wornBottom(p)
+	if typeof(p) ~= "table" then
+		return nil
+	end
+
+	return if Looks.covers(p.top) == "bottom" then p.top else p.bottom
+end
+
+function Looks.slotOf(value)
+	if typeof(value) ~= "string" then
+		return nil
+	end
+
+	local v8 = Looks.item(value) or Looks.PARTS[value]
+	return v8 and v8.category or nil
 end
 
 function Looks.bottomPalette(p: string?)

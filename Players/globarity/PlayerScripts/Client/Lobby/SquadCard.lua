@@ -1,8 +1,10 @@
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local cutText = require(ReplicatedStorage.Shared.Util.cutText)
 local Sounds = require(script.Parent.Parent.Sounds)
 local Create = require(script.Parent.Parent.UI.Create)
 local Kit = require(script.Parent.Parent.UI.Kit)
@@ -13,11 +15,36 @@ local color = Color3.fromRGB(255, 208, 84)
 
 local v = Enum.ContextActionPriority.High.Value + 20
 
+local function askText(p: string, textWidth: number, textMin: number)
+	local text = p .. " wants to squad up!"
+
+	for i = 18, 6, -2 do
+		local getTextBoundsParams = Instance.new("GetTextBoundsParams")
+		getTextBoundsParams.Text = text
+		getTextBoundsParams.Font = font.heavy
+		getTextBoundsParams.Size = textMin
+		getTextBoundsParams.Width = 10000
+		local success, textBoundsAsync = pcall(TextService.GetTextBoundsAsync, TextService, getTextBoundsParams)
+
+		if not success or textBoundsAsync.X <= textWidth then
+			break
+		end
+
+		text = cutText(p, i) .. "... wants to squad up!"
+	end
+
+	return text
+end
+
 local SquadCard = {}
 SquadCard.__index = SquadCard
 
-function SquadCard.new(parent)
+function SquadCard.new(parent, blocked)
 	local object = setmetatable({}, SquadCard)
+	object.blocked = blocked
+	object.left = 0
+	object.expires = 0
+	object.freeFor = 0.5
 	local touch = Kit.isTouch()
 	object.request = Net.get("Request")
 	local vector2
@@ -64,6 +91,8 @@ function SquadCard.new(parent)
 		}) })
 
 	local v3 = v2 + 14 + 16
+	object.textWidth = (vector2.X - v3 - 14) * 0.9
+	object.textMin = touch and 24 or 18
 	object.text = Kit.label({
 		AutoLocalize = false,
 		Position = UDim2.fromOffset(v3, 10),
@@ -73,7 +102,7 @@ function SquadCard.new(parent)
 		TextSize = touch and 32 or 26,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Outline = 2,
-		Fit = touch and 24 or 18,
+		Fit = object.textMin,
 		ZIndex = 21,
 		Parent = panel
 	})
@@ -159,17 +188,33 @@ end
 function SquadCard:show(kind: string, p)
 	self.kind = kind
 	self.data = p
-	self.text.Text = `{p.name or "A friend"} wants to squad up!`
+	local v2 = typeof(p.name) ~= "string" and "A friend" or p.name
+	self.text.Text = v2 .. " wants to squad up!"
+	task.spawn(function()
+		local text = askText(v2, self.textWidth, self.textMin)
+
+		if self.data == p then
+			self.text.Text = text
+		end
+	end)
 	local from = tonumber(p.from)
 	self.head.Image = not from and "" or `rbxthumb://type=AvatarHeadShot&id={from}&w=150&h=150`
 	self.yes.setText("Join")
 	self.no.setText("Later")
-	self.untilTime = workspace:GetServerTimeNow() + 20
-	local v2 = not self.card.Visible
-	self.card.Visible = true
-	self:bindPad(true)
+	self.left = 20
+	self.expires = os.clock() + 55
+	self.freeFor = 0.5
+end
 
-	if v2 then
+function SquadCard:setShown(visible: boolean)
+	if self.card.Visible == visible then
+		return
+	end
+
+	self.card.Visible = visible
+	self:bindPad(visible)
+
+	if visible then
 		self.scale.Scale = 0.6
 		Kit.tween(self.scale, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 		Sounds.play("UIOpen", 0.6)
@@ -193,8 +238,7 @@ function SquadCard:bindPad(flag: boolean)
 end
 
 function SquadCard:hide()
-	self.card.Visible = false
-	self:bindPad(false)
+	self:setShown(false)
 	self.kind = nil
 	self.data = nil
 end
@@ -214,22 +258,33 @@ function SquadCard:choose(flag: boolean)
 	end
 end
 
-function SquadCard:update()
-	if not (self.card.Visible and self.untilTime) then
+function SquadCard:update(p: number)
+	if not self.kind then
 		return
 	end
 
-	local v2 = self.untilTime - workspace:GetServerTimeNow()
-
-	if v2 <= 0 then
+	if self.left <= 0 or os.clock() >= self.expires then
 		self:hide()
-		return
-	end
+	elseif self.blocked and self.blocked() then
+		self.freeFor = 0
+		self:setShown(false)
+	else
+		if not self.card.Visible then
+			self.freeFor += p
 
-	local v3 = math.clamp(v2 / 20, 0, 1)
+			if self.freeFor < 0.5 then
+				return
+			end
 
-	if math.abs(self.timeBar.Size.X.Scale - v3) > 0.004 then
-		self.timeBar.Size = UDim2.fromScale(v3, 1)
+			self:setShown(true)
+		end
+
+		self.left -= p
+		local v2 = math.clamp(self.left / 20, 0, 1)
+
+		if math.abs(self.timeBar.Size.X.Scale - v2) > 0.004 then
+			self.timeBar.Size = UDim2.fromScale(v2, 1)
+		end
 	end
 end
 

@@ -39,6 +39,8 @@ local function studioShift()
 	return 0
 end
 
+CampEvent.studioShift = studioShift
+
 function CampEvent.state(p: number)
 	local v = p + studioShift()
 	local v2 = studioOpen() -- inferred equivalent call

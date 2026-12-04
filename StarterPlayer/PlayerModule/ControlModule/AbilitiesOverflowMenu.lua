@@ -98,7 +98,7 @@ function AbilitiesOverflowMenu:CreateOverflowScrollButton(p: string)
 		local numOverflowSlots = InputSlots.GetNumOverflowSlots()
 		local v15 = numOverflowSlots * (v7 and 44 or 56) + (numOverflowSlots + 1) * (v7 and 8 or 10)
 
-		scrollButton.Size = UDim2.new(0, v10, 0, v11)
+		scrollButton.Size = UDim2.fromOffset(v10, v11)
 
 		if p == "previous" then
 			if portrait then
@@ -202,7 +202,7 @@ function AbilitiesOverflowMenu:EnsureSelectionRing()
 	selectionRing.Name = "SelectionRing"
 	selectionRing.BackgroundTransparency = 1
 	selectionRing.Size = UDim2.new(1, 8, 1, 8)
-	selectionRing.Position = UDim2.new(0, -4, 0, -4)
+	selectionRing.Position = UDim2.fromOffset(-4, -4)
 
 	local uiCorner = Instance.new("UICorner")
 	uiCorner.CornerRadius = UDim.new(1, 0)

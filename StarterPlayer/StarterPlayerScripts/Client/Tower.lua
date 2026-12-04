@@ -45,7 +45,8 @@ local v2 = {
 	{ "TowerIceAccel", "iceAccel", "ice" },
 	{ "TowerJumpCut", "jumpCut", "cut" },
 	{ "TowerGroundAccel", "groundAccel", "accel" },
-	{ "TowerAirAccel", "airAccel", "airAccel" }
+	{ "TowerAirAccel", "airAccel", "airAccel" },
+	{ "TowerAirStop", "airStop", "airStop" }
 }
 
 local set = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.W] = true, [Enum.KeyCode.Up] = true }

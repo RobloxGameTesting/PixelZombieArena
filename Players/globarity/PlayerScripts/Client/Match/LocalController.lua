@@ -1,5 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local isStudio = RunService:IsStudio()
 
 local GunFeel = require(ReplicatedStorage.Shared.GunFeel)
 local Guns = require(ReplicatedStorage.Shared.Defs.Guns)
@@ -128,9 +130,15 @@ function LocalController:confirmDash(fromX: number, fromY: number, toX: number, 
 		local v2 = toY - dashEnd.y
 
 		if math.abs(v) + math.abs(v2) > 4 then
-			local player, v3 = matchView.geometry:resolvePlayer(self.x + v, self.y + v2, self.radius)
-			self.x = player
-			self.y = v3
+			local v3, v4 = matchView.geometry:resolvePlayer(self.x + v, self.y + v2, self.radius)
+
+			if not matchView.geometry:isWalkable(v3, v4) then
+				v4 = toY
+				v3 = toX
+			end
+
+			self.x = v3
+			self.y = v4
 			self.settledAt = matchView.time
 		end
 
@@ -242,6 +250,8 @@ function LocalController:update(p: number, data)
 		moveSpeed *= raidViews:slowAt(self.x, self.y)
 	end
 
+	local x = self.x
+	local y = self.y
 	self.x += v2 * moveSpeed * p
 	self.y += v3 * moveSpeed * p
 
@@ -267,16 +277,21 @@ function LocalController:update(p: number, data)
 	end
 
 	if not (leap or dash) then
-		local player, v4 = matchView.geometry:resolvePlayer(self.x, self.y, self.radius)
-		self.x = player
-		self.y = v4
+		local v4, v5 = matchView.geometry:walkTo(x, y, self.x, self.y, self.radius)
+		self.x = v4
+		self.y = v5
 	end
 
 	if jailedAt then
-		local x = jailedAt.x
-		local y = jailedAt.y
-		self.x = x
-		self.y = y
+		local x2 = jailedAt.x
+		local y2 = jailedAt.y
+		self.x = x2
+		self.y = y2
+	end
+
+	if isStudio and workspace:GetAttribute("DevPos") == true then
+		local Players = game:GetService("Players")
+		Players.LocalPlayer:SetAttribute("DevPos", Vector2.new(self.x, self.y))
 	end
 
 	local aim, v4, v5 = controls:getAim(matchView.view:worldToScreen(self.x, self.y + self:gunHeight()))
@@ -285,9 +300,18 @@ function LocalController:update(p: number, data)
 	if v4 or not (firing and self:autoFireWanted(matchView, data)) then
 		v6 = false
 	else
-		v4 = true
 		v6 = true
+		v4 = true
 	end
+
+	local v7 = v6 and not controls:isAssisted()
+
+	if v7 then
+		v5 = false
+		aim = nil
+	end
+
+	local v8 = controls:isAssisted() or v7
 
 	if v4 then
 		if firing then
@@ -297,40 +321,40 @@ function LocalController:update(p: number, data)
 		firing = v4
 	end
 
-	local v7 = nil
+	local v9 = nil
 	local reach = nil
 
-	if firing and controls:isAssisted() then
-		local v8
+	if firing and v8 then
+		local v10
 
 		if matchView.titan:isPiloting(matchView.slot) then
-			v8 = matchView.titan.gun
+			v10 = matchView.titan.gun
 		else
-			v8 = matchView:leveledGun(Guns.list[not data and 1 or data.gun] or Guns.list[1])
+			v10 = matchView:leveledGun(Guns.list[not data and 1 or data.gun] or Guns.list[1])
 		end
 
-		if v8.aimBurst and not v5 then
-			local cluster, v9 = AimAssist.cluster(matchView, self.x, self.y, v8.range, v8.burstRadius)
+		if v10.aimBurst and not v5 then
+			local cluster, v11 = AimAssist.cluster(matchView, self.x, self.y, v10.range, v10.burstRadius)
 
 			if cluster then
-				local v10 = cluster - self.x
-				local v11 = v9 - self.y
-				aim = math.atan2(v11, v10)
-				reach = math.sqrt(v10 * v10 + v11 * v11)
+				local v12 = cluster - self.x
+				local v13 = v11 - self.y
+				aim = math.atan2(v13, v12)
+				reach = math.sqrt(v12 * v12 + v13 * v13)
 			end
 		elseif v5 and aim then
-			v7 = AimAssist.snap(matchView, self.x, self.y, aim, v8)
+			v9 = AimAssist.snap(matchView, self.x, self.y, aim, v10)
 		elseif not v5 then
-			v7 = AimAssist.autoTarget(self.assist, matchView, self.x, self.y, v8)
+			v9 = AimAssist.autoTarget(self.assist, matchView, self.x, self.y, v10)
 		end
 
-		if v7 then
-			aim = AimAssist.angleTo(v7, self.x, self.y, v8)
+		if v9 then
+			aim = AimAssist.angleTo(v9, self.x, self.y, v10)
 
-			if v8.aimBurst then
-				local v9 = v7.x - self.x
-				local v10 = v7.y - self.y
-				reach = math.sqrt(v9 * v9 + v10 * v10)
+			if v10.aimBurst then
+				local v11 = v9.x - self.x
+				local v12 = v9.y - self.y
+				reach = math.sqrt(v11 * v11 + v12 * v12)
 			end
 		end
 	elseif firing and not matchView.titan:isPiloting(matchView.slot) then
@@ -338,19 +362,19 @@ function LocalController:update(p: number, data)
 
 		if item and item.aimBurst then
 			local mouseLocation = UserInputService:GetMouseLocation()
-			local screenToWorld, v8 = matchView.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
-			local v9 = screenToWorld - self.x
-			local v10 = v8 - (self.y + (item.muzzleHeight or Player.muzzleHeight))
-			reach = math.sqrt(v9 * v9 + v10 * v10)
+			local screenToWorld, v10 = matchView.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
+			local v11 = screenToWorld - self.x
+			local v12 = v10 - (self.y + (item.muzzleHeight or Player.muzzleHeight))
+			reach = math.sqrt(v11 * v11 + v12 * v12)
 		end
 	end
 
-	if v6 and controls:isAssisted() and not (v7 or reach) then
+	if v6 and v8 and not (v9 or reach) then
 		firing = false
 	end
 
 	self.reach = reach
-	self:showReticle(v7)
+	self:showReticle(v9)
 
 	if aim then
 		self.aim = aim
@@ -358,37 +382,37 @@ function LocalController:update(p: number, data)
 		self.aim = math.atan2(v3, v2)
 	end
 
-	local v8 = firing ~= self.firing
+	local v10 = firing ~= self.firing
 	self.firing = firing
 
 	self.fireTimer -= p
 	local piloting = matchView.titan:isPiloting(matchView.slot)
-	local v9
+	local v11
 
 	if piloting then
-		v9 = matchView.titan.gun
+		v11 = matchView.titan.gun
 	else
-		v9 = Guns.list[not data and 1 or data.gun] or Guns.list[1]
+		v11 = Guns.list[not data and 1 or data.gun] or Guns.list[1]
 	end
 
 	local spinGun
 
-	if piloting or not v9.spinUp then
-		spinGun = v9
+	if piloting or not v11.spinUp then
+		spinGun = v11
 	else
-		spinGun = matchView:leveledGun(v9)
+		spinGun = matchView:leveledGun(v11)
 	end
 
 	if self.spinGun ~= spinGun then
-		local v10
+		local v12
 
 		if self.spinGun == nil or self.spinGun.id == nil then
-			v10 = false
+			v12 = false
 		else
-			v10 = self.spinGun.id == spinGun.id
+			v12 = self.spinGun.id == spinGun.id
 		end
 
-		if not v10 then
+		if not v12 then
 			self.spin = 0
 		end
 
@@ -396,43 +420,61 @@ function LocalController:update(p: number, data)
 	end
 
 	self.spin = Guns.spinAfter(spinGun, self.spin, firing, p)
-	local v10 = piloting and 1 or matchView.cardStats:get("fireRate")
-	local v11
+	local fireRate = piloting and 1 or matchView.cardStats:get("fireRate")
+	local v12
+
+	if not piloting then
+		v12 = matchView:perkOf(matchView.slot, v11)
+	end
+
+	if v12 and v12.fireRate then
+		fireRate += v12.fireRate
+	end
+
+	self.fireRate = fireRate
+	local v13
 
 	if piloting then
-		v11 = v9
+		v13 = v11
 	elseif matchView.me and matchView.me.sheltered then
-		v11 = v9.cast
+		v13 = v11.cast
 	else
-		v11 = v9.id
+		v13 = v11.id
 	end
 
 	local castStep = Guns.castStep
 	local cast = self.cast
-	local v12 = firing and not jailedAt
+	local v14 = firing and not jailedAt
 
-	if v12 then
+	if v14 then
 		local downed = matchView.me and matchView.me.downed
-		v12 = not downed
+		v14 = not downed
 	end
 
-	local v13 = castStep(v9, cast, v12, p, v11)
+	local v15 = castStep(v11, cast, v14, p, v13)
 
-	if firing and not jailedAt and v13 then
+	if firing and not jailedAt and v15 then
 		while self.fireTimer <= 0 do
-			self:shoot(v9)
-			self.fireTimer += Guns.fireInterval(spinGun, self.spin) / v10
+			self:shoot(v11)
+			self.fireTimer += Guns.fireInterval(spinGun, self.spin) / fireRate
 		end
 	else
 		self.fireTimer = math.max(self.fireTimer, 0)
 	end
 
+	matchView.gunLoops:localFiring(firing and not jailedAt and v15 and not piloting)
+
 	self.sendTimer -= p
 
-	if self.sendTimer <= 0 or v8 then
+	if self.sendTimer <= 0 or v10 then
 		self.sendTimer = 0.05
-		self.remote:FireServer(self.x, self.y, self.aim, self.firing, self.reach)
+
+		pcall(self.remote.FireServer, self.remote, self.x, self.y, self.aim, self.firing, self.reach)
 	end
+end
+
+function LocalController.sendStill(data)
+	pcall(data.remote.FireServer, data.remote, data.x, data.y, data.aim, false, nil)
 end
 
 function LocalController:syncSwing()
@@ -573,57 +615,64 @@ function LocalController:shoot(data)
 		end
 	end
 
-	local v2 = GunFeel.of(data)
-	matchView.crosshair:kick(v2.kick)
+	local v2
 
-	local v3 = data.mech and 0.35 or math.clamp((v2.kick - 7) / 13, 0, 1)
+	if not data.mech then
+		v2 = matchView:perkOf(matchView.slot, data)
+	end
 
-	if v3 > 0 then
-		Haptics.play("shot", v3)
+	local v3 = not (v2 and v2.spread) and 1 or v2.spread
+	local v4 = GunFeel.of(data)
+	matchView.crosshair:kick(v4.kick)
+
+	local v5 = data.mech and 0.35 or math.clamp((v4.kick - 7) / 13, 0, 1)
+
+	if v5 > 0 then
+		Haptics.play("shot", v5)
 	end
 
 	local muzzle = data.muzzle or Player.muzzleDistance
-	local v4 = self.x + math.cos(self.aim) * muzzle
-	local v5 = self.y + (data.muzzleHeight or Player.muzzleHeight) + math.sin(self.aim) * muzzle
+	local v6 = self.x + math.cos(self.aim) * muzzle
+	local v7 = self.y + (data.muzzleHeight or Player.muzzleHeight) + math.sin(self.aim) * muzzle
 
 	if data.dual then
 		self.dualSide = not self.dualSide
 
 		if self.dualSide then
-			v4 -= (math.cos(self.aim) >= 0 and 1 or -1) * Guns.dualOffset
+			v6 -= (math.cos(self.aim) >= 0 and 1 or -1) * Guns.dualOffset
 		end
 	end
 
 	if data.mech then
-		local v6 = self.aim + (math.random() - 0.5) * math.rad(data.jitter)
-		matchView.titan:fireArm(matchView.slot, v4, v5, v6, true)
-		matchView:shake(v2.shake)
+		local v8 = self.aim + (math.random() - 0.5) * math.rad(data.jitter)
+		matchView.titan:fireArm(matchView.slot, v6, v7, v8, true)
+		matchView:shake(v4.shake)
 	else
 		local sheltered = matchView.me.sheltered
 
 		if sheltered then
-			local bunkerShot, v6 = matchView.structures:bunkerShot(matchView.slot, self.x, self.y, self.aim)
+			local bunkerShot, v8 = matchView.structures:bunkerShot(matchView.slot, self.x, self.y, self.aim)
 
 			if bunkerShot then
-				v5 = v6
-				v4 = bunkerShot
+				v7 = v8
+				v6 = bunkerShot
 			end
 		end
 
 		if data.flame then
 			matchView.structures:flameShot(matchView.slot, matchView:leveledGun(data))
-			matchView.players:kick(matchView.slot, v2.kick, data.interval)
-			matchView:shake(v2.shake)
+			matchView.players:kick(matchView.slot, v4.kick, data.interval)
+			matchView:shake(v4.shake)
 		elseif data.beam then
 			matchView.beams:hold(matchView.slot, matchView:leveledGun(data))
-			matchView.players:kick(matchView.slot, v2.kick, data.interval)
-			matchView:shake(v2.shake)
+			matchView.players:kick(matchView.slot, v4.kick, data.interval)
+			matchView:shake(v4.shake)
 		else
 			local goldShot = matchView:goldShot(matchView.slot, true)
-			local v6
+			local v8
 
 			if data.aimBurst and self.reach then
-				v6 = math.max(data.burstMinTravel or 30, self.reach - muzzle)
+				v8 = math.max(data.burstMinTravel or 30, self.reach - muzzle)
 			end
 
 			local x
@@ -644,17 +693,17 @@ function LocalController:shoot(data)
 				local aim = self.aim
 
 				if pellets > 1 then
-					aim += ((i - 1) / (pellets - 1) - 0.5) * math.rad(data.spread)
+					aim += ((i - 1) / (pellets - 1) - 0.5) * math.rad(data.spread) * v3
 				end
 
-				local v7 = aim + (math.random() - 0.5) * math.rad(data.jitter)
+				local v9 = aim + (math.random() - 0.5) * math.rad(data.jitter) * v3
 				matchView.bullets:spawn(
-					v4,
-					v5,
+					v6,
 					v7,
+					v9,
 					v,
 					goldShot,
-					v6,
+					v8,
 					x,
 					y,
 					-(data.muzzleHeight or Player.muzzleHeight),
@@ -664,54 +713,85 @@ function LocalController:shoot(data)
 
 			matchView.players:kick(
 				matchView.slot,
-				v2.kick,
+				v4.kick,
 				data.interval,
 				data.dual and (self.dualSide and "L" or "R") or nil,
 				data.gesture
 			)
-			local v7
+			local v9
 
 			if data.gesture then
-				v7 = matchView.effects:release(v4, v5, self.aim, data.gesture)
+				v9 = matchView.effects:release(v6, v7, self.aim, data.gesture)
 			else
-				v7 = matchView.effects:muzzleFlash(
-					v4,
-					v5,
-					self.aim,
-					v2.flash.size,
-					goldShot ~= nil,
-					v2.flash.color,
-					data
-				)
+				local effects = matchView.effects
+
+				local aim = self.aim
+				local size = v4.flash.size
+				local v10 = goldShot ~= nil
+				local v11
+
+				if v.element then
+					v11 = v.bulletColor
+				else
+					v11 = v4.flash.color
+				end
+
+				if not v.element then
+					v = data
+				end
+
+				v9 = effects:muzzleFlash(v6, v7, aim, size, v10, v11, v)
 			end
 
 			if not sheltered then
-				matchView.effects:followFlash(v7, matchView.slot, self.x, self.y)
+				matchView.effects:followFlash(v9, matchView.slot, self.x, self.y)
 
-				if v2.casing ~= false then
-					matchView.effects:casing(self.x + math.cos(self.aim) * 8, v5, self.aim, data)
+				if v4.casing ~= false then
+					matchView.effects:casing(self.x + math.cos(self.aim) * 8, v7, self.aim, data)
 				end
 			end
 
-			matchView:shake(v2.shake)
+			matchView:shake(v4.shake)
 
-			if data.gesture == nil and Recoil.isHeavy(v2.kick, data.interval or 1) then
+			if data.gesture == nil and Recoil.isHeavy(v4.kick, data.interval or 1) then
 				matchView:cameraKick(self.aim, data.interval)
 			end
 
-			local sound = v2.sound
+			local sound = v4.sound
 			local now = os.clock()
-			local v8
+			local v10
 
 			if data.spinUp then
-				v8 = sound.pitch * (0.82 + 0.30000000000000016 * self.spin)
+				v10 = sound.pitch * (0.82 + 0.30000000000000016 * self.spin)
 			else
-				v8 = sound.pitch
+				v10 = sound.pitch
 			end
 
-			local v9 = v8 * GunMotion.risePitch(self, sound.rise, now)
-			Sounds.play(sound.shot, 1, v9)
-			GunMotion.soundLayers(self, sound, now)
+			local v11 = v10 * GunMotion.risePitch(self, sound.rise, now)
+
+			local gunLoops = matchView.gunLoops
+
+			local interval = data.interval
+			local fireRate = self.fireRate or 1
+			local v12
+
+			if data.spinUp then
+				v12 = self.spin
+			end
+
+			local localShot, v13 = gunLoops:localShot(
+				sound,
+				interval,
+				fireRate,
+				v12,
+				not (v2 and v2.fireRate) and 1 or 1 + v2.fireRate
+			)
+
+			if not localShot then
+				Sounds.play(sound.shot, 1, v11)
+			end
+
+			GunMotion.soundLayers(self, sound, now, v13)
 		end
 	end
 end

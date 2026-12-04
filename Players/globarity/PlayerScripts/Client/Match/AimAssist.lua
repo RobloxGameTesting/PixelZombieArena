@@ -5,6 +5,11 @@ local PixelBodies = require(ReplicatedStorage.Shared.Defs.PixelBodies)
 local Player = require(ReplicatedStorage.Shared.Defs.Player)
 local SnapLerp = require(script.Parent.Parent.Util.SnapLerp)
 
+local function isCharmed(enemies, p): boolean -- 4 equivalent calls inferred from this helper
+	local isCharmed2 = enemies.isCharmed
+	return isCharmed2 ~= nil and isCharmed2(enemies, p) == true
+end
+
 local function angleDifference(p: number, p2: number) -- 1 equivalent call inferred from this helper
 	return (math.abs((p - p2 + 3.141592653589793) % 6.283185307179586 - 3.141592653589793))
 end
@@ -48,10 +53,16 @@ local function canHit(geometry, p, p2: number, p3: number, x: number, y: number)
 end
 
 function AimAssist:autoTarget(data, p: number, p2: number, p3)
-	local views = data.enemies.views
+	local enemies = data.enemies
+	local views = enemies.views
 	local geometry = data.geometry
 	local range = p3.range
 	local v = self.id and views[self.id]
+
+	if v and isCharmed(enemies, self.id) then -- inferred equivalent call
+		v = nil
+	end
+
 	local v2
 
 	if v then
@@ -93,7 +104,7 @@ function AimAssist:autoTarget(data, p: number, p2: number, p3)
 		v4 = nil
 
 		for k, view in views do
-			if skip[k] then
+			if skip[k] or isCharmed(enemies, k) then -- inferred equivalent call
 				continue
 			end
 
@@ -154,15 +165,17 @@ end
 
 function AimAssist.snap(p, p2: number, p3: number, p4: number, p5)
 	local range = p5.range
+
+	local enemies = p.enemies
 	local v = 1e999
 	local v2 = nil
 
-	for _, view in p.enemies.views do
+	for _, view in enemies.views do
 		local v3 = view.x - p2
 		local v4 = view.y - p3
 		local v5 = math.sqrt(v3 * v3 + v4 * v4)
 
-		if not (v5 > 1 and v5 <= range) then
+		if not (v5 > 1) or not (v5 <= range) or isCharmed(enemies, view.id) then -- inferred equivalent call
 			continue
 		end
 
@@ -190,16 +203,19 @@ function AimAssist.snap(p, p2: number, p3: number, p4: number, p5)
 end
 
 function AimAssist.cluster(p, p2: number, p3: number, p4: number, p5: number)
+	local enemies = p.enemies
 	local v = {}
 
-	for _, view in p.enemies.views do
+	for _, view in enemies.views do
 		local v2 = view.x - p2
 		local v3 = view.y - p3
 		local distance = v2 * v2 + v3 * v3
 
-		if distance <= p4 * p4 then
-			table.insert(v, { view = view, distance = distance })
+		if not (distance <= p4 * p4) or isCharmed(enemies, view.id) then -- inferred equivalent call
+			continue
 		end
+
+		table.insert(v, { view = view, distance = distance })
 	end
 
 	if #v == 0 then

@@ -13,6 +13,8 @@ local Missions = require(ReplicatedStorage.Shared.Defs.Missions)
 local NewMobs = require(ReplicatedStorage.Shared.Defs.NewMobs)
 local Pets = require(ReplicatedStorage.Shared.Defs.Pets)
 local Raid = require(ReplicatedStorage.Shared.Defs.Raid)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
+local Merchant = require(ReplicatedStorage.Shared.Defs.Merchant)
 local News = require(ReplicatedStorage.Shared.Defs.News)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Season = require(ReplicatedStorage.Shared.Defs.Season)
@@ -137,6 +139,8 @@ local function requirementMet(requires)
 			return Pets.on()
 		elseif requires == "raid" then
 			return Raid.on()
+		elseif requires == "merchant" then
+			return Merchant.on()
 		elseif requires == "moon" then
 			return Pets.moonOn()
 		elseif requires == "book" then
@@ -145,12 +149,20 @@ local function requirementMet(requires)
 			return Missions.on(Classes.Brawler)
 		elseif requires == "overseer" then
 			return Raid.overseerOn()
+		elseif requires == "raidShell" then
+			return Raid.on() and Raid.late.on and Raid.late.kraken.shell.on
+		elseif requires == "raidFloor" then
+			return Raid.overseerOn() and Raid.late.on and Raid.late.overseer.floor.on
+		elseif requires == "raidLate" then
+			return Raid.late.on
 		elseif requires == "ult" then
 			return Ultimates.on()
 		elseif requires == "holiday" then
 			return CampEvent.state(workspace:GetServerTimeNow()) == "live"
 		elseif requires == "band" then
 			return Plaza.band == true
+		elseif requires == "reforge" then
+			return Reforge.on()
 		elseif requires == "classSelect" then
 			return ClassSelect.on()
 		elseif requires == "rotwing" then
@@ -510,16 +522,18 @@ function NewsWindow.new(p, lobbyView)
 
 	object.postScroll = scroller("Posts", object.pages.News)
 	object.noteScroll = scroller("Notes", object.pages.Notes)
+
 	object.cards = {}
-
-	for _, post in News.posts do
-		object.cards[post.id] = object:createPost(post)
-	end
-
 	object.noteCards = {}
 
-	for _, note in News.notes do
-		object.noteCards[note.id] = object:createNote(note)
+	if RunService:IsStudio() and workspace:GetAttribute("EagerLoadOld") == true then
+		for _, post in News.posts do
+			object.cards[post.id] = object:createPost(post)
+		end
+
+		for _, note in News.notes do
+			object.noteCards[note.id] = object:createNote(note)
+		end
 	end
 
 	object.tab = "News"
@@ -1182,7 +1196,7 @@ function NewsWindow:runAction(p: string)
 		local class = profile and profile.class
 		local v15 = not Mastery.treeOf(class) and "Survivor" or class
 
-		if self.lobbyView.menus.Mastery then
+		if self.lobbyView:hasMenu("Mastery") then
 			self.lobbyView:openMastery(v15)
 		else
 			self.lobbyView:openMenu("ClassShop")
@@ -1296,20 +1310,26 @@ function NewsWindow:refreshDots()
 	redDot2(root2, v18, 18)
 end
 
-function NewsWindow:arrange(items, items2, p: number)
+function NewsWindow:arrange(items, items2, p: number, callback)
 	local idSet = {}
 
 	for k, item in items2 do
-		local item2 = items[item.id]
-		idSet[item.id] = true
-		item2.card.LayoutOrder = k
-		item2.card.Visible = true
-		local visible2 = p < item.id
-		item2.newChip.Visible = visible2
-		self:setExpanded(item2.shell, k == 1 or visible2)
-		item2.shell.head.SelectionOrder = k == 1 and -1 or k
+		local v15 = items[item.id]
 
-		for _, line2 in item2.lines do
+		if not v15 then
+			v15 = callback(item)
+			items[item.id] = v15
+		end
+
+		idSet[item.id] = true
+		v15.card.LayoutOrder = k
+		v15.card.Visible = true
+		local visible2 = p < item.id
+		v15.newChip.Visible = visible2
+		self:setExpanded(v15.shell, k == 1 or visible2)
+		v15.shell.head.SelectionOrder = k == 1 and -1 or k
+
+		for _, line2 in v15.lines do
 			line2.row.Visible = requirementMet(line2.requires)
 		end
 	end
@@ -1327,13 +1347,19 @@ function NewsWindow:refresh()
 	local profile = self.profile
 	local news = profile and profile.news
 	local seen = news and news.seen
-	self:arrange(cards, visiblePosts, typeof(seen) ~= "number" and 0 or seen)
+	self:arrange(cards, visiblePosts, typeof(seen) ~= "number" and 0 or seen, function(p)
+		return self:createPost(p)
+	end)
+
 	local noteCards = self.noteCards
 	local visibleNotes = NewsWindow.visibleNotes()
 	local profile2 = self.profile
 	local news2 = profile2 and profile2.news
 	local notes = news2 and news2.notes
-	self:arrange(noteCards, visibleNotes, typeof(notes) ~= "number" and 0 or notes)
+	self:arrange(noteCards, visibleNotes, typeof(notes) ~= "number" and 0 or notes, function(p)
+		return self:createNote(p)
+	end)
+
 	self:refreshCountdowns()
 end
 

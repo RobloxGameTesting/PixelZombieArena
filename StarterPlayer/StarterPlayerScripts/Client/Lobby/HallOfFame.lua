@@ -95,10 +95,23 @@ local function hasMaps(id: string): boolean -- 1 equivalent call inferred from t
 	return id == "wave" or id == "hard"
 end
 
-local function viewKeys()
-	local result = {
-		{ map = nil, name = "ALL MAPS" }
-	}
+local function allMapsIn(value: number?): boolean -- 1 equivalent call inferred from this helper
+	local allMapsIn2 = Leaderboards.allMapsIn
+
+	if type(allMapsIn2) ~= "function" or type(value) ~= "number" then
+		return true
+	end
+
+	local success, result = pcall(allMapsIn2, value)
+	return not success or result == true
+end
+
+local function viewKeys(viewSeason: number?)
+	local result = {}
+
+	if allMapsIn(viewSeason) then -- inferred equivalent call
+		table.insert(result, { map = nil, name = "ALL MAPS" })
+	end
 
 	for _, map in Maps do
 		if typeof(map) ~= "table" or not map.id or map.hidden then
@@ -238,7 +251,8 @@ function HallOfFame.new(lobbyView, actions)
 	end
 
 	object2.squads = squads
-	object2.viewKeys = viewKeys()
+	object2.viewSeason = Leaderboards.seasonOf(Workspace:GetServerTimeNow())
+	object2.viewKeys = viewKeys(object2.viewSeason)
 	object2.viewIndex = 1
 
 	object2.stopPad = InputMode.onPress(function(p, flag: boolean)
@@ -1399,6 +1413,10 @@ end
 function HallOfFame:setData(p)
 	self.data = p
 
+	if p and type(p.season) == "number" and p.season ~= self.viewSeason then
+		self:setViewSeason(p.season)
+	end
+
 	for _, board in self.boards do
 		if board.spec.locked then
 			self:setChampions(board, nil)
@@ -1417,6 +1435,56 @@ function HallOfFame:setData(p)
 
 	if self.squads then
 		self:refreshViews(nil)
+	end
+end
+
+function HallOfFame:setViewSeason(viewSeason: number)
+	self.viewSeason = viewSeason
+	local viewKeys2 = viewKeys(viewSeason)
+	local v10 = #viewKeys2 == #self.viewKeys
+
+	if v10 then
+		for k, v11 in viewKeys2 do
+			if v11.map ~= self.viewKeys[k].map then
+				v10 = false
+				break
+			end
+		end
+	end
+
+	self.viewKeys = viewKeys2
+
+	if v10 then
+		return
+	end
+
+	self.viewIndex = 1
+
+	for _, board in self.boards do
+		local dots = board.dots
+
+		if not (type(dots) == "table" and dots[1]) then
+			continue
+		end
+
+		local dot = dots[1]
+		local parent = dot.Parent
+		local layoutOrder = dot.LayoutOrder
+		local clones = {}
+
+		for i = 1, #viewKeys2 do
+			local clone = dot:Clone()
+			clone.LayoutOrder = layoutOrder + i - 1
+			clone.Parent = parent
+			clones[i] = clone
+		end
+
+		for _, dot2 in dots do
+			dot2:Destroy()
+		end
+
+		board.dots = clones
+		board.shownIndex = nil
 	end
 end
 

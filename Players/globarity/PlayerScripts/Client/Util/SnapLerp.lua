@@ -93,6 +93,12 @@ function SnapLerp.arrive(p: number)
 	end
 end
 
+function SnapLerp.hold()
+	if v6 then
+		flag = true
+	end
+end
+
 function SnapLerp.isFrozen()
 	return flag
 end

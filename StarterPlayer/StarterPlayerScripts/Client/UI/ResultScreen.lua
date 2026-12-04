@@ -4,7 +4,6 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
-local StarterGui = game:GetService("StarterGui")
 
 local Cards = require(ReplicatedStorage.Shared.Defs.Cards)
 local Emotes = require(ReplicatedStorage.Shared.Defs.Emotes)
@@ -15,6 +14,7 @@ local Mastery = require(ReplicatedStorage.Shared.Defs.Mastery)
 local Season = require(ReplicatedStorage.Shared.Defs.Season)
 local TodayMap = require(ReplicatedStorage.Shared.Defs.TodayMap)
 local Ultimates = require(ReplicatedStorage.Shared.Defs.Ultimates)
+local Friends = require(script.Parent.Parent.Friends)
 local Purchases = require(script.Parent.Parent.Purchases)
 local PendingMenu = require(script.Parent.PendingMenu)
 local Difficulty = require(ReplicatedStorage.Shared.Defs.Difficulty)
@@ -35,9 +35,14 @@ local HolidayDeco = require(script.Parent.HolidayDeco)
 local Holiday = require(ReplicatedStorage.Shared.Defs.Holiday)
 local Kit = require(script.Parent.Kit)
 local LowEnd = require(script.Parent.Parent.LowEnd)
+local MerchantClock = require(script.Parent.Parent.MerchantClock)
+local FriendIcon = require(script.Parent.FriendIcon)
 local PetArt = require(script.Parent.PetArt)
 local PixelUi = require(script.Parent.PixelUi)
 local PlayGifts = require(script.Parent.PlayGifts)
+local ResultThumb = require(script.Parent.ResultThumb)
+local Thumbs = require(ReplicatedStorage.Shared.Defs.Thumbs)
+local Haptics = require(script.Parent.Parent.Haptics)
 local Style = require(script.Parent.Style)
 
 local color = Style.color
@@ -142,13 +147,15 @@ local v9 = {
 	[Enum.KeyCode.Five] = 5,
 	[Enum.KeyCode.Six] = 6,
 	[Enum.KeyCode.Seven] = 7,
+	[Enum.KeyCode.Eight] = 8,
 	[Enum.KeyCode.KeypadOne] = 1,
 	[Enum.KeyCode.KeypadTwo] = 2,
 	[Enum.KeyCode.KeypadThree] = 3,
 	[Enum.KeyCode.KeypadFour] = 4,
 	[Enum.KeyCode.KeypadFive] = 5,
 	[Enum.KeyCode.KeypadSix] = 6,
-	[Enum.KeyCode.KeypadSeven] = 7
+	[Enum.KeyCode.KeypadSeven] = 7,
+	[Enum.KeyCode.KeypadEight] = 8
 }
 
 local ResultScreen = {}
@@ -176,7 +183,7 @@ local function textButton(instance, fn)
 		Parent = v10
 	})
 
-	local create = Create("Frame", {
+	local line = Create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
 		Size = UDim2.new(0.8, 0, 0, 3),
@@ -188,33 +195,33 @@ local function textButton(instance, fn)
 	local function paint(flag: boolean)
 		local v11 = if flag then color2 else color.textDim
 		label.TextColor3 = v11
-		create.BackgroundColor3 = v11
+		line.BackgroundColor3 = v11
 	end
 	v10.MouseEnter:Connect(function()
 		local v11 = color2
 		label.TextColor3 = v11
-		create.BackgroundColor3 = v11
+		line.BackgroundColor3 = v11
 	end)
 	v10.MouseLeave:Connect(function()
 		local textDim = color.textDim
 		label.TextColor3 = textDim
-		create.BackgroundColor3 = textDim
+		line.BackgroundColor3 = textDim
 	end)
 	v10.SelectionGained:Connect(function()
 		local v11 = color2
 		label.TextColor3 = v11
-		create.BackgroundColor3 = v11
+		line.BackgroundColor3 = v11
 	end)
 	v10.SelectionLost:Connect(function()
 		local textDim = color.textDim
 		label.TextColor3 = textDim
-		create.BackgroundColor3 = textDim
+		line.BackgroundColor3 = textDim
 	end)
 	v10.Activated:Connect(function()
 		Sounds.play("UIClick")
 		fn()
 	end)
-	return { root = v10, label = label }
+	return { root = v10, label = label, line = line }
 end
 
 function ResultScreen.new(matchView, handlers)
@@ -233,6 +240,11 @@ function ResultScreen.new(matchView, handlers)
 	object.votes = 0
 	object.needed = 1
 	object.spots = {}
+	object.thumbs = nil
+	object.thumbWait = {}
+	object.thumbGone = {}
+	object.thumbPlus = 0
+	object.thumbNoteUntil = 0
 	object.showingDetails = false
 	object.emoteAt = -1e999
 	object.lobbyOnly = matchView.lobbyOnly == true
@@ -283,6 +295,12 @@ function ResultScreen.new(matchView, handlers)
 		end
 	end)
 	table.insert(matchView.connections, { Disconnect = disconnect })
+	table.insert(matchView.connections, Players.PlayerRemoving:Connect(function()
+		task.defer(function()
+			object:refreshThumbs()
+		end)
+	end))
+
 	matchView:refreshReviveOffer()
 	return object
 end
@@ -456,7 +474,7 @@ function ResultScreen:buildResult(p)
 		Parent = inset
 	})
 
-	if button.icon then
+	if button.icon and not PixelUi.on() then
 		button.icon.ImageColor3 = Color3.fromRGB(255, 214, 70)
 	end
 
@@ -691,11 +709,19 @@ function ResultScreen:buildResult(p)
 end
 
 function ResultScreen:createEmoteRow(parent, vector2: Vector2)
+	local v10 = {}
+
+	for k, item in Emotes.list do
+		if not self.matchView:emoteLocked(item) then
+			table.insert(v10, k)
+		end
+	end
+
 	local emoteRow = Kit.inset({
 		Name = "EmoteRow",
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.fromOffset(vector2.X, vector2.Y),
-		Size = UDim2.fromOffset(#Emotes.list * 58 + 12, 58),
+		Size = UDim2.fromOffset(#v10 * 58 + 12, 58),
 		Visible = false,
 		ZIndex = 10,
 		Parent = parent
@@ -710,25 +736,28 @@ function ResultScreen:createEmoteRow(parent, vector2: Vector2)
 		Parent = emoteRow
 	})
 
-	for k, item in Emotes.list do
+	for _, layoutOrder in v10 do
+		local item = Emotes.list[layoutOrder]
 		local button = Kit.button({
 			Size = UDim2.fromOffset(52, 48),
 			Kind = "secondary",
-			Icon = item.icon,
+			Icon = not Kit.hasIcon(item.icon) and "thumbUp" or item.icon,
 			IconSize = 36,
 			Text = "",
-			LayoutOrder = k,
+			LayoutOrder = layoutOrder,
 			ZIndex = 11,
 			OnClick = function()
-				self:emote(k)
+				self:emote(layoutOrder)
 				self:toggleEmoteRow(false)
 			end,
 			Parent = emoteRow
 		})
 
-		if button.icon then
-			button.icon.ImageColor3 = item.color
+		if not button.icon or PixelUi.on() then
+			continue
 		end
+
+		button.icon.ImageColor3 = item.color
 	end
 
 	return emoteRow
@@ -755,7 +784,7 @@ end
 function ResultScreen:emote(p: number)
 	local item = Emotes.list[p]
 
-	if not (item and self.root.Visible) then
+	if not item or not self.root.Visible or self.matchView:emoteLocked(item) then
 		return
 	end
 
@@ -805,8 +834,9 @@ function ResultScreen:playEmote(p: number?, p2: string)
 				break
 			end
 
+			spot.bubble.Size = UDim2.fromOffset(#v11.name > 6 and 160 or 88, 40)
 			spot.bubbleText.Text = v11.name
-			spot.bubbleText.TextColor3 = v11.color:Lerp(Color3.new(0, 0, 0), 0.35)
+			spot.bubbleText.TextColor3 = (v11.textColor or v11.color):Lerp(Color3.new(0, 0, 0), 0.35)
 			spot.bubble.Visible = true
 			spot.bubbleUntil = self.time + 2.2
 			spot.bubbleScale.Scale = 0.6
@@ -814,6 +844,235 @@ function ResultScreen:playEmote(p: number?, p2: string)
 			break
 		end
 	end
+end
+
+function ResultScreen:setThumbs(p)
+	if typeof(p) ~= "table" or typeof(p.mine) ~= "table" then
+		return
+	end
+
+	local set4 = {}
+
+	if typeof(p.ids) == "table" then
+		for _, id in p.ids do
+			set4[tonumber(id) or 0] = true
+		end
+	end
+
+	self.thumbs = { mine = p.mine, ids = set4 }
+	self:refreshThumbs()
+end
+
+function ResultScreen:thumbState(p: number?): nil | string
+	local thumbs = self.thumbs
+
+	if not thumbs or not p or p == Players.LocalPlayer.UserId then
+		return nil
+	end
+
+	local mine = thumbs.mine
+	local v10
+
+	if self.thumbWait[p] == nil then
+		if typeof(mine.gave) == "table" then
+			v10 = mine.gave[tostring(p)] ~= nil
+		else
+			v10 = false
+		end
+	else
+		v10 = true
+	end
+
+	if not thumbs.ids[p] then
+		return nil
+	end
+
+	if v10 then
+		return "gave"
+	end
+
+	if self.thumbGone[p] or not Players:GetPlayerByUserId(p) then
+		return "left"
+	end
+
+	if mine.ready == false then
+		return "new"
+	end
+
+	if mine.left == nil or not (mine.left <= 0) then
+		return "can"
+	end
+
+	return "full"
+end
+
+function ResultScreen:refreshThumbs()
+	local devThumbs = RunService:IsStudio() and workspace:GetAttribute("DevThumbs")
+	local v10
+
+	if typeof(devThumbs) == "string" then
+		v10 = devThumbs:split(",")
+	end
+
+	local count = 0
+
+	for _, spot in self.spots do
+		if not spot.thumbAt then
+			continue
+		end
+
+		count += 1
+		local view = self.matchView.players:getView(spot.slot)
+		local thumbUser = spot.thumbUser or view and view.userId
+		spot.thumbUser = thumbUser
+		local v11
+
+		if v10 then
+			v11 = v10[count] or "can"
+		else
+			v11 = self:thumbState(thumbUser)
+		end
+
+		if v11 and not spot.thumb then
+			spot.thumb = ResultThumb.create(spot.holder, spot.thumbAt.X, spot.thumbAt.Y, function()
+				self:activate(function()
+					self:pressThumb(spot)
+				end)
+			end)
+
+			if spot.friend and Kit.isTouch() then
+				spot.friend.face.Position = UDim2.new(0.5, 0, 0.5, 16)
+			end
+		end
+
+		if not spot.thumb then
+			continue
+		end
+
+		spot.thumb.root.Visible = v11 ~= nil
+		spot.thumb.set(v11 or "can")
+	end
+end
+
+function ResultScreen:pressThumb(p)
+	local state = p.thumb and p.thumb.state
+	local thumbUser = p.thumbUser
+
+	if state == "gave" then
+		self:thumbNote("You already gave them a thumbs up today.", color.textDim)
+	elseif state == "left" then
+		self:thumbNote("They already left.", color.textDim)
+	elseif state == "full" then
+		self:thumbNote(Thumbs.text.cap, color.textDim)
+	elseif state == "new" then
+		self:thumbNote(Thumbs.text.new, color.textDim)
+	elseif state == "can" then
+		Sounds.play("RewardPop")
+		Haptics.play("notify", 0.5)
+		p.thumb.set("gave")
+		p.thumb.pop()
+
+		if thumbUser and self:thumbState(thumbUser) then
+			local now = os.clock()
+			self.thumbWait[thumbUser] = now
+			Net.get("Request"):FireServer("ThumbsUp", thumbUser)
+			task.delay(4, function()
+				if self.thumbWait[thumbUser] == now then
+					self.thumbWait[thumbUser] = nil
+					self:refreshThumbs()
+				end
+			end)
+		end
+	end
+end
+
+function ResultScreen:onThumbsUp(data)
+	if typeof(data) ~= "table" then
+		return
+	end
+
+	local id = tonumber(data.id) or 0
+
+	if self.thumbs and typeof(data.mine) == "table" then
+		self.thumbs.mine = data.mine
+	end
+
+	if id == 0 then
+		if typeof(data.notice) == "string" and data.notice ~= "" then
+			self:thumbNote(data.notice, color3)
+		end
+
+		self:thumbReceived()
+	else
+		self.thumbWait[id] = nil
+
+		if not data.ok then
+			if data.why == "left" then
+				self.thumbGone[id] = true
+			end
+
+			if typeof(data.message) == "string" and data.message ~= "" then
+				Sounds.play("Denied")
+				self:thumbNote(data.message, color.deny)
+			end
+		end
+	end
+
+	self:refreshThumbs()
+end
+
+function ResultScreen:thumbReceived()
+	if not self.panel.Visible or self.showingDetails then
+		return
+	end
+
+	for _, spot in self.spots do
+		if spot.slot ~= self.mySlot then
+			continue
+		end
+
+		if spot.plus and spot.plus.Parent then
+			spot.plus:Destroy()
+			self.thumbPlus += 1
+		else
+			self.thumbPlus = 1
+		end
+
+		spot.plus = ResultThumb.plus(
+			spot.holder,
+			spot.centerX,
+			spot.head.crownY - (spot.crown and 42 or 18),
+			self.thumbPlus
+		)
+
+		Sounds.play("ComboTier", 0.5, 1.35)
+	end
+end
+
+function ResultScreen:thumbNote(text: string, textColor: Color3)
+	local thumbNoteLabel = self.thumbNoteLabel
+
+	if not thumbNoteLabel then
+		thumbNoteLabel = Kit.label({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 8),
+			Size = UDim2.fromOffset(470, 34),
+			FontFace = font.heavy,
+			TextSize = 24,
+			Fit = 18,
+			Outline = 2.5,
+			Visible = false,
+			ZIndex = 61,
+			Parent = self.stage
+		})
+
+		self.thumbNoteLabel = thumbNoteLabel
+	end
+
+	thumbNoteLabel.Text = text
+	thumbNoteLabel.TextColor3 = textColor
+	thumbNoteLabel.Visible = true
+	self.thumbNoteUntil = os.clock() + 2.2
 end
 
 function ResultScreen:createSpot(p, p2: number, p3: number, flag: boolean, flag2: boolean, text: string?)
@@ -1046,27 +1305,50 @@ function ResultScreen:createSpot(p, p2: number, p3: number, flag: boolean, flag2
 		label2(v22)
 	end
 
+	local friend
+
 	if not flag then
-		self:friendButton(nameRow, p.slot)
+		friend = self:friendButton(nameRow, p.slot)
 	end
 
-	return {
+	local spot = {
 		slot = p.slot,
-		holder = v13,
-		stand = stand,
-		crown = crown,
-		head = head,
-		centerX = v10 / 2,
-		feet = feet,
-		character = character,
-		pet = pet2,
-		bubble = v16,
-		bubbleText = label,
-		bubbleScale = bubbleScale,
+		friend = friend,
+		thumbAt = 0,
+		holder = 0,
+		stand = 0,
+		crown = 0,
+		head = 0,
+		centerX = 0,
+		feet = 0,
+		character = 0,
+		pet = 0,
+		bubble = 0,
+		bubbleText = 0,
+		bubbleScale = 0,
 		bubbleUntil = 0,
 		poseAt = 0,
 		emote = nil
 	}
+	local thumbAt
+
+	if not (flag or flag2) then
+		thumbAt = Vector2.new(v10 / 2 - 54, v17 - 2)
+	end
+
+	spot.thumbAt = thumbAt
+	spot.holder = v13
+	spot.stand = stand
+	spot.crown = crown
+	spot.head = head
+	spot.centerX = v10 / 2
+	spot.feet = feet
+	spot.character = character
+	spot.pet = pet2
+	spot.bubble = v16
+	spot.bubbleText = label
+	spot.bubbleScale = bubbleScale
+	return spot
 end
 
 function ResultScreen:nameRow(parent, position: UDim2, p: number, p2: number, p3)
@@ -1121,7 +1403,7 @@ function ResultScreen:nameRow(parent, position: UDim2, p: number, p2: number, p3
 	return parent2
 end
 
-function ResultScreen:friendButton(parent, p: number, position: UDim2?)
+function ResultScreen:friendButton(instance, p: number, at: UDim2?)
 	local view = self.matchView.players:getView(p)
 	local userId = view and view.userId
 	local localPlayer = Players.LocalPlayer
@@ -1135,228 +1417,26 @@ function ResultScreen:friendButton(parent, p: number, position: UDim2?)
 
 	if userId then
 		playerByUserId = Players:GetPlayerByUserId(userId)
-	else
-		playerByUserId = nil
 	end
 
 	if not (v10 or playerByUserId) then
 		return nil
 	end
 
-	local friendStatus
+	local v11 = (not playerByUserId or playerByUserId == localPlayer) and "none"
+		or Friends.status(playerByUserId.UserId)
 
-	if playerByUserId and playerByUserId ~= localPlayer then
-		local success
-		success, friendStatus = pcall(localPlayer.GetFriendStatus, localPlayer, playerByUserId)
-
-		if not success then
-			friendStatus = nil
-		end
-	end
-
-	if friendStatus == Enum.FriendStatus.Friend then
+	if v11 == "friend" then
 		return nil
 	end
 
-	self.friendSent = self.friendSent or {}
-	local v11
-
-	if friendStatus == Enum.FriendStatus.FriendRequestSent then
-		v11 = true
-	elseif userId == nil then
-		v11 = false
-	else
-		v11 = self.friendSent[userId] == true
-	end
-
-	local touch = Kit.isTouch()
-	local vector2
-
-	if touch then
-		vector2 = Vector2.new(60, 40)
-	else
-		vector2 = Vector2.new(48, 30)
-	end
-
-	local nameMax = parent:GetAttribute("NameMax")
+	local nameMax = instance:GetAttribute("NameMax")
 
 	if nameMax then
-		parent:SetAttribute("NameAllowed", (math.max(40, nameMax - vector2.X - 6)))
+		instance:SetAttribute("NameAllowed", (math.max(40, nameMax - FriendIcon.size().X - 6)))
 	end
 
-	local parent2 = nil
-	local v12 = {
-		Size = UDim2.fromOffset(vector2.X, vector2.Y),
-		AnchorPoint = 0,
-		Position = 0,
-		BackgroundTransparency = 1,
-		LayoutOrder = 2,
-		ZIndex = 45,
-		Parent = 0
-	}
-	local anchorPoint
-
-	if position then
-		anchorPoint = Vector2.new(0.5, 0.5)
-	end
-
-	v12.AnchorPoint = anchorPoint
-	v12.Position = position
-
-	v12.Parent = parent
-	local v13 = Create("Frame", v12)
-
-	local create = Create("UIScale", { Parent = v13 })
-	local v14 = touch and 30 or 24
-
-	local function glyph(p2: string, p3: number, color10: Color3, zIndex: number, p4: number)
-		return Kit.icon(p2, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, p3 + p4, 0.5, p4),
-			Size = UDim2.fromOffset(v14, v14),
-			ImageColor3 = color10,
-			ZIndex = zIndex,
-			Parent = v13
-		})
-	end
-
-	local v15 = touch and 26 or 22
-
-	local function plus(color10: Color3, zIndex: number, p2: number)
-		return Kit.label({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, v14 / 2 + 2 + p2, 0.5, p2),
-			Size = UDim2.fromOffset(v15, v15),
-			FontFace = font.display,
-			Text = "+",
-			TextSize = v15 + 4,
-			TextColor3 = color10,
-			ZIndex = zIndex,
-			Parent = v13
-		})
-	end
-
-	local color10 = Color3.fromRGB(10, 12, 20)
-	local v16 = glyph("uiProfile", -5, color10, 46, 2)
-	local v17 = glyph("uiProfile", -5, color2, 47, 0)
-	local v18 = plus(color10, 46, 2)
-	local v19 = plus(color2, 47, 0)
-	local v20 = { root = v13, enabled = true }
-	local function showSent()
-		v20.enabled = false
-		Kit.setIcon(v17, "check")
-		Kit.setIcon(v16, "check")
-		v17.Position = UDim2.fromScale(0.5, 0.5)
-		v16.Position = UDim2.new(0.5, 2, 0.5, 2)
-		v17.ImageTransparency = 0.45
-		v19.Visible = false
-		v18.Visible = false
-	end
-	local function sendRequest()
-		if
-			not v20.enabled
-			or not playerByUserId
-			or playerByUserId == localPlayer
-			or userId and self.friendSent[userId]
-		then
-			return
-		end
-
-		if pcall(StarterGui.SetCore, StarterGui, "PromptSendFriendRequest", playerByUserId) then
-			self.friendSent[userId] = true
-			showSent()
-			parent2.Text = "Request sent"
-		end
-	end
-
-	local v21 = {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = 0,
-		BackgroundTransparency = 1,
-		Text = "",
-		AutoButtonColor = false,
-		SelectionImageObject = nil,
-		ZIndex = 50,
-		Parent = 0
-	}
-	local size
-
-	if touch then
-		size = UDim2.new(1, 44, 1, 36)
-	else
-		size = UDim2.new(1, 8, 1, 8)
-	end
-
-	v21.Size = size
-
-	v21.Parent = v13
-	local face = Create("TextButton", v21)
-
-	v20.face = face
-	face.Activated:Connect(function()
-		if v20.enabled then
-			Sounds.play("UIClick")
-		end
-
-		if v20.enabled and playerByUserId and playerByUserId ~= localPlayer then
-			if userId and self.friendSent[userId] then
-				return
-			end
-
-			if pcall(StarterGui.SetCore, StarterGui, "PromptSendFriendRequest", playerByUserId) then
-				self.friendSent[userId] = true
-				showSent()
-				parent2.Text = "Request sent"
-			end
-		end
-	end)
-
-	if v11 then
-		showSent()
-	end
-
-	parent2 = Kit.label({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, -4),
-		Size = UDim2.fromOffset(130, 28),
-		FontFace = font.heavy,
-		Text = v11 and "Request sent" or "Add Friend",
-		TextSize = 18,
-		Fit = 12,
-		Visible = false,
-		ZIndex = 60,
-		Parent = v13
-	})
-
-	parent2.BackgroundColor3 = Color3.fromRGB(14, 17, 28)
-	parent2.BackgroundTransparency = 0.1
-	Create("UIStroke", {
-		Color = color.panelEdge,
-		Thickness = 2,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Parent = parent2
-	})
-
-	local function hover(visible: boolean) -- 1 equivalent call inferred from this helper
-		parent2.Visible = visible
-		Kit.tween(create, 0.12, {
-			Scale = visible and v20.enabled and 1.18 or 1
-		})
-	end
-
-	for k, v22 in {
-		[face.MouseEnter] = true,
-		[face.MouseLeave] = false,
-		[face.SelectionGained] = true,
-		[face.SelectionLost] = false
-	} do
-		k:Connect(function()
-			hover(v22) -- inferred equivalent call
-		end)
-	end
-
-	return v20
+	return FriendIcon.create(instance, playerByUserId, v11, { at = at })
 end
 
 function ResultScreen:clearSpots()
@@ -1522,6 +1602,9 @@ function ResultScreen:fill(data, mySlot: number, flag: boolean)
 		v24 += v25
 	end
 
+	local line = self.doubleOffer.line
+	line.Visible = #v22 > 0 and v22[#v22].gui == self.doubleOffer.root
+
 	if v20 then
 		local v26 = 32 - (v23 and 14 or 6)
 		self.gingerLine.Position = UDim2.fromOffset(math.round(100 + v18 + 10), (math.round(v26 - 10)))
@@ -1579,28 +1662,29 @@ function ResultScreen:fill(data, mySlot: number, flag: boolean)
 	local prevBest = self.matchView.prevBest or 0
 
 	for k, v32 in v29 do
-		local v41 = clone[v32]
+		local v42 = clone[v32]
 
-		if not v41 then
+		if not v42 then
 			continue
 		end
 
-		local v42
+		local v43
 
 		if v27 then
-			v42 = prevBest > 0 and prevBest < data.wave and "NEW BEST!" or nil
+			v43 = prevBest > 0 and prevBest < data.wave and "NEW BEST!" or nil
 		else
-			v42 = v6[v41.title or ""] or v32 == 1 and "MVP" or nil
+			v43 = v6[v42.title or ""] or v32 == 1 and "MVP" or nil
 		end
 
-		local spot = self:createSpot(v41, v31 + (k - 1) * (v30 + 36), v32, v27, v41.slot == mySlot, v42)
+		local spot = self:createSpot(v42, v31 + (k - 1) * (v30 + 36), v32, v27, v42.slot == mySlot, v43)
 
-		spot.autoEmote = v32 == 1 and (not v27 or v42 ~= nil) and "Yay" or v7[v41.title or ""] and "Love" or "Hi"
+		spot.autoEmote = v32 == 1 and (not v27 or v43 ~= nil) and "Yay" or v7[v42.title or ""] and "Love" or "Hi"
 
 		spot.autoAt = 0.45 + (k - 1) * 0.18
 		table.insert(self.spots, spot)
 	end
 
+	self:refreshThumbs()
 	self.rankedNote.Visible = not v27
 	self.spotsAge = 0
 	self.fxLevel = v27 and (prevBest > 0 and prevBest < data.wave and "big" or "small") or "squad"
@@ -3042,6 +3126,12 @@ function ResultScreen:refreshLobbyHints()
 end
 
 function ResultScreen:nextLine(data)
+	local state, v11 = MerchantClock.state()
+
+	if state == "here" then
+		return `The Mystery Merchant is in camp · leaves in {MerchantClock.timeText(v11)}`
+	end
+
 	local results = self.results
 
 	if results and results.raid then
@@ -3056,14 +3146,14 @@ function ResultScreen:nextLine(data)
 		and mine.runXp > 0
 		and mine.masteryNeed > 0
 	then
-		local v11 = math.ceil(mine.masteryNeed / mine.runXp)
+		local v12 = math.ceil(mine.masteryNeed / mine.runXp)
 
-		if v11 <= 1 then
+		if v12 <= 1 then
 			return "Ultimate unlocks next run!"
 		end
 
-		if v11 <= 3 then
-			return `Ultimate unlocks in {v11} more runs!`
+		if v12 <= 3 then
+			return `Ultimate unlocks in {v12} more runs!`
 		end
 	end
 
@@ -3079,49 +3169,49 @@ function ResultScreen:nextLine(data)
 		local unlockLevel = Ultimates.unlockLevel
 
 		if (masteryData.levelAfter or 0) < unlockLevel then
-			local v11 = math.ceil((Mastery.totalXp(unlockLevel) - (masteryData.after or 0)) / masteryData.gained)
+			local v12 = math.ceil((Mastery.totalXp(unlockLevel) - (masteryData.after or 0)) / masteryData.gained)
 
-			if v11 <= 1 then
+			if v12 <= 1 then
 				return "Ultimate unlocks next run!"
 			end
 
-			if v11 <= 3 then
-				return `Ultimate unlocks in {v11} more runs!`
+			if v12 <= 3 then
+				return `Ultimate unlocks in {v12} more runs!`
 			end
 		end
 	end
 
-	local soon, v11 = PlayGifts.nextSoon(600)
+	local soon, v12 = PlayGifts.nextSoon(600)
 
 	if soon then
-		return `Next Play Gift: {soon} in {v11} min`
+		return `Next Play Gift: {soon} in {v12} min`
 	end
 
-	local v12
+	local v13
 
 	if typeof(mine.prevBest) == "number" then
-		v12 = mine.prevBest
+		v13 = mine.prevBest
 	elseif typeof(mine.bestBefore) == "number" then
-		v12 = mine.bestBefore
+		v13 = mine.bestBefore
 	else
-		v12 = self.matchView.prevBest or 0
+		v13 = self.matchView.prevBest or 0
 	end
 
 	local resultWave = self.resultWave or 0
 
-	if v12 > 0 and resultWave < v12 and v12 - resultWave <= 5 then
-		local v13 = v12 - resultWave
-		return `{v13} more {v13 == 1 and "wave" or "waves"} to beat your best (W{v12})!`
+	if v13 > 0 and resultWave < v13 and v13 - resultWave <= 5 then
+		local v14 = v13 - resultWave
+		return `{v14} more {v14 == 1 and "wave" or "waves"} to beat your best (W{v13})!`
 	end
 
 	if not data or data.camp == true or data.reward ~= nil or not data.text then
 		return nil
 	end
 
-	local v13 = (typeof(data.count) ~= "number" or typeof(data.goal) ~= "number") and ""
+	local v14 = (typeof(data.count) ~= "number" or typeof(data.goal) ~= "number") and ""
 		or ` · {withCommas(data.count)}/{withCommas(data.goal)}`
 
-	return `Next: {data.text}{v13}`
+	return `Next: {data.text}{v14}`
 end
 
 function ResultScreen:updateStartLine()
@@ -3587,6 +3677,10 @@ function ResultScreen:update(p: number)
 
 		if self.panel.Visible and (#self.fxParticles > 0 or #self.fxQueue > 0 or (self.fxConfettiLeft or 0) > 0) then
 			self:stepCelebration(p)
+		end
+
+		if self.thumbNoteLabel and self.thumbNoteLabel.Visible and os.clock() >= self.thumbNoteUntil then
+			self.thumbNoteLabel.Visible = false
 		end
 
 		if not self.panel.Visible or self.showingDetails then

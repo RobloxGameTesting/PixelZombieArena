@@ -359,6 +359,10 @@ function Bullets:spawn(p: number, p2: number, angle: number, gun, p3, p4: number
 		end
 	end
 
+	if gun.element and trailEvery then
+		trailColor = gun.bulletColor
+	end
+
 	local v4
 
 	if gun.returning == true then
@@ -701,12 +705,22 @@ function Bullets:update(p: number)
 
 					if v3 and item.mine then
 						effects:sparks(item.x, item.y, item.angle, item.hitColor, 6)
-						v3:hitSparks(item.x, item.y, item.angle, item.hitColor)
+						v3:hitSparks(item.x, item.y, item.angle, item.hitColor, item.gun.element ~= nil)
 					else
 						effects:sparks(item.x, item.y, item.angle, item.hitColor, deep and not item.mine and 1 or 3)
 					end
 
 					self:hitPop(item.gun, item.x, item.y)
+
+					if
+						item.gun.element == "Frost"
+						and self.matchView.frostFlake
+						and self.matchView.time >= (self.flakeAt or 0)
+					then
+						self.flakeAt = self.matchView.time + 0.05
+						self.matchView:frostFlake(item.x, item.y, 60)
+					end
+
 					Sounds.play("Hit", matchView:volumeAt(item.x, item.y))
 
 					if item.ding and item.hits >= 2 then

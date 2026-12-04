@@ -7,7 +7,11 @@ local success, result = pcall(function()
 	return TeleportService:GetLocalPlayerTeleportData()
 end)
 
-local v = success and typeof(result) == "table" and result.kind == "Afk" and -1e999 or now
+local v = success
+	and typeof(result) == "table"
+	and (result.kind == "Afk" or result.kind == "Lobby" and typeof(result.away) == "table")
+	and -1e999
+	or now
 
 local flag = false
 
@@ -19,6 +23,14 @@ local AfkPing = {}
 
 function AfkPing.idleFor()
 	return os.clock() - v
+end
+
+function AfkPing.waiting(): boolean
+	return v == -1e999
+end
+
+function AfkPing.markAway()
+	v = -1e999
 end
 
 function AfkPing.start(object)

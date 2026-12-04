@@ -1,3 +1,7 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local noticeSeconds = require(ReplicatedStorage.Shared.Util.noticeSeconds)
+
 local Create = require(script.Parent.Create)
 local Kit = require(script.Parent.Kit)
 local PixelUi = require(script.Parent.PixelUi)
@@ -8,12 +12,13 @@ local vector2 = Vector2.new(20, 7)
 local Toast = {}
 Toast.__index = Toast
 
-function Toast.new(p, connections, isMenuOpen)
+function Toast.new(p, connections, isMenuOpen, bottomOf)
 	local object = setmetatable({}, Toast)
 	local screenRoot = Kit.screenRoot(p, connections, "ToastRoot")
 	screenRoot.ZIndex = 200
 	object.root = screenRoot
 	object.isMenuOpen = isMenuOpen
+	object.bottomOf = bottomOf
 	object.label = Kit.label({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -66),
@@ -88,52 +93,74 @@ function Toast:fitBox()
 	self.box.Size = UDim2.fromOffset(math.ceil(v.X + vector2.X * 2), (math.ceil(v.Y + vector2.Y * 2)))
 end
 
-function Toast:show(text: string, color: Color3?)
-	local label = self.label
-	local stroke = self.stroke
-	local v
-
-	if self.isMenuOpen == nil then
-		v = false
-	else
-		v = self.isMenuOpen()
-	end
-
-	label.Position = UDim2.new(0.5, 0, 1, -(v and 10 or 66))
-	label.Text = text
-	label.TextColor3 = color or Style.color.text
-	label.TextTransparency = 0
-	stroke.Transparency = 0.25
-	label.Visible = true
+function Toast:place(flag: boolean)
+	local v = flag and 10 or math.max(66, not self.bottomOf and 0 or self.bottomOf())
+	self.label.Position = UDim2.new(0.5, 0, 1, -v)
 	local v2
 
-	if v then
+	if flag then
 		v2 = self:ensureBox()
 	else
 		v2 = self.box
 	end
 
-	self.boxShown = v
+	self.boxShown = flag
 
 	if v2 then
-		v2.Visible = v
+		v2.Visible = flag
 
-		if v then
+		if flag then
 			self:fitBox()
 			v2.Position = UDim2.new(0.5, 0, 1, -10 + vector2.Y)
 			v2[self.boxProperty] = 0.2
 		end
 	end
+end
 
+function Toast:show(text: string, color: Color3?)
+	local label = self.label
+	local stroke = self.stroke
+	local isMenuOpen = self.isMenuOpen
+	label.Text = text
+	label.TextColor3 = color or Style.color.text
+
+	Kit.tween(label, 0, { TextTransparency = 0 })
+	Kit.tween(stroke, 0, { Transparency = 0.25 })
+	label.TextTransparency = 0
+	stroke.Transparency = 0.25
+	label.Visible = true
+	self:place(isMenuOpen ~= nil and isMenuOpen())
 	local token = {}
 	self.token = token
-	task.delay(2.2, function()
+	local v = noticeSeconds(text)
+
+	if isMenuOpen and noticeSeconds("") < v then
+		task.spawn(function()
+			local v2 = os.clock() + v - 0.2
+
+			while os.clock() < v2 do
+				task.wait(0.2)
+
+				if self.token ~= token or not label.Parent then
+					break
+				end
+
+				local menuOpen = isMenuOpen()
+
+				if menuOpen ~= self.boxShown then
+					self:place(menuOpen)
+				end
+			end
+		end)
+	end
+
+	task.delay(v, function()
 		if self.token == token and label.Parent then
 			Kit.tween(label, 0.4, { TextTransparency = 1 })
 			Kit.tween(stroke, 0.4, { Transparency = 1 })
 
-			if v2 and v then
-				Kit.tween(v2, 0.4, { [self.boxProperty] = 1 })
+			if self.box and self.boxShown then
+				Kit.tween(self.box, 0.4, { [self.boxProperty] = 1 })
 			end
 		end
 	end)

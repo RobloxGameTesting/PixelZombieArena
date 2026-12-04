@@ -55,8 +55,15 @@ local function infoOf(p, p2)
 		return p.infoOf(p2)
 	end
 
-	local v6 = p.byItem[p2.id]
-	return v6, Crates.defOf(v6), Crates.rarityOf(v6)
+	local selected = p.byItem[p2.id] or {
+		id = tostring(p2.id),
+		kind = "money",
+		name = tostring(p2.id),
+		rarity = "Common",
+		icon = "crate"
+	}
+
+	return selected, Crates.defOf(selected), Crates.rarityOf(selected)
 end
 
 function CrateOpening.new(parent, list)
@@ -657,29 +664,8 @@ function CrateOpening:setResults(p)
 	end
 
 	table.sort(clone, function(a, b)
-		local series2 = series
-		local v6
-
-		if series2.infoOf then
-			local _, v7
-			_, v7, v6 = series2.infoOf(a)
-		else
-			local v7 = series2.byItem[a.id]
-			Crates.defOf(v7)
-			v6 = Crates.rarityOf(v7)
-		end
-
-		local series3 = series
-		local v7
-
-		if series3.infoOf then
-			local _, v8
-			_, v8, v7 = series3.infoOf(b)
-		else
-			local v8 = series3.byItem[b.id]
-			Crates.defOf(v8)
-			v7 = Crates.rarityOf(v8)
-		end
+		local _, _, v6 = infoOf(series, a)
+		local _, _, v7 = infoOf(series, b)
 
 		if v6.order ~= v7.order then
 			return v6.order > v7.order
@@ -694,20 +680,9 @@ function CrateOpening:setResults(p)
 
 	self.results = clone
 	self.resultsAt = self.time
-	local v6 = clone[1]
-	local v7
-
-	if series.infoOf then
-		local _, v8
-		_, v8, v7 = series.infoOf(v6)
-	else
-		local v8 = series.byItem[v6.id]
-		Crates.defOf(v8)
-		v7 = Crates.rarityOf(v8)
-	end
-
+	local _, _, v6 = infoOf(series, clone[1])
 	self.best = clone[1]
-	self.color = v7.color
+	self.color = v6.color
 end
 
 function CrateOpening:setCanAgain(flag: boolean)
@@ -844,17 +819,7 @@ end
 function CrateOpening:showBig()
 	self.phase = "big"
 	self.bigAt = self.time
-	local series = self.series
-	local best = self.best
-	local v6, v7, v8
-
-	if series.infoOf then
-		v6, v7, v8 = series.infoOf(best)
-	else
-		v6 = series.byItem[best.id]
-		v7 = Crates.defOf(v6)
-		v8 = Crates.rarityOf(v6)
-	end
+	local v6, v7, v8 = infoOf(self.series, self.best)
 
 	if self.series.drawItem then
 		self.series.drawItem(self.bigIcon, v6)
@@ -936,16 +901,7 @@ function CrateOpening:showBig()
 end
 
 local function resultCard(grid, series, result, vector2_2: Vector2)
-	local v6, v7, v8
-
-	if series.infoOf then
-		v6, v7, v8 = series.infoOf(result)
-	else
-		v6 = series.byItem[result.id]
-		v7 = Crates.defOf(v6)
-		v8 = Crates.rarityOf(v6)
-	end
-
+	local v6, v7, v8 = infoOf(series, result)
 	local color3 = v8.color
 	local v9 = PixelUi.on()
 	local v10 = v8.order >= Crates.bigTierOf(series)
@@ -1490,18 +1446,7 @@ function CrateOpening:update(p: number)
 		end
 	elseif self.phase == "burst" then
 		if self.burstAt + 0.5 <= time then
-			local series = self.series
-			local best = self.best
-			local v6
-
-			if series.infoOf then
-				local _, v7
-				_, v7, v6 = series.infoOf(best)
-			else
-				local v7 = series.byItem[best.id]
-				Crates.defOf(v7)
-				v6 = Crates.rarityOf(v7)
-			end
+			local _, _, v6 = infoOf(self.series, self.best)
 
 			if v6.order >= Crates.bigTierOf(self.series) then
 				self:showBig()

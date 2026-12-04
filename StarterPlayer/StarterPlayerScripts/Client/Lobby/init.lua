@@ -1,4 +1,5 @@
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -29,6 +30,7 @@ local Ground = require(script.Parent.Ground)
 local Music = require(script.Parent.Music)
 local PixelArt = require(script.Parent.PixelArt)
 local Season = require(ReplicatedStorage.Shared.Defs.Season)
+local LowEnd = require(script.Parent.LowEnd)
 local SheetWarm = require(script.Parent.Pixel.SheetWarm)
 local Sounds = require(script.Parent.Sounds)
 local Themes = require(script.Parent.Themes)
@@ -66,10 +68,12 @@ local Wardrobe = require(script.Parent.UI.Wardrobe)
 
 local Avatars = require(script.Avatars)
 local EmotePicker = require(script.EmotePicker)
+local ThumbPops = require(script.ThumbPops)
 local HallOfFame = require(script.HallOfFame)
 local RaidRanks = require(script.RaidRanks)
 local RaidSetup = require(script.RaidSetup)
 local LobbyHud = require(script.LobbyHud)
+local PlayerCard = require(script.PlayerCard)
 local SquadCard = require(script.SquadCard)
 local Npcs = require(script.Npcs)
 local PartyPanel = require(script.PartyPanel)
@@ -82,6 +86,10 @@ local FirstWeekWindow = require(script.Parent.UI.FirstWeekWindow)
 local FirstWeek = require(ReplicatedStorage.Shared.Defs.FirstWeek)
 local TowerSummary = require(script.Parent.UI.TowerSummary)
 local RaidShop = require(script.Parent.UI.RaidShop)
+local MerchantWindow = require(script.Parent.UI.MerchantWindow)
+local MerchantChip = require(script.MerchantChip)
+local RestartChip = require(script.RestartChip)
+local MerchantClock = require(script.Parent.MerchantClock)
 local PlayPicker = require(script.Parent.UI.PlayPicker)
 local PlazaView = require(script.PlazaView)
 local Range = require(script.Range)
@@ -106,9 +114,9 @@ end
 
 local function raidLocked(p): boolean
 	if Raid.on() then
-		local RunService = game:GetService("RunService")
+		local RunService2 = game:GetService("RunService")
 
-		if RunService:IsStudio() and workspace:GetAttribute("RaidLockPreview") == true then
+		if RunService2:IsStudio() and workspace:GetAttribute("RaidLockPreview") == true then
 			return true
 		end
 	end
@@ -147,6 +155,13 @@ Lobby.__index = Lobby
 
 function Lobby.new(data)
 	local object = setmetatable({}, Lobby)
+
+	local v = { at = os.clock(), list = {} }
+	local function buildMark(p: string)
+		local now = os.clock()
+		table.insert(v.list, `{p} {string.format("%.1f", (now - v.at) * 1000)}`)
+		v.at = now
+	end
 	object.slot = data.slot
 
 	object.builtPhase = CampEvent.state(workspace:GetServerTimeNow()) or "none"
@@ -174,9 +189,9 @@ function Lobby.new(data)
 	local celebrate = onboarding and onboarding.celebrate or {}
 
 	if table.find(celebrate, "Welcome") or table.find(celebrate, "WelcomeDressed") then
-		for _, v in Plaza.props do
-			if v.kind == "ClassHall" then
-				object.introPan = { x = v.x, y = v.y, time = 0 }
+		for _, v2 in Plaza.props do
+			if v2.kind == "ClassHall" then
+				object.introPan = { x = v2.x, y = v2.y, time = 0 }
 			end
 		end
 	end
@@ -227,6 +242,10 @@ function Lobby.new(data)
 	end
 
 	object.avatars = Avatars.new(object)
+	local now = os.clock()
+	table.insert(v.list, `view+plaza {string.format("%.1f", (now - v.at) * 1000)}`)
+	v.at = now
+
 	object.controls = Controls.new(object.view.hudGui, object.connections, { moveOnly = true })
 	local function openMenu(p: string, ...)
 		object:openMenu(p, ...)
@@ -258,7 +277,9 @@ function Lobby.new(data)
 	})
 
 	object.party = PartyPanel.new(object)
-	object.squadCard = SquadCard.new(object.hud.root)
+	object.squadCard = SquadCard.new(object.hud.root, function()
+		return object:cardBlocked()
+	end)
 	local raidSetup
 
 	if Raid.on() then
@@ -267,7 +288,15 @@ function Lobby.new(data)
 
 	object.raidSetup = raidSetup
 	object.raidQueue = RaidPanel.new(object)
-	object.playerList = PlayerList.new(object.connections, { friends = true })
+	object.playerList = PlayerList.new(object.connections, {
+		friends = true,
+		onRow = function(p)
+			object.playerCard:openEntry(p)
+		end,
+		rowBlock = function(p)
+			return object.playerCard:entryBlock(p)
+		end
+	})
 
 	object.menuGui = Create("ScreenGui", {
 		Name = "LobbyMenus",
@@ -280,76 +309,217 @@ function Lobby.new(data)
 
 	object.toast = Toast.new(object.menuGui, object.connections, function(): boolean
 		return object:getOpenMenu() ~= nil
+	end, function()
+		local hud = object.hud
+		local v2
+
+		if object.party.inParty then
+			v2 = object.party:footprint().Y
+		end
+
+		return hud:toastBottom(v2)
 	end)
+	local now2 = os.clock()
+	table.insert(v.list, `hud+panels {string.format("%.1f", (now2 - v.at) * 1000)}`)
+	v.at = now2
 
-	local menus2 = {
-		Wardrobe = Wardrobe.new(object.menuGui, object.connections, object.profile),
-		Armory = Armory.new(object.menuGui, object),
-		UpgradeShop = UpgradeShop.new(object.menuGui, object),
-		ClassShop = 0,
-		Profile = 0,
-		Leaderboard = 0,
-		Events = 0,
-		Quests = 0,
-		News = 0,
-		Store = 0,
-		Settings = 0,
-		Feedback = 0,
-		StarterDeal = 0
-	}
+	object.menuFactories = {}
+	object.menuOrder = {}
+	local function menu(p: string, fn) -- 23 equivalent calls inferred from this helper
+		object.menuFactories[p] = fn
+		table.insert(object.menuOrder, p)
+	end
+	object.menus = setmetatable({}, {
+		__index = function(_, p)
+			return object:buildMenu(p)
+		end
+	})
 
-	local v = if ClassSelect.on() then ClassSelect else ClassShop
-	menus2.ClassShop = v.new(object.menuGui, object)
-	menus2.Profile = Profile.new(object.menuGui, object)
-	menus2.Leaderboard = Leaderboard.new(object.menuGui, object)
-	menus2.Events = EventsWindow.new(object.menuGui, object)
+	local function fn()
+		return StoreWindow.new(object.menuGui, object)
+	end
 
-	menus2.Quests = QuestsWindow.new(object.menuGui, object)
-	menus2.News = NewsWindow.new(object.menuGui, object)
-	menus2.Store = StoreWindow.new(object.menuGui, object)
-	menus2.Settings = SettingsWindow.new(object.menuGui, object)
-	menus2.Feedback = FeedbackWindow.new(object.menuGui, object)
+	menu("Store", fn) -- inferred equivalent call
 
-	menus2.StarterDeal = StarterDealWindow.new(object.menuGui, object)
-	object.menus = menus2
+	local function fn2()
+		return EventsWindow.new(object.menuGui, object)
+	end
+
+	menu("Events", fn2) -- inferred equivalent call
+
+	local function fn3()
+		return QuestsWindow.new(object.menuGui, object)
+	end
+
+	menu("Quests", fn3) -- inferred equivalent call
+
+	local function fn4()
+		local v2 = if ClassSelect.on() then ClassSelect else ClassShop
+		return v2.new(object.menuGui, object)
+	end
+
+	menu("ClassShop", fn4) -- inferred equivalent call
+
+	local function fn5()
+		return Armory.new(object.menuGui, object)
+	end
+
+	menu("Armory", fn5) -- inferred equivalent call
+
+	local function fn6()
+		return UpgradeShop.new(object.menuGui, object)
+	end
+
+	menu("UpgradeShop", fn6) -- inferred equivalent call
+
+	local function fn7()
+		return Wardrobe.new(object.menuGui, object.connections, object.profile, {
+			full = true,
+			notify = function(p: string, color: Color3)
+				if object.toast then
+					object.toast:show(p, color)
+				end
+			end
+		})
+	end
+
+	menu("Wardrobe", fn7) -- inferred equivalent call
+
+	local function fn8()
+		return NewsWindow.new(object.menuGui, object)
+	end
+
+	menu("News", fn8) -- inferred equivalent call
+
+	local function fn9()
+		return Profile.new(object.menuGui, object)
+	end
+
+	menu("Profile", fn9) -- inferred equivalent call
+
+	local function fn10()
+		return Leaderboard.new(object.menuGui, object)
+	end
+
+	menu("Leaderboard", fn10) -- inferred equivalent call
+
+	local function fn11()
+		return SettingsWindow.new(object.menuGui, object)
+	end
+
+	menu("Settings", fn11) -- inferred equivalent call
+
+	local function fn12()
+		return FeedbackWindow.new(object.menuGui, object)
+	end
+
+	menu("Feedback", fn12) -- inferred equivalent call
+
+	local function fn13()
+		return StarterDealWindow.new(object.menuGui, object)
+	end
+
+	menu("StarterDeal", fn13) -- inferred equivalent call
 
 	if FirstWeek.on() then
-		object.menus.FirstWeek = FirstWeekWindow.new(object.menuGui, object)
+		local function fn14()
+			return FirstWeekWindow.new(object.menuGui, object)
+		end
+
+		menu("FirstWeek", fn14) -- inferred equivalent call
 	end
 
 	if Raid.on() then
-		object.menus.RaidShop = RaidShop.new(object.menuGui, object)
+		local function fn14()
+			return RaidShop.new(object.menuGui, object)
+		end
 
-		object.menus.PlayPicker = PlayPicker.new(object.menuGui, object)
+		menu("RaidShop", fn14) -- inferred equivalent call
+
+		local function fn15()
+			return PlayPicker.new(object.menuGui, object)
+		end
+
+		menu("PlayPicker", fn15) -- inferred equivalent call
 	end
 
 	local masteryTree = script.Parent.UI:FindFirstChild("MasteryTree")
 
 	if Mastery.isEnabled() and masteryTree then
-		local menus = object.menus
-		local module = require(masteryTree)
-		menus.Mastery = module.new(object.menuGui, object)
+		function object.menuFactories.Mastery()
+			local module = require(masteryTree)
+			return module.new(object.menuGui, object)
+		end
+
+		table.insert(object.menuOrder, "Mastery")
 	end
 
+	if MerchantClock.on() or Admins.canCheat(Players.LocalPlayer) then
+		local function fn14()
+			return MerchantWindow.new(object.menuGui, object)
+		end
+
+		menu("Merchant", fn14) -- inferred equivalent call
+		object.merchantChip = MerchantChip.new(object)
+	end
+
+	object.restartChip = RestartChip.new(object)
+
 	if Crates.available(Players.LocalPlayer) then
-		object.menus.Crates = CratesWindow.new(object.menuGui, object)
+		local function fn14()
+			return CratesWindow.new(object.menuGui, object)
+		end
+
+		menu("Crates", fn14) -- inferred equivalent call
 	end
 
 	if Plaza.eventHall then
-		object.menus.EventHall = EventHallCard.new(object.menuGui, object)
+		local function fn14()
+			return EventHallCard.new(object.menuGui, object)
+		end
 
-		object.menus.HolidayShop = HolidayShop.new(object.menuGui, object)
-		object.menus.TowerSummary = TowerSummary.new(object.menuGui, object)
+		menu("EventHall", fn14) -- inferred equivalent call
+
+		local function fn15()
+			return HolidayShop.new(object.menuGui, object)
+		end
+
+		menu("HolidayShop", fn15) -- inferred equivalent call
+
+		local function fn16()
+			return TowerSummary.new(object.menuGui, object)
+		end
+
+		menu("TowerSummary", fn16) -- inferred equivalent call
 	end
 
 	if Pets.on() then
-		object.menus.Eggs = PetEggs.new(object.menuGui, object)
-		object.menus.Pets = PetsWindow.new(object.menuGui, object)
+		local function fn14()
+			return PetEggs.new(object.menuGui, object)
+		end
+
+		menu("Eggs", fn14) -- inferred equivalent call
+
+		local function fn15()
+			return PetsWindow.new(object.menuGui, object)
+		end
+
+		menu("Pets", fn15) -- inferred equivalent call
+	end
+
+	if RunService:IsStudio() and workspace:GetAttribute("EagerLoadOld") == true then
+		for _, v2 in object.menuOrder do
+			object:buildMenu(v2, true)
+		end
 	end
 
 	local function isBusy()
 		return object:getOpenMenu() ~= nil or (object.party:isSetupOpen() or object.tower ~= nil)
 	end
+
+	local now3 = os.clock()
+	table.insert(v.list, `windows {string.format("%.1f", (now3 - v.at) * 1000)}`)
+	v.at = now3
 
 	object.npcs = Npcs.new(object, {
 		open = function(self: string, p, ...)
@@ -408,6 +578,11 @@ function Lobby.new(data)
 			object.hall:setNear(p)
 		end
 	end
+
+	local now4 = os.clock()
+	table.insert(v.list, `npcs+hall+raid {string.format("%.1f", (now4 - v.at) * 1000)}`)
+	v.at = now4
+
 	object.seats = Seats.new(object, { isBusy = isBusy })
 
 	object.dashReadyAt = 0
@@ -434,11 +609,26 @@ function Lobby.new(data)
 		play = function(p: string)
 			return object:playEmote(p)
 		end,
+		notify = function(p: string, flag: boolean)
+			local toast = object.toast
+			local v2
+
+			if flag then
+				v2 = Style.color.clear
+			else
+				v2 = Style.color.accent
+			end
+
+			toast:show(p, v2)
+		end,
 		canOpen = function(): boolean
 			return object:getOpenMenu() == nil and not (object.range and object.range.active or object.tower)
 		end
 	})
 
+	object.emotes:setThumbs(data.profile and data.profile.thumbs)
+	object.thumbPops = ThumbPops.new(object)
+	object.playerCard = PlayerCard.new(object)
 	object.range = Range.new(object)
 
 	TopBar.bind(object, {
@@ -494,9 +684,9 @@ function Lobby.new(data)
 		end)
 	})
 
-	local RunService = game:GetService("RunService")
+	local RunService2 = game:GetService("RunService")
 
-	if RunService:IsStudio() then
+	if RunService2:IsStudio() then
 		local Players2 = game:GetService("Players")
 		local localPlayer = Players2.LocalPlayer
 		table.insert(object.connections, localPlayer:GetAttributeChangedSignal("DevFriendChip"):Connect(function()
@@ -538,6 +728,9 @@ function Lobby.new(data)
 
 	object.hud:setProfile(data.profile)
 	refreshNpcDots(object.npcs, data.profile)
+	local now5 = os.clock()
+	table.insert(v.list, `rest {string.format("%.1f", (now5 - v.at) * 1000)}`)
+	v.at = now5
 
 	object.firstSteps = FirstSteps.new(object)
 	object.firstSteps:setProfile(data.profile)
@@ -552,6 +745,10 @@ function Lobby.new(data)
 			end
 		end)
 	end
+
+	local now6 = os.clock()
+	table.insert(v.list, `firstSteps {string.format("%.1f", (now6 - v.at) * 1000)}`)
+	v.at = now6
 
 	object.profiler = Profiler.new(script.Parent)
 
@@ -575,23 +772,25 @@ function Lobby.new(data)
 	object.profiler:wrap("campCamera", object, "updateCamera")
 	object:updateCamera()
 
-	local RunService2 = game:GetService("RunService")
+	local RunService3 = game:GetService("RunService")
 
-	if RunService2:IsStudio() then
+	if RunService3:IsStudio() then
 		local localPlayer = Players.LocalPlayer
 		table.insert(object.connections, localPlayer:GetAttributeChangedSignal("DevOpenMenu"):Connect(function()
 			local devOpenMenu = localPlayer:GetAttribute("DevOpenMenu")
 
 			if typeof(devOpenMenu) == "string" and devOpenMenu ~= "" then
-				local v5, v6 = string.match(devOpenMenu, "^([^:]+):?(.*)$")
+				local v5, id = string.match(devOpenMenu, "^([^:]+):?(.*)$")
 				localPlayer:SetAttribute("DevOpenMenu", nil)
 
-				if v5 then
-					if v6 == "" then
-						v6 = nil
+				if v5 == "TryAtRange" then
+					object:tryAtRange(id, { menu = "UpgradeShop", id = id })
+				elseif v5 then
+					if id == "" then
+						id = nil
 					end
 
-					object:openMenu(v5, v6)
+					object:openMenu(v5, id)
 				end
 			end
 		end))
@@ -604,6 +803,17 @@ function Lobby.new(data)
 				object:enterTower(devTower)
 			end
 		end))
+	end
+
+	local now7 = os.clock()
+	table.insert(v.list, `tail {string.format("%.1f", (now7 - v.at) * 1000)}`)
+	v.at = now7
+
+	local joined = table.concat(v.list, " | ")
+	script:SetAttribute("LastCampBuild", joined)
+
+	if RunService:IsStudio() and workspace:GetAttribute("CampBuildLog") == true then
+		print(`[CampBuild] {joined}`)
 	end
 
 	return object
@@ -934,6 +1144,25 @@ function Lobby:isRaidLocked()
 	return raidLocked(self.profile)
 end
 
+function Lobby:tryAtRange(p: string, p2)
+	local reforge = self.profile.reforge
+	local pending = reforge and reforge.pending
+
+	if pending and pending.gun == p then
+		self.toast:show("Choose Keep or Swap first", Style.color.accent)
+		return
+	end
+
+	local openMenu = self:getOpenMenu()
+
+	if openMenu then
+		openMenu:close()
+	end
+
+	self.range:expectTry(p, p2)
+	Net.get("Request"):FireServer("RangeTry", p)
+end
+
 function Lobby:getOpenMenu()
 	for _, v2 in self.menus do
 		if v2:isOpen() then
@@ -942,6 +1171,26 @@ function Lobby:getOpenMenu()
 	end
 
 	return nil
+end
+
+function Lobby:cardBlocked()
+	local v2
+
+	if self.tower == nil and self.me.boarding ~= true and self:getOpenMenu() == nil then
+		v2 = self.party:isSetupOpen() or self.raidSetup ~= nil and self.raidSetup:isOpen() or self.playerList:isOpen()
+
+		if not v2 then
+			if self.firstSteps == nil then
+				return false
+			end
+
+			return (self.firstSteps:cardShown())
+		end
+	else
+		return true
+	end
+
+	return v2
 end
 
 function Lobby.onSnapshot(p, buf: buffer)
@@ -963,11 +1212,17 @@ function Lobby:onEvent(p: string, profile)
 
 		self.avatars:setRoster(profile)
 		self.playerList:setEntries(profile)
+		self.playerCard:setRoster(profile)
 		self.plaza:setRosterLooks(profile)
 	elseif p == "SquadAsk" then
 		if typeof(profile) == "table" and profile.from then
 			self.squadCard:show("ask", profile)
 		end
+	elseif p == "ThumbsUp" then
+		self.playerCard:onThumbs(profile)
+		self.emotes:setThumbs(self.profile and self.profile.thumbs)
+	elseif p == "ThumbPop" then
+		self.thumbPops:pop(profile.slot)
 	elseif p == "FriendStatus" then
 		self.playerList:setFriendStatus(profile)
 	elseif p == "TowerStart" then
@@ -1103,7 +1358,7 @@ function Lobby:onEvent(p: string, profile)
 			self.tower:setBoardData(profile)
 		end
 
-		if board == "wave" and profile.current and not profile.map then
+		if board == "wave" and profile.current then
 			self.menus.Profile:setBoard(profile)
 		end
 	elseif p == "HallOfFame" then
@@ -1114,6 +1369,8 @@ function Lobby:onEvent(p: string, profile)
 		end
 	elseif p == "TrialDone" then
 		self.firstSteps:setTrialDone(profile)
+	elseif p == "AwayRun" then
+		self.firstSteps:setAwayRun(profile)
 	elseif p == "Emote" then
 		self.avatars:playEmote(profile.slot, profile.id)
 	elseif p == "RaidSetup" then
@@ -1136,6 +1393,9 @@ function Lobby:onEvent(p: string, profile)
 		self.plaza:setRaidLocked(raidLocked(profile), profile and profile.bestWave)
 		self:onNewsSeen()
 		self.firstSteps:setProfile(profile)
+		self.playerCard:setProfile(profile)
+		self.emotes:setThumbs(profile.thumbs)
+		self.range:onProfile()
 
 		for _, v2 in self.menus do
 			if v2.setProfile then
@@ -1169,6 +1429,12 @@ function Lobby:onEvent(p: string, profile)
 
 		if self.menus.Crates and self.menus.Crates.onFailed then
 			self.menus.Crates:onFailed(profile)
+		end
+	elseif p == "RestartSoon" then
+		RestartChip.set(profile.at, profile.failed)
+
+		if self.restartChip then
+			self.restartChip:refresh()
 		end
 	elseif p == "Announcement" then
 		local rarity = Guns.rarities[profile.rarity or ""]
@@ -1229,56 +1495,114 @@ function Lobby:onEvent(p: string, profile)
 
 				store:celebrate(item, v4)
 			end
-		elseif
-			profile.kind == "RaidShop"
-			and profile.ok
-			and self.menus.RaidShop
-			and self.menus.RaidShop:onBought(profile)
-		then
-			Sounds.play("Purchase")
-			Haptics.play("notify", 1)
 		else
 			if
-				string.sub(profile.kind or "", 1, 7) == "Mastery"
-				and self.menus.Mastery
-				and self.menus.Mastery.onResult
+				profile.kind == "Notice"
+				and self.merchantChip
+				and typeof(profile.message) == "string"
+				and string.sub(profile.message, 1, 20) == "The Mystery Merchant"
+				and self.merchantChip:announce(profile.message)
 			then
-				self.menus.Mastery:onResult(profile)
-			end
-
-			if string.sub(profile.kind or "", 1, 3) == "Pet" then
-				for _, v2 in self.menus do
-					if typeof(v2) == "table" and v2.onPetResult then
-						v2:onPetResult(profile)
-					end
-				end
-			end
-
-			if profile.message == nil then
 				return
 			end
 
-			local toast = self.toast
-			local message = profile.message
-			local v2
+			if
+				profile.kind == "MerchantBuy"
+				and profile.ok
+				and self.menus.Merchant
+				and self.menus.Merchant:onBought(profile)
+			then
+				Sounds.play("Buy")
+				return
+			end
 
-			if profile.ok then
-				v2 = Style.color.clear
+			if profile.kind == "UpgradeWeapon" or profile.kind == "UpgradeGear" then
+				self.menus.UpgradeShop:onUpgradeResult()
+			end
+
+			if
+				(profile.kind == "ReforgeRoll" or profile.kind == "ReforgePick")
+				and self.menus.UpgradeShop:onReforgeResult(profile)
+				and profile.ok
+			then
+				return
+			end
+
+			if
+				profile.kind == "RaidShop"
+				and profile.ok
+				and self.menus.RaidShop
+				and self.menus.RaidShop:onBought(profile)
+			then
+				Sounds.play("Purchase")
+				Haptics.play("notify", 1)
 			else
-				v2 = Style.color.deny
-			end
+				if
+					string.sub(profile.kind or "", 1, 7) == "Mastery"
+					and self.menus.Mastery
+					and self.menus.Mastery.onResult
+				then
+					self.menus.Mastery:onResult(profile)
+				end
 
-			toast:show(message, v2)
+				if string.sub(profile.kind or "", 1, 3) == "Pet" then
+					for _, v2 in self.menus do
+						if typeof(v2) == "table" and v2.onPetResult then
+							v2:onPetResult(profile)
+						end
+					end
+				end
 
-			if profile.kind ~= "SeasonClaim" then
-				Sounds.play(profile.ok and (profile.kind == "Claim" and "RewardPop" or profile.kind == "Notice" and "Ping" or "Buy") or "Denied")
-			end
+				if profile.message == nil then
+					return
+				end
 
-			if profile.ok then
-				Haptics.play("notify", 0.5)
+				if
+					not profile.reforgeUnlocked
+					or not self.menus.UpgradeShop:isOpen()
+					or string.find(profile.message, "GOAL", 1, true)
+				then
+					local toast = self.toast
+					local message = profile.message
+					local v2
+
+					if profile.ok then
+						v2 = Style.color.clear
+					else
+						v2 = Style.color.deny
+					end
+
+					toast:show(message, v2)
+				end
+
+				if profile.kind ~= "SeasonClaim" then
+					Sounds.play(profile.ok and (profile.kind == "Claim" and "RewardPop" or profile.kind == "Notice" and "Ping" or "Buy") or "Denied")
+				end
+
+				if profile.ok then
+					Haptics.play("notify", 0.5)
+				end
 			end
 		end
 	end
+end
+
+local _ = { after = 10, lead = 300, low = 60 }
+
+function Lobby:warmNextTheme()
+	if not self.pixelRender or self.time < 10 then
+		return
+	end
+
+	local v2 = LowEnd.low() and 60 or 300
+	local campTheme = Season.campTheme(workspace:GetServerTimeNow() + v2)
+	local warmTheme = SheetWarm.warmTheme
+
+	if campTheme == self.campTheme then
+		campTheme = nil
+	end
+
+	warmTheme(campTheme)
 end
 
 function Lobby:updateEventSolids(p: number)
@@ -1289,6 +1613,7 @@ function Lobby:updateEventSolids(p: number)
 	end
 
 	self.eventSolidsWait = 1
+	self:warmNextTheme()
 	local eventSolidsPhase = CampEvent.state(workspace:GetServerTimeNow()) or "none"
 
 	if eventSolidsPhase ~= self.eventSolidsPhase then
@@ -1305,7 +1630,8 @@ function Lobby:update(p: number)
 	local v2 = math.min(p, 0.1)
 	self.time += v2
 	self:updateEventSolids(v2)
-	self.squadCard:update()
+	self.squadCard:update(v2)
+	self.playerCard:update(v2)
 	local me = self.me
 
 	if self.tower then
@@ -1380,10 +1706,11 @@ function Lobby:update(p: number)
 			self.sendTimer = 0.1
 			self.sentFiring = sentFiring
 			local v6 = clientState or me.facing == 1 and 0 or 3.141592653589793
-			self.remote:FireServer(me.x, me.y, v6, sentFiring, v5)
+			pcall(self.remote.FireServer, self.remote, me.x, me.y, v6, sentFiring, v5)
 		end
 
 		self.avatars:update(v2, self.time, me)
+		self.thumbPops:update()
 		self.dashHost.time = self.time
 		self.dashViews:update()
 		local cooldown = Player.dash.cooldown
@@ -1761,6 +2088,7 @@ function Lobby:leaveTower(flag: boolean?)
 end
 
 function Lobby:destroy()
+	self.destroyed = true
 	self:leaveTower(true)
 	ShopParts.setGetMoney(nil)
 
@@ -1791,6 +2119,102 @@ function Lobby:destroy()
 	end
 
 	self.view:destroy()
+end
+
+function Lobby:buildMenu(p: string, flag: boolean?)
+	local v2 = rawget(self.menus, p)
+
+	if v2 then
+		return v2
+	end
+
+	local menuFactory = self.menuFactories[p]
+
+	if not menuFactory or self.destroyed then
+		return nil
+	end
+
+	self.menuBuilding = self.menuBuilding or {}
+
+	if self.menuBuilding[p] then
+		return nil
+	end
+
+	self.menuBuilding[p] = true
+	local success, result = pcall(menuFactory)
+	self.menuBuilding[p] = nil
+
+	if success then
+		rawset(self.menus, p, result)
+
+		if result.setProfile and self.profile and not flag then
+			result:setProfile(self.profile)
+		end
+
+		local v3 = self.menuGuides and self.menuGuides[p]
+
+		if v3 ~= nil and result.setGuide then
+			result:setGuide(v3)
+		end
+
+		return result
+	end
+
+	warn(`[Lobby] menu {p} build failed: {result}`)
+	self.menuFactories[p] = nil
+	return nil
+end
+
+function Lobby.builtMenu(p, p2: string)
+	return (rawget(p.menus, p2))
+end
+
+function Lobby.hasMenu(p, p2: string): boolean
+	return rawget(p.menus, p2) ~= nil or p.menuFactories[p2] ~= nil
+end
+
+function Lobby:menuGuide(p: string, p2)
+	self.menuGuides = self.menuGuides or {}
+	local menuGuide = self.menuGuides[p]
+	self.menuGuides[p] = p2
+	local v2 = rawget(self.menus, p)
+
+	if v2 and v2.setGuide and (menuGuide ~= p2 or p2 ~= nil) then
+		v2:setGuide(p2)
+	end
+end
+
+function Lobby:prebuildMenus(callback)
+	task.spawn(function()
+		local lastTime = nil
+
+		while not self.destroyed do
+			if callback() then
+				lastTime = nil
+			elseif lastTime then
+				if os.clock() - lastTime >= 3 then
+					break
+				end
+			else
+				lastTime = os.clock()
+			end
+
+			RunService.Heartbeat:Wait()
+		end
+
+		for _, v2 in self.menuOrder do
+			if self.destroyed then
+				break
+			end
+
+			if rawget(self.menus, v2) then
+				continue
+			end
+
+			self:buildMenu(v2)
+			RunService.Heartbeat:Wait()
+		end
+	end)
 end
 
 return Lobby

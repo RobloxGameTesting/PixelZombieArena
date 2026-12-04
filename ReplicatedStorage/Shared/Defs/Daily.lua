@@ -12,7 +12,15 @@ function Daily.now()
 		questTimeShift = workspace:GetAttribute("QuestTimeShift")
 	end
 
-	return os.time() + (typeof(questTimeShift) ~= "number" and 0 or math.floor(questTimeShift * Daily.DAY_SECONDS))
+	local v
+
+	if RunService:IsServer() then
+		v = os.time()
+	else
+		v = math.floor((workspace:GetServerTimeNow()))
+	end
+
+	return v + (typeof(questTimeShift) ~= "number" and 0 or math.floor(questTimeShift * Daily.DAY_SECONDS))
 end
 
 function Daily.today()

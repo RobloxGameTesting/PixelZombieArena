@@ -127,7 +127,7 @@ return {
 		emblem = "classNecromancer",
 		difficulty = 2,
 		color = Color3.fromRGB(176, 106, 255),
-		description = "Raises fallen zombies as ghouls, summons hulking abominations and sends a march of wraiths",
+		description = "Raises fallen zombies as ghouls, summons hulking abominations and takes control of the horde",
 		gears = { "RaiseDead", "Abomination", "DeathMarch" }
 	},
 	Ninja = {

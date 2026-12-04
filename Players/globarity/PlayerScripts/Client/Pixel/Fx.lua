@@ -203,7 +203,7 @@ function Fx:play(p: string, p2: number, p3: number, data)
 	local glow = data and data.glow
 	local v13
 
-	if not glow then
+	if not (glow or data and data.noGlow) then
 		v13 = Glow.SPRITES[p]
 	end
 
@@ -535,7 +535,10 @@ function Fx:update(p: number)
 
 			if v13.glowLife and v13.glowOn and not v13.hidden then
 				local alpha = v13.glowSpec.alpha
-				local imageTransparency = alpha + (1 - alpha) * math.clamp(v13.age / v13.glowLife, 0, 1)
+
+				local v15 = v13.age / v13.glowLife
+				local v16 = v15 ~= v15 and 1 or math.min(math.max(v15, 0), 1)
+				local imageTransparency = alpha + (1 - alpha) * v16
 
 				if math.abs(imageTransparency - v13.glow.ImageTransparency) > 0.02 then
 					v13.glow.ImageTransparency = imageTransparency
@@ -991,6 +994,10 @@ end
 function Fx:releaseCasing(state)
 	local entry = state.entry
 
+	if not entry.holder.Parent then
+		return
+	end
+
 	if state.grounded then
 		state.grounded = false
 		entry.holder.Parent = self.layers.Effects
@@ -1180,7 +1187,7 @@ function Fx:updateCasings(p: number)
 						casing.vz = 0
 						local marks = self.layers.Marks
 
-						if marks then
+						if marks and casing.entry.holder.Parent then
 							casing.grounded = true
 							casing.entry.holder.Parent = marks
 							casing.entry.holder.ZIndex = 2
@@ -1203,12 +1210,22 @@ function Fx:updateCasings(p: number)
 	end
 end
 
-local function sizeScale(p: number): number -- 5 equivalent calls inferred from this helper
+local function sizeScale(p: number): number -- 7 equivalent calls inferred from this helper
 	return if p > 34 then 2 else 1
 end
 
 function Fx:scrapBits(p: number, p2: number, p3: number): boolean
 	return self:play("fx_scrap_bits", p, p2, { scale = sizeScale(p3), z = 2 }) ~= nil -- inferred equivalent call
+end
+
+function Fx:bandageBits(p: number, p2: number, p3: number): boolean
+	return self.sprites:get("fx_bandage_bit") ~= nil
+		and self:play("fx_bandage_bit", p, p2, { scale = sizeScale(p3), z = 2 }) ~= nil -- inferred equivalent call
+end
+
+function Fx:sandPoof(p: number, p2: number, p3: number): boolean
+	return self.sprites:get("fx_sand_poof") ~= nil
+		and self:play("fx_sand_poof", p, p2, { scale = sizeScale(p3), z = 1 }) ~= nil -- inferred equivalent call
 end
 
 local function hitSprite(color8: Color3?) -- 1 equivalent call inferred from this helper
@@ -1278,7 +1295,7 @@ function Fx:install(object, p)
 		local v12 = {}
 		local v13 = framesPerDirection / Sprites.fps(fxArc, nil, 20)
 
-		function object.arc(_, list, p2: string?)
+		function object.arc(_, list, p2: string?, _: Color3?, _: number?, fps: number?, noGlow: boolean?)
 			local time = matchView.time
 			local v14 = p2 and sprites:get(p2)
 			local v15 = not (v14 and v14.tips) and "fx_arc" or p2
@@ -1320,12 +1337,22 @@ function Fx:install(object, p)
 					if not self:play(v15, snapped, snapped2, {
 						first = v18 * framesPerDirection + 1,
 						count = framesPerDirection,
-						z = 4
+						z = 4,
+						fps = fps,
+						noGlow = noGlow
 					}) then
 						break
 					end
 
-					table.insert(v12, time + v13)
+					local v19
+
+					if fps then
+						v19 = framesPerDirection / fps
+					else
+						v19 = v13
+					end
+
+					table.insert(v12, time + v19)
 					local tip = tips[v18 + 1]
 					snapped += tip[1] * unit
 					snapped2 += tip[2] * unit
@@ -1372,7 +1399,7 @@ function Fx:install(object, p)
 		local color9, suffix = flashColor(flag, color8)
 		local sprite = gun and GunFeel.of(gun).flash.sprite
 
-		if sprite and not flag and self:flashName("m", nil, sprite) ~= "fx_flash_m" then
+		if sprite and not (flag or gun and gun.element) and self:flashName("m", nil, sprite) ~= "fx_flash_m" then
 			color9 = nil
 			suffix = nil
 		else

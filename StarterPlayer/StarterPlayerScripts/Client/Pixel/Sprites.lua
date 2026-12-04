@@ -32,6 +32,42 @@ local v2 = {
 	icon_xmasTreeSmg = "icon_smg"
 }
 
+local function covered(module)
+	local v3 = module.charPoses ~= nil
+	local result = {}
+
+	for k, sprite in module.sprites do
+		local sheet = module.sheets[sprite.sheet]
+		local v4
+
+		if sheet == nil then
+			v4 = false
+		elseif sheet.editable == nil then
+			if sheet.image == nil then
+				v4 = false
+			else
+				v4 = sheet.image ~= ""
+			end
+		else
+			v4 = true
+		end
+
+		if not (v4 and (v3 or string.sub(k, 1, 5) ~= "char_")) then
+			continue
+		end
+
+		result[k] = true
+
+		if not string.match(k, "^zombie_%w+$") or module.sprites[`{k}_flash`] then
+			continue
+		end
+
+		result[`{k}_flash`] = true
+	end
+
+	return result
+end
+
 local function merge(module, data)
 	local v3 = module.charPoses ~= nil
 	local v4 = if v3 then module else data
@@ -132,8 +168,8 @@ local function merge(module, data)
 	return result
 end
 
-local function buildPlaceholder(Placeholder, p: number?)
-	local success, result = pcall(Placeholder.build, p)
+local function buildPlaceholder(Placeholder, p: number?, p2)
+	local success, result = pcall(Placeholder.build, p, p2)
 
 	if success then
 		return result
@@ -166,7 +202,7 @@ function Sprites.load()
 			break
 		end
 
-		self.data = merge(module, buildPlaceholder(Placeholder, unit))
+		self.data = merge(module, buildPlaceholder(Placeholder, unit, covered(module)))
 	else
 		self.data = buildPlaceholder(Placeholder)
 	end

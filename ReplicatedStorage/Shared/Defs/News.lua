@@ -6,6 +6,8 @@ local Mastery = require(script.Parent.Mastery)
 local Missions = require(script.Parent.Missions)
 local Pets = require(script.Parent.Pets)
 local Raid = require(script.Parent.Raid)
+local Reforge = require(script.Parent.Reforge)
+local Merchant = require(script.Parent.Merchant)
 local Season = require(script.Parent.Season)
 local Ultimates = require(script.Parent.Ultimates)
 
@@ -552,8 +554,27 @@ News.posts = {
 
 News.notes = {
 	{
-		id = 42,
-		version = "4.7",
+		id = 52,
+		version = "5.7",
+		title = "Necromancer Update",
+		date = "Dec 4, 2026",
+		popup = false,
+		requires = { "pixel", "season:3" },
+		sections = {
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "classNecromancer",
+						text = "Necromancer: controlled zombies now take damage from area attacks like blasts, fire and slams. Bullets and turrets still pass through them."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 51,
+		version = "5.6",
 		title = "Christmas Gift Tower",
 		date = "Dec 4, 2026",
 		popup = false,
@@ -597,8 +618,8 @@ News.notes = {
 		}
 	},
 	{
-		id = 41,
-		version = "4.6",
+		id = 50,
+		version = "5.5",
 		title = "Season 3: Deep Freeze",
 		date = "Dec 4, 2026",
 		popup = false,
@@ -610,7 +631,7 @@ News.notes = {
 					{ icon = "seasonPass", text = "Season 3 Pass with 5 new winter outfits." },
 					{
 						icon = "crate",
-						text = "Frost Crate: 4 ice weapons and the Frostbreaker class.",
+						text = "Frost Crate: 4 ice weapons that slow zombies, plus the Frostbreaker class.",
 						requires = "crates"
 					},
 					{
@@ -630,6 +651,18 @@ News.notes = {
 					},
 					{ icon = "uiProfile", text = "Snowy Survivor Camp for this season." },
 					{
+						icon = "thumbUp",
+						text = "New emote: Thumbs Up! Get 5 thumbs up from other players to unlock it."
+					},
+					{
+						icon = "thumbUp",
+						text = "When a player gets a thumbs up, everyone in camp sees it pop over their head."
+					},
+					{
+						icon = "wardrobe",
+						text = "New in Outfits: Flower Steps for 10 thumbs up and Star Halo for 25!"
+					},
+					{
 						icon = "skull",
 						text = "New zombie from wave 100: the Burrower digs under your defenses and bursts up next to you. Watch the ground!",
 						requires = "burrower"
@@ -644,13 +677,608 @@ News.notes = {
 						text = "Dojo Crates are still in the Shop.",
 						requires = "crates"
 					},
+					{ icon = "thumbUp", text = "You can give 10 thumbs up a day (was 5)." },
 					{
 						icon = "skull",
-						text = "Waves 200+ are tougher now: zombies hit harder and break defenses faster. New season, new records!"
+						text = "From wave 100, zombies are easier to take down but hit harder and break defenses faster. New season, new records!"
+					},
+					{ icon = "target", text = "Bosses after wave 50 are much easier to beat now!" },
+					{
+						icon = "zombie",
+						text = "Fewer zombies swarm you at once, but each one is a little tougher."
+					},
+					{
+						icon = "skull",
+						text = "Kraken Raid is tougher for squads: the head has more health and the waves are stronger.",
+						requires = { "raid", "raidLate" }
+					},
+					{
+						icon = "skull",
+						text = "Kraken Raid: the Kraken has a new water attack!",
+						requires = "raidShell"
+					},
+					{
+						icon = "skull",
+						text = "Overseer Raid is tougher for squads: more boss health, stronger lasers and more bullets.",
+						requires = { "overseer", "raidLate" }
+					},
+					{
+						icon = "skull",
+						text = "Overseer Raid: the Overseer has a new electric attack!",
+						requires = "raidFloor"
+					},
+					{
+						icon = "warning",
+						text = "Overseer Raid: the boss now attacks bunkers and Titan mechs with players inside.",
+						requires = { "overseer", "raidLate" }
+					},
+					{
+						icon = "krakenMedal",
+						text = "Raids: Season XP rebalanced.",
+						requires = "raid"
+					},
+					{
+						icon = "zombie",
+						text = "Big zombies get stuck at bridges much less, so more of them make it across."
+					},
+					{
+						icon = "target",
+						text = "Bosses get stuck at narrow gaps much less, so they keep coming."
+					},
+					{
+						icon = "zombie",
+						text = "Zombies are much better at reaching you in narrow gaps."
+					},
+					{
+						icon = "traitPunchy",
+						text = "Punchy now pushes as hard as it says with shotguns, too.",
+						requires = "reforge"
+					},
+					{
+						icon = "trophy",
+						text = "Highest Wave and Hard Mode now rank each map on its own. The All maps board is gone."
+					},
+					{
+						icon = "clock",
+						text = "Only matches you start in the new season count for its leaderboards."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "zombie",
+						text = "Flying bat zombies (Rotwings) no longer push you around.",
+						requires = "rotwing"
+					},
+					{
+						icon = "warning",
+						text = "Overseer Raid: fixed bunker bugs.",
+						requires = { "overseer", "raidLate" }
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 49,
+		version = "5.4",
+		title = "Necromancer: Mind Control",
+		date = "Dec 3, 2026",
+		popup = false,
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "deathMarch",
+						text = "Necromancer: R is now Mind Control. A dark pulse hits every zombie in the circle, and up to 15 left standing fight for you for 8 seconds.",
+						requires = "crates"
+					},
+					{
+						icon = "deathMarch",
+						text = "Wraith mastery nodes now power Mind Control. Your points stay.",
+						requires = "crates"
+					},
+					{
+						icon = "deathMarch",
+						text = "Necromancer: the Soul Storm keystone is now Mind Chain. When a controlled zombie falls or breaks free, 2 nearby join you.",
+						requires = "crates"
+					},
+					{
+						icon = "abomination",
+						text = "Necromancer: Abominations now slam the ground around them every 6 seconds, knocking zombies down.",
+						requires = "crates"
+					},
+					{
+						icon = "raiseDead",
+						text = "Necromancer: Bone Burst ghouls now also burst when new ghouls replace them.",
+						requires = "crates"
+					},
+					{
+						icon = "raiseDead",
+						text = "Necromancer: ghouls and Abominations are easier to see in big hordes, and ghouls spread out to reach zombies farther away.",
+						requires = "crates"
+					},
+					{
+						icon = "jumpJet",
+						text = "Titan: Jump Jet has a longer cooldown (also in the mech) and a slightly shorter time in the air."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "uiPlayers",
+						text = "Squad matchmaking: fixed squads with players from another camp sometimes starting alone."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 48,
+		version = "5.3",
+		title = "Reforge Anytime & More",
+		date = "Dec 3, 2026",
+		popup = false,
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "upgrade",
+						text = "Reforge as much as you like: no more daily limit!",
+						requires = "reforge"
+					},
+					{
+						icon = "money",
+						text = "Every reforge costs the same: 2,250 to 12,000 money by rarity. Your free daily reforge stays!",
+						requires = "reforge"
+					},
+					{
+						icon = "star",
+						text = "Mastery: you can now remove a learned node and get its point back for free.",
+						requires = "mastery"
+					},
+					{
+						icon = "turret",
+						text = "Bosses no longer get stuck between turrets. They walk right past them now!"
+					},
+					{
+						icon = "pcard_AirSupport",
+						text = "Boss Air Strike kills now count for everyone in the match."
+					},
+					{
+						icon = "party",
+						text = "Squad Matchmaking waits up to 10 more seconds when players from other camps are about to join."
+					},
+					{ icon = "classNinja", text = "Ninja: Issen charges 15% faster." },
+					{
+						icon = "bunker",
+						text = "Sentinel: the Exit Bunker button is now red and easier to see."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "upgrade",
+						text = "Reforge: Skip works right away after Keep or Swap.",
+						requires = "reforge"
+					},
+					{ icon = "wardrobe", text = "Maid Wings no longer hide behind long hair." }
+				}
+			}
+		}
+	},
+	{
+		id = 47,
+		version = "5.2",
+		title = "Weapon Reforge",
+		date = "Dec 1, 2026",
+		popup = true,
+		requires = { "pixel", "reforge" },
+		sections = {
+			{
+				kind = "New",
+				title = "WEAPON REFORGE",
+				lines = {
+					{
+						icon = "upgrade",
+						text = "Weapon Reforge! Upgrade a gun to +3, then reforge it for a special power."
+					},
+					{
+						icon = "traitHeavy",
+						text = "Guns can be upgraded to +7 now. Power slots open at +3, +5 and +7."
+					},
+					{ icon = "star", text = "Powers have 1 to 3 stars. More stars, more power!" },
+					{
+						icon = "traitRapid",
+						text = "Not the one you want? Reforge again and choose: Keep or Swap."
+					},
+					{ icon = "traitHeavy", text = "Got the same power in two slots? They add up!" },
+					{
+						icon = "daily",
+						text = "One free reforge every day, and the first one in every slot is free."
+					},
+					{
+						icon = "traitBurning",
+						text = "Fire, Shock and Frost powers are elements. They change your shot color. One element per gun."
+					},
+					{
+						icon = "target",
+						text = "Try at Range: shoot your reforged gun at the practice dummies and see what its powers do."
+					}
+				}
+			},
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "thumbUp",
+						text = "Tap a player in camp to see their card. You can give a thumbs up or add a friend!"
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "upgrade",
+						text = "Upgrades window: pick a class or a gun on the left, see its upgrades on the right."
+					},
+					{
+						icon = "money",
+						text = "Not enough money? Upgrade buttons show how much more you need."
+					},
+					{
+						icon = "upgrade",
+						text = "Guns that were fully upgraded at +5 can be upgraded again."
+					},
+					{ icon = "missions", text = "7-Day Quest goals have a Go button now." }
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "uiPlayers",
+						text = "Friends in your camp now show Join and Ask buttons in the player list."
+					},
+					{
+						icon = "uiPlayers",
+						text = "The results screen no longer asks you to add players who are already your friends."
+					},
+					{
+						icon = "play",
+						text = "On most phones, the wave panel is now at the top in solo matches, too."
+					},
+					{
+						icon = "clock",
+						text = "Long messages stay on screen longer, so you can read them."
+					},
+					{
+						icon = "uiFire",
+						text = "On smaller phones, the Auto Fire button no longer gets cut off."
+					},
+					{
+						icon = "jumpJet",
+						text = "Titan: Jump Jet no longer gets stuck in tight spots, like roof edges."
+					},
+					{
+						icon = "upgrade",
+						text = "Tapping Upgrade twice fast no longer buys two levels."
+					},
+					{
+						icon = "star",
+						text = "Clearer Mastery text for Rocket Barrage and Sky Overdrive. They work the same as before.",
+						requires = "mastery"
+					},
+					{
+						icon = "skull",
+						text = "Deep waves run smoother when lots of zombies throw at once."
+					},
+					{
+						icon = "uiPlayers",
+						text = "The player list in camp no longer jumps back to the top."
+					},
+					{
+						icon = "check",
+						text = "Text no longer overlaps in the New Squad window and on the results screen."
+					},
+					{
+						icon = "uiSettings",
+						text = "On phones and tablets, you no longer keep walking after opening the Roblox menu."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 46,
+		version = "5.1",
+		title = "Every Pet Counts",
+		date = "Nov 30, 2026",
+		popup = false,
+		requires = "pixel",
+		sections = {
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "pets",
+						text = "The Collect pets achievement now counts every kind of pet, not just Camp Egg pets.",
+						requires = "pets"
+					},
+					{
+						icon = "raiseDead",
+						text = "Necromancer: command up to 25 ghouls at once (was 15).",
+						requires = "crates"
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 45,
+		version = "5.0",
+		title = "Solo Pause & Fixes",
+		date = "Nov 30, 2026",
+		popup = false,
+		requires = "pixel",
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "uiPause",
+						text = "Playing solo? You can pause now! Tap the pause button at the top right or press P."
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "uiSettings",
+						text = "Game laggy? Set Graphics to Low in Settings: fewer effects, less lag."
+					},
+					{
+						icon = "star",
+						text = "Mastery shows your level out of 50, and that you can pick 1 of 3 Keystones per class.",
+						requires = "mastery"
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "wardrobe",
+						text = "Outfits: the peek of the next row works better in tabs like Extras."
+					},
+					{
+						icon = "play",
+						text = "Fixed a spot where you could get pushed off the map on slow devices."
+					},
+					{
+						icon = "abomination",
+						text = "Necromancer: Ghoul Feast no longer raises bosses by mistake.",
+						requires = { "crates", "mastery" }
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 44,
+		version = "4.9",
+		title = "Outfit Delete & Fixes",
+		date = "Nov 29, 2026",
+		popup = false,
+		requires = "pixel",
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "wardrobe",
+						text = "Delete a saved outfit: tap the trash can next to Save in Outfits."
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "wardrobe",
+						text = "Outfits shows a peek of the next row, so you know there's more below."
+					},
+					{ icon = "wardrobe", text = "The Maid Wings card in Outfits is bigger." }
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "labCrate",
+						text = "Overseer Raid: the shutters go back up properly, and the lab no longer gets stuck on screen.",
+						requires = "overseer"
+					},
+					{
+						icon = "uiPlayers",
+						text = "Fewer times when a squad member can't get into the match."
+					},
+					{ icon = "play", text = "Joining a match is a bit smoother on slower phones." }
+				}
+			}
+		}
+	},
+	{
+		id = 43,
+		version = "4.8",
+		title = "Outfit Presets",
+		date = "Nov 29, 2026",
+		popup = false,
+		requires = "pixel",
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "wardrobe",
+						text = "Save up to 5 outfits in Outfits and switch your look with one tap!"
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 42,
+		version = "4.7",
+		title = "Sand Mummies & Ult Batteries",
+		date = "Nov 29, 2026",
+		popup = false,
+		requires = "pixel",
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "zombie",
+						text = "Sand Mummies! From wave 101, the horde wakes up from the sand with a brand-new look. 12 kinds to find!"
+					},
+					{
+						icon = "zombie",
+						text = "Sand Mummies change colors at waves 111, 121, 131 and 141."
+					},
+					{
+						icon = "zombie",
+						text = "New boss: the Sand Pharaoh rises at wave 110 and sends waves of sand rolling at you!"
+					},
+					{
+						icon = "ult_Survivor",
+						text = "Ult Battery: from wave 30, supply drops can bring one. Grab it to fill 15% of your Ultimate (25% from wave 100)!",
+						requires = "ult"
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "defibrillator",
+						text = "Medic: Defibrillator cooldown is now 10s and Heal Pulse 3s."
+					},
+					{
+						icon = "bunker",
+						text = "Sentinel: Flame Vent now sprays fire much longer. Bunker Guard makes drones fire 30% faster in a bunker."
 					},
 					{
 						icon = "jumpJet",
 						text = "Titan: Jump Jet now has a short cooldown while you're in the mech."
+					},
+					{
+						icon = "raiseDead",
+						text = "Necromancer: Raise Dead always works now. Not enough fallen zombies? Bone ghouls dig up from the ground!"
+					},
+					{
+						icon = "abomination",
+						text = "Necromancer: Abominations now pull in scrap and mummy zombies too."
+					},
+					{
+						icon = "teslaCoil",
+						text = "Technician: Tesla Coils deal 11% more damage with 73% more health, and Steel Barricades have 25% more health."
+					},
+					{
+						icon = "shurikenStorm",
+						text = "Ninja: Shuriken Storm and Thousand Cuts hit 10% harder, and Issen charges 8% faster."
+					},
+					{
+						icon = "substitution",
+						text = "Ninja: Your Substitution log now fools spitters and deep-wave zombies too."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "uiSettings",
+						text = "Phone: the wave info moved up so you can see more of the arena."
+					},
+					{ icon = "wardrobe", text = "Snow Flurry now shows its real snowflakes." },
+					{
+						icon = "turret",
+						text = "Smoother big turret fights and less memory use on phones."
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				title = "COMING SOON",
+				lines = {
+					{
+						icon = "skull",
+						text = "Coming with Season 3 on Dec 4: a big wave rework! Deep-wave zombies go down easier but hit much harder."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 41,
+		version = "4.6",
+		title = "The Mystery Merchant",
+		date = "Nov 28, 2026",
+		popup = true,
+		requires = "pixel",
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "merchant",
+						text = "A Mystery Merchant now shows up in camp now and then. Nobody knows when! He sells 4 goods picked just for you, for Money.",
+						requires = "merchant"
+					},
+					{
+						icon = "wardrobe",
+						text = "New outfits only he sells: Traveler's Hat, Maid Ribbon, Maid Dress and Shadow Bangs!",
+						requires = "merchant"
+					},
+					{
+						icon = "crate",
+						text = "Sometimes he brings a crate or an egg from past seasons.",
+						requires = { "merchant", "crates" }
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "uiFire",
+						text = "Auto Fire on PC now aims for you, like on phones. Hold left click to aim yourself."
+					},
+					{
+						icon = "uiSettings",
+						text = "Codes now work even with extra spaces or symbols."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "retry",
+						text = "Fewer loading, sound and crash problems, especially on iPhone."
 					}
 				}
 			}
@@ -2420,6 +3048,8 @@ local function notOpenedYet(requires, p: number): boolean
 			return not Pets.on()
 		elseif requires == "raid" then
 			return not Raid.on()
+		elseif requires == "merchant" then
+			return not Merchant.on()
 		elseif requires == "moon" then
 			return not Pets.moonOn()
 		elseif requires == "book" then
@@ -2433,6 +3063,8 @@ local function notOpenedYet(requires, p: number): boolean
 		elseif requires == "holiday" then
 			local CampEvent = require(script.Parent.CampEvent)
 			return CampEvent.state(p) ~= "live"
+		elseif requires == "reforge" then
+			return not Reforge.on()
 		elseif requires == "band" then
 			local Plaza = require(script.Parent.Plaza)
 			return not Plaza.band

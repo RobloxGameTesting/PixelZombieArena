@@ -8,6 +8,7 @@ local v3 = {
 	Bench = true,
 	Stairwell = true,
 	RangeTarget = true,
+	RangeSmall = true,
 	EggNest = true
 }
 
@@ -197,6 +198,29 @@ function MapGeometry.new(map)
 			local v5 = string.sub(tile, i, i)
 			object.tileBlocked[(k - 1) * object.tileCols + i] = v[v5] == true
 			object.tileBridge[(k - 1) * object.tileCols + i] = v2[v5] == true
+
+			if v5 ~= "#" then
+				continue
+			end
+
+			object.tileWall = object.tileWall or {}
+			object.tileWall[(k - 1) * object.tileCols + i] = true
+		end
+	end
+
+	object.tileNearBridge = {}
+
+	for i = 0, object.tileRows - 1 do
+		for j = 0, object.tileCols - 1 do
+			if not object.tileBridge[i * object.tileCols + j + 1] then
+				continue
+			end
+
+			for k = math.max(0, i - 2), math.min(object.tileRows - 1, i + 2) do
+				for i2 = math.max(0, j - 2), math.min(object.tileCols - 1, j + 2) do
+					object.tileNearBridge[k * object.tileCols + i2 + 1] = true
+				end
+			end
 		end
 	end
 
@@ -252,6 +276,57 @@ function MapGeometry:onBlockedTile(p: number, p2: number)
 	)
 end
 
+local function clampToTile(p: number, value: number, p2: number, tileSize: number) -- 2 equivalent calls inferred from this helper
+	local v5 = p2 + math.floor((p - p2) / tileSize) * tileSize
+	return (math.clamp(value, v5 + 0.5, v5 + tileSize - 0.5))
+end
+
+function MapGeometry:keepOnFloor(p: number, p2: number, p3: number, p4: number, flag: boolean?)
+	if self:onBlockedTile(p3, p2) then
+		p3 = clampToTile(p, p3, self.tileOriginX, self.tileSize) -- inferred equivalent call
+	end
+
+	if self:onBlockedTile(p3, p4) then
+		p4 = clampToTile(p2, p4, self.tileOriginY, self.tileSize) -- inferred equivalent call
+	end
+
+	if flag then
+		if self:onBlockedTile(p3, p4) then
+			return p, p2
+		end
+
+		return p3, p4
+	elseif self:isWalkable(p3, p4) then
+		return p3, p4
+	else
+		return p, p2
+	end
+end
+
+function MapGeometry:standRadius(p: number, p2: number, p3: number)
+	if p3 > 30 and self.tileBlocked and self:touchesBridge(p, p2, p3) then
+		return 30
+	end
+
+	return p3
+end
+
+function MapGeometry.onWallTile(data, p: number, p2: number): boolean
+	if not data.tileWall then
+		return false
+	end
+
+	local tileSize = data.tileSize
+	local v5 = math.floor((p - data.tileOriginX) / tileSize)
+	local v6 = math.floor((p2 - data.tileOriginY) / tileSize)
+
+	if v5 < 0 or v6 < 0 or data.tileCols <= v5 or data.tileRows <= v6 then
+		return false
+	end
+
+	return data.tileWall[v6 * data.tileCols + v5 + 1] == true
+end
+
 function MapGeometry:pushOutOfTiles(p: number, p2: number, p3: number)
 	local tileSize = self.tileSize
 	local tileOriginX = self.tileOriginX
@@ -286,6 +361,21 @@ function MapGeometry:touchesBridge(p: number, p2: number, p3: number): boolean
 	local tileOriginY = self.tileOriginY
 	local tileCols = self.tileCols
 	local tileRows = self.tileRows
+
+	if p3 <= 2 * tileSize then
+		local v5 = math.floor((p - tileOriginX) / tileSize)
+		local v6 = math.floor((p2 - tileOriginY) / tileSize)
+
+		if
+			v5 >= 0
+			and v6 >= 0
+			and v5 < tileCols
+			and v6 < tileRows
+			and not self.tileNearBridge[v6 * tileCols + v5 + 1]
+		then
+			return false
+		end
+	end
 
 	for i = math.max(0, (math.floor((p2 - p3 - tileOriginY) / tileSize))), math.min(
 		tileRows - 1,
@@ -575,6 +665,57 @@ function MapGeometry:resolvePlayer(p: number, p2: number, p3: number)
 	local v5, v6 = self:pushOut(p, p2, p3)
 	local bounds = self.bounds
 	return math.clamp(v5, bounds.minX + p3, bounds.maxX - p3), (math.clamp(v6, bounds.minY + p3, bounds.maxY - p3))
+end
+
+function MapGeometry:walkTo(p: number, p2: number, p3: number, p4: number, p5: number)
+	if self:isWalkable(p, p2) then
+		local v5 = p3 - p
+		local v6 = p4 - p2
+		local v7 = math.max(1, (math.ceil(math.sqrt(v5 * v5 + v6 * v6) / 8)))
+
+		for i = 1, v7 do
+			local player, v8 = self:resolvePlayer(p + v5 / v7, p2 + v6 / v7, p5)
+
+			if self:isWalkable(player, v8) then
+				p2 = v8
+				p = player
+			else
+				if i ~= 1 then
+					break
+				end
+
+				local player2, v9 = self:resolvePlayer(p, p2, p5)
+
+				if self:isWalkable(player2, v9) then
+					break
+				end
+
+				local nearestStand, v10 = self:nearestStand(p, p2, p5, 400)
+
+				if nearestStand and v10 then
+					return nearestStand, v10
+				end
+
+				break
+			end
+		end
+
+		return p, p2
+	else
+		local player, v5 = self:resolvePlayer(p3, p4, p5)
+
+		if self:isWalkable(player, v5) then
+			return player, v5
+		end
+
+		local nearestStand, v6 = self:nearestStand(p, p2, p5, 400)
+
+		if nearestStand and v6 then
+			return nearestStand, v6
+		end
+
+		return player, v5
+	end
 end
 
 function MapGeometry:resolveEnemy(p: number, p2: number, p3: number)

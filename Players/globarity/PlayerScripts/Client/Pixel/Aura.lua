@@ -11,14 +11,24 @@ local trail2 = {
 	perMax = 2,
 	lowShare = 0.5,
 	previewGap = 0.32,
-	previewSteps = 3,
-	previewStride = 8,
+	previewSteps = 2,
+	previewStride = 4,
 	previewSide = 3
 }
 
 local clone = table.clone(trail2)
 clone.life = 0.75
 clone.perMax = 1
+
+local clone2 = table.clone(trail2)
+clone2.frameTimes = { 0.08, 0.5, 0.95 }
+clone2.fade = 0.8
+clone2.fadeTo = 0.4
+clone2.previewGap = 0.45
+clone2.previewSteps = 3
+clone2.previewStride = 7
+clone2.previewFrom = 3
+clone2.raise = 2
 local v = {
 	fx_sparkles = { sprite = "fx_extra_sparkle", gap = 0.3, life = 0.6, fade = 1 },
 	fx_gold_stars = {
@@ -77,7 +87,18 @@ local v = {
 		colors = { Color3.fromRGB(255, 70, 170), Color3.fromRGB(60, 230, 230) },
 		glow = true
 	},
-	fx_snow_steps = { sprite = "fx_extra_snowstep", trail = trail2, dirs = "fx_extra_snowstep_" }
+	fx_snow_steps = { sprite = "fx_extra_snowstep", trail = trail2, dirs = "fx_extra_snowstep_" },
+	fx_flower_steps = {
+		sprite = "fx_extra_flower_1",
+		trail = clone2,
+		cycle = {
+			"fx_extra_flower_1",
+			"fx_extra_flower_2",
+			"fx_extra_flower_3",
+			"fx_extra_flower_4"
+		}
+	},
+	fx_star_halo = { sprite = "fx_extra_starhalo", halo = true }
 }
 
 local v2 = { 1, 2, 3, 2, 1, 8, 7, 8 }
@@ -108,6 +129,16 @@ function Aura.glows(p: string?): boolean
 	return v4 ~= nil and v4.glow == true
 end
 
+function Aura.haloSprite(object, p: string?)
+	local v4 = p and v[p]
+
+	if v4 and v4.halo then
+		return (object:get(v4.sprite))
+	end
+
+	return nil
+end
+
 function Aura.isTrail(p: string?): boolean
 	local v4 = p and v[p]
 	return v4 ~= nil and v4.trail ~= nil
@@ -130,6 +161,20 @@ function Aura.new(sprites, parent, effect: string, ground)
 		end
 
 		self.sprite = self.sprite or v4
+	end
+
+	if self.recipe.cycle then
+		self.cycle = {}
+
+		for _, v5 in self.recipe.cycle do
+			local v6 = sprites:get(v5)
+
+			if v6 then
+				table.insert(self.cycle, v6)
+			end
+		end
+
+		self.cycleAt = 0
 	end
 
 	self.color = nil
@@ -318,14 +363,21 @@ function Aura:stamp(parent, p: number, p2: number, flipped: boolean, p3: number,
 		self:releasePrint(1)
 	end
 
+	if self.cycle and #self.cycle > 0 then
+		self.cycleAt = self.cycleAt % #self.cycle + 1
+		p4 = self.cycle[self.cycleAt]
+		flipped = false
+	end
+
 	local sprite = p4 or self.sprite
+	local v4 = p2 - (self.recipe.trail.raise or 0)
 	local slot = self:printSlot(parent)
 	slot.label.ImageTransparency = 0
 	self.side = -self.side
 	slot.label.ImageColor3 = self:printColor()
 
 	local frame = #sprite.frames >= 3 and 1 or self.side > 0 and 1 or 2
-	self.sprites:apply(slot, sprite, frame, flipped, 1, p, p2)
+	self.sprites:apply(slot, sprite, frame, flipped, 1, p, v4)
 	table.insert(self.prints, {
 		slot = slot,
 		parent = parent,
@@ -334,7 +386,7 @@ function Aura:stamp(parent, p: number, p2: number, flipped: boolean, p3: number,
 		frame = frame,
 		flipped = flipped,
 		x = p,
-		y = p2,
+		y = v4,
 		sprite = sprite
 	})
 end
@@ -381,14 +433,22 @@ function Aura:printFrameOf(p, p2: number)
 	local trail = self.recipe.trail
 	local count = #p.frames
 
-	if p2 < trail.popTime then
-		return 1
-	end
+	if trail.frameTimes then
+		for k, frameTime in trail.frameTimes do
+			if p2 < frameTime then
+				return (math.min(count, k))
+			end
+		end
 
-	return (math.min(
-		count,
-		math.floor((p2 - trail.popTime) / math.max(0.01, trail.life * trail.fade - trail.popTime) * (count - 1)) + 2
-	))
+		return count
+	elseif p2 < trail.popTime then
+		return 1
+	else
+		return (math.min(
+			count,
+			math.floor((p2 - trail.popTime) / math.max(0.01, trail.life * trail.fade - trail.popTime) * (count - 1)) + 2
+		))
+	end
 end
 
 function Aura:groundFrame()
@@ -439,7 +499,9 @@ function Aura:updateTrail(p: number, p2: number, fromX: number?, fromY: number?,
 				end
 			end
 
-			local v6 = not (trail.fade < v5) and 0 or math.floor((v5 - trail.fade) / (1 - trail.fade) * 4) / 4
+			local v6 = not (trail.fade < v5) and 0
+				or trail.fadeTo
+				or math.floor((v5 - trail.fade) / (1 - trail.fade) * 4) / 4
 
 			if v6 ~= Print.alpha then
 				Print.alpha = v6
@@ -522,7 +584,7 @@ function Aura:updateTrail(p: number, p2: number, fromX: number?, fromY: number?,
 		end
 
 		local v5 = p3 and p3 < 0 and -1 or 1
-		local v6 = -v5 * trail.previewStride * (previewSteps - previewStep)
+		local v6 = -v5 * (trail.previewStride * (previewSteps - previewStep) + (trail.previewFrom or 0))
 		local v7 = trail.previewSide * -self.side
 		local dirSprite, v8 = self:dirSprite(v5, 0)
 		local previewFrame = self:previewFrame()
@@ -545,6 +607,10 @@ function Aura:update(p: number, p2: number, p3: number, p4: number?, p5: number?
 
 	if recipe.trail then
 		self:updateTrail(p, p3, p4, p5, flag, p6)
+		return
+	end
+
+	if recipe.halo then
 		return
 	end
 

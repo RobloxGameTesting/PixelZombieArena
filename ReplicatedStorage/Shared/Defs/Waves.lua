@@ -4,8 +4,29 @@ Waves.duration = 30
 Waves.clearDelay = 3
 Waves.fastDuration = 20
 Waves.maxAlive = 200
+Waves.maxAliveLate = 170
+Waves.capLock = {
+	enabled = "studio",
+	margin = 10,
+	radius = 500,
+	idle = 15,
+	cull = 20,
+	gap = 5
+}
 Waves.bossEvery = 10
 Waves.bosses = { "Giant", "FrostGiant", "Leaper", "Wrecker" }
+
+Waves.mummyBosses = { Leaper = "SandPharaoh" }
+
+function Waves.bossOf(p: number)
+	local boss = Waves.bosses[(p // Waves.bossEvery - 1) % #Waves.bosses + 1]
+
+	if Waves.mummyFrom <= p and Waves.mummyBosses[boss] then
+		return Waves.mummyBosses[boss]
+	end
+
+	return boss
+end
 
 Waves.airStrike = {
 	bossDeath = 1.5,
@@ -20,8 +41,8 @@ Waves.airStrike = {
 	dropRange = { 140, 320 },
 	dropVertical = 200
 }
-Waves.bossLapMax = 2
 
+Waves.bossLapMax = 2
 function Waves.bossLap(p: number)
 	return (math.clamp((p // Waves.bossEvery - 1) // #Waves.bosses, 0, Waves.bossLapMax))
 end
@@ -29,7 +50,12 @@ end
 Waves.scrapFrom = 41
 
 Waves.colorTierMax = 3
+Waves.mummyTier4From = 141
 function Waves.colorTier(p: number)
+	if Waves.mummyFrom <= p then
+		return (math.clamp((p - Waves.mummyFrom) // 10, 0, Waves.colorTierMax))
+	end
+
 	if Waves.scrapFrom <= p then
 		return (math.clamp((p - Waves.scrapFrom) // 10, 0, Waves.colorTierMax))
 	end
@@ -194,7 +220,9 @@ function Waves.spawnWindow(p: number, p2: number)
 	return (math.min(p2 * 0.85, p * 0.1 + 5))
 end
 
-function Waves.hpScale(p: number)
+Waves.hpLateFrom = 100
+Waves.hpLateGrowth = 1.015
+local function hpCurve(p: number) -- 2 equivalent calls inferred from this helper
 	if p <= 7 then
 		return (p - 1) * 0.06 + 1
 	end
@@ -208,6 +236,27 @@ function Waves.hpScale(p: number)
 	end
 
 	return 1.055 ^ (p - 35) * 28.44833842453795
+end
+
+Waves.capHpFrom = 21
+Waves.capHpTo = 25
+Waves.capHpBonus = 0.1
+
+function Waves.hpScale(p: number, flag: boolean?)
+	local v
+
+	if flag and Waves.hpLateFrom < p then
+		v = hpCurve(Waves.hpLateFrom) * Waves.hpLateGrowth ^ (p - Waves.hpLateFrom) -- inferred equivalent call
+	else
+		v = hpCurve(p) -- inferred equivalent call
+	end
+
+	if flag then
+		local v2 = math.clamp((p - Waves.capHpFrom + 1) / (Waves.capHpTo - Waves.capHpFrom + 1), 0, 1)
+		return v * (1 + Waves.capHpBonus * v2)
+	end
+
+	return v
 end
 
 Waves.pressureHp = 1.25
@@ -245,10 +294,10 @@ Waves.playerDamageCapLateStep = 0.07
 Waves.playerDamageCapSiegeFrom = 80
 Waves.playerDamageCapSiegeStep = 0.1
 
-Waves.siegeLateFrom = 200
+Waves.siegeLateFrom = 100
 Waves.siegeLateStep = 0.06
-Waves.playerDamageCapSiegeLateStep = 0.2
-Waves.playerDamageLateStep = 0.07
+Waves.playerDamageCapSiegeLateStep = 0.15
+Waves.playerDamageLateStep = 0.035
 Waves.siegeLateSeason = 3
 
 function Waves.playerDamageCapAt(value: number, flag: boolean?, flag2: boolean?)
@@ -327,14 +376,25 @@ function Waves.structureHpScale(p: number)
 end
 
 Waves.soloBossHp = 1
-function Waves.bossHpScale(p: number, p2: number)
-	local v = 1.12 ^ (p - Waves.bossEvery) * ((p2 - 1) * 0.5 + 1)
 
-	if p2 <= 1 then
-		return v * Waves.soloBossHp
+Waves.bossLateFrom = 50
+Waves.bossLateGrowth = 1.015
+function Waves.bossHpScale(p: number, p2: number, flag: boolean?)
+	local v
+
+	if flag and Waves.bossLateFrom < p then
+		v = 1.12 ^ (Waves.bossLateFrom - Waves.bossEvery) * Waves.bossLateGrowth ^ (p - Waves.bossLateFrom)
+	else
+		v = 1.12 ^ (p - Waves.bossEvery)
 	end
 
-	return v
+	local v2 = v * ((p2 - 1) * 0.5 + 1)
+
+	if p2 <= 1 then
+		return v2 * Waves.soloBossHp
+	end
+
+	return v2
 end
 
 local scrapOf = {
@@ -354,31 +414,62 @@ local scrapOf = {
 
 Waves.scrapOf = scrapOf
 
-function Waves.setId(p: string, p2: number)
-	if Waves.scrapFrom <= p2 then
-		return scrapOf[p] or p
+Waves.mummyFrom = 101
+local mummyOf = {
+	Walker = "Mummy",
+	Runner = "SandRunner",
+	Spitter = "SandSpitter",
+	Exploder = "DustJar",
+	Brute = "TombBrute",
+	EliteBrute = "CoffinHauler",
+	Splitter = "BasketSplitter",
+	Splitling = "LittleMummy",
+	Crawler = "Scarab",
+	SporePod = "SandUrn",
+	Rotwing = "DustWing",
+	Burrower = "SandBurrower"
+}
+
+Waves.mummyOf = mummyOf
+
+Waves.gasCanIds = { GasCan = true, DustJar = true }
+
+local function setTable(p: number, _: boolean?) -- 3 equivalent calls inferred from this helper
+	if Waves.mummyFrom <= p then
+		return mummyOf
+	end
+
+	return if Waves.scrapFrom <= p then scrapOf else nil
+end
+
+function Waves.setId(p: string, p2: number, _: boolean?)
+	local v = setTable(p2) -- inferred equivalent call
+
+	if v then
+		return v[p] or p
 	end
 
 	return p
 end
 
-function Waves.weights(p: number, p2: number?)
+function Waves.weights(p: number, p2: number?, _: boolean?)
 	local v = Waves.setWeights(p)
+	local v2 = setTable(p2 or p) -- inferred equivalent call
 
-	if (p2 or p) < Waves.scrapFrom then
+	if not v2 then
 		return v
 	end
 
 	local weights = {}
 
 	for k, weight in v do
-		local v2 = scrapOf[k] or k
+		local v3 = v2[k] or k
 
-		if v2 == "GasCan" then
+		if Waves.gasCanIds[v3] then
 			weight = Waves.gasCan.weight
 		end
 
-		weights[v2] = weight
+		weights[v3] = weight
 	end
 
 	return weights
@@ -482,9 +573,9 @@ function Waves.themeOf(p: number, p2: number)
 	return clone[(v - 1) % #clone + 1]
 end
 
-function Waves.themeWeights(p: string, p2: number, p3: number?)
+function Waves.themeWeights(p: string, p2: number, p3: number?, _: boolean?)
 	local theme = Waves.themes[p]
-	local v = (p3 or p2) >= Waves.scrapFrom
+	local v = setTable(p3 or p2) -- inferred equivalent call
 	local weights = {}
 
 	for k, weight in theme.weights do
@@ -494,7 +585,7 @@ function Waves.themeWeights(p: string, p2: number, p3: number?)
 			continue
 		end
 
-		k = v and scrapOf[k] or k
+		k = v and v[k] or k
 		weights[k] = weight
 	end
 

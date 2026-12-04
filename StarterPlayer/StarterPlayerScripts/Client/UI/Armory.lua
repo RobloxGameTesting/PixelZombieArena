@@ -5,11 +5,13 @@ local RunService = game:GetService("RunService")
 local Crates = require(ReplicatedStorage.Shared.Defs.Crates)
 local Guns = require(ReplicatedStorage.Shared.Defs.Guns)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
 local Create = require(script.Parent.Create)
 local GuideCard = require(script.Parent.GuideCard)
 local InputMode = require(script.Parent.Parent.InputMode)
 local Kit = require(script.Parent.Kit)
 local PixelUi = require(script.Parent.PixelUi)
+local ReforgePanel = require(script.Parent.ReforgePanel)
 local ShopParts = require(script.Parent.ShopParts)
 local Style = require(script.Parent.Style)
 
@@ -525,6 +527,17 @@ function Armory:gunTitle(p)
 	return p.name
 end
 
+function Armory:traitOf(p)
+	local reforge = self.profile.reforge
+	local selected = reforge and reforge.guns[p.id]
+
+	if selected and Reforge.byId[selected.id] then
+		return selected
+	end
+
+	return nil
+end
+
 function Armory:guide()
 	local selected = self.guideGun and Guns.byId[self.guideGun]
 
@@ -709,6 +722,45 @@ function Armory:createCell(data, layoutOrder: number, flag: boolean, _)
 		statusLabel(text, v5, 2, parent, true, v3)
 	end
 
+	local v5 = owns and self:traitOf(data)
+
+	if v5 then
+		local items = ReforgePanel.itemsOf(v5, self:levelOf(data))
+		local v6 = #items > 1 and 26 or self.compact and 32 or Kit.touchSize(26, 30)
+
+		for k, item in items do
+			local icon = ReforgePanel.iconOf(Reforge.byId[item.id])
+
+			if not icon then
+				continue
+			end
+
+			local snapIcon = Kit.snapIcon
+			local icon2 = Kit.icon
+			local v7 = {
+				AnchorPoint = Vector2.new(k == 3 and 0 or 1, 0),
+				Position = 0,
+				Size = 0,
+				ZIndex = 3,
+				Parent = 0
+			}
+			local position
+
+			if k == 3 then
+				position = UDim2.fromOffset(6, 6)
+			else
+				position = UDim2.new(1, -6, 0, 6 + (k - 1) * (v6 + 2))
+			end
+
+			v7.Position = position
+
+			v7.Size = UDim2.fromOffset(v6, v6)
+
+			v7.Parent = button
+			snapIcon(icon2(icon, v7))
+		end
+	end
+
 	if not owns then
 		Kit.icon("lock", {
 			AnchorPoint = Vector2.new(1, 0),
@@ -861,6 +913,12 @@ end
 
 function Armory:showDetail(data, p)
 	Kit.setIcon(self.detailIcon, data.icon)
+	ReforgePanel.nameIcons(
+		self.detailName,
+		not self:owns(data) and {} or ReforgePanel.itemsOf(self:traitOf(data), self:levelOf(data)),
+		24
+	)
+
 	self.detailName.Text = self:gunTitle(data)
 	self.chipHolder:ClearAllChildren()
 	local rarityChip = ShopParts.rarityChip
@@ -880,9 +938,56 @@ function Armory:showDetail(data, p)
 	rarityChip(rarity, { Size = size, TextSize = textSize, Parent = self.chipHolder })
 
 	self.recommendTag.Visible = false
-	self.description.Text = data.description
+	local v2
+
+	if self:owns(data) then
+		v2 = self:traitOf(data)
+	end
+
+	self.description.RichText = true
+
+	local v3 = not v2 and {} or ReforgePanel.itemsOf(v2, self:levelOf(data))
+	local v4 = {}
+	local v5 = {}
+
+	for _, v6 in v3 do
+		v4[v6.id] = (v4[v6.id] or 0) + 1
+	end
+
+	for _, v6 in v3 do
+		local v7 = Reforge.byId[v6.id]
+		local v8 = v4[v6.id]
+
+		if not v8 then
+			continue
+		end
+
+		v4[v6.id] = nil
+		local v9
+
+		if v8 > 1 then
+			v9 = `{v7.name} ×{v8}`
+		elseif #v2.traits > 1 then
+			v9 = Reforge.label(v6.id, v6.tier)
+		else
+			v9 = `{v7.name}: {Reforge.text(data, v6.id, v6.tier)}`
+		end
+
+		table.insert(v5, `<font color="#{v7.uiColor:ToHex()}">{v9}</font>`)
+	end
+
+	local description = self.description
+	local text
+
+	if #v5 > 0 then
+		text = `{table.concat(v5, "  ")}\n{data.description}`
+	else
+		text = data.description
+	end
+
+	description.Text = text
 	self.statsHolder:ClearAllChildren()
-	local gunStats = ShopParts.gunStats(data, not self:owns(data) and 0 or self:levelOf(data))
+	local gunStats = ShopParts.gunStats(data, not self:owns(data) and 0 or self:levelOf(data), nil, v2)
 
 	if self.compact then
 		ShopParts.statList(gunStats, {
@@ -923,6 +1028,7 @@ end
 function Armory:confirmBuy(data)
 	self:setConfirming(true)
 	ShopParts.confirm(self.shop.window.root, {
+		Place = "Armory",
 		Icon = data.icon,
 		Name = data.name,
 		Rarity = data.rarity,

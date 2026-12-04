@@ -7,6 +7,8 @@ local Guns = require(ReplicatedStorage.Shared.Defs.Guns)
 local PixelBodies = require(ReplicatedStorage.Shared.Defs.PixelBodies)
 local Plaza = require(ReplicatedStorage.Shared.Defs.Plaza)
 local Player = require(ReplicatedStorage.Shared.Defs.Player)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
+local Waves = require(ReplicatedStorage.Shared.Defs.Waves)
 local Snapshot = require(ReplicatedStorage.Shared.Snapshot)
 local pointBlank = require(ReplicatedStorage.Shared.Util.pointBlank)
 local Effects = require(script.Parent.Parent.Effects)
@@ -17,15 +19,18 @@ local InputMode = require(script.Parent.Parent.InputMode)
 local Sounds = require(script.Parent.Parent.Sounds)
 local GunMotion = require(script.Parent.Parent.Pixel.GunMotion)
 local Recoil = require(script.Parent.Parent.Pixel.Recoil)
+local SheetWarm = require(script.Parent.Parent.Pixel.SheetWarm)
 local AimAssist = require(script.Parent.Parent.Match.AimAssist)
 local Bullets = require(script.Parent.Parent.Match.Bullets)
 local Crosshair = require(script.Parent.Parent.Match.Crosshair)
+local FrostViews = require(script.Parent.Parent.Match.FrostViews)
 local HazardViews = require(script.Parent.Parent.Match.HazardViews)
 local StructureViews = require(script.Parent.Parent.Match.StructureViews)
 local BeamViews = require(script.Parent.Parent.Match.BeamViews)
 local WinterGunViews = require(script.Parent.Parent.Match.WinterGunViews)
 local Create = require(script.Parent.Parent.UI.Create)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local PixelUi = require(script.Parent.Parent.UI.PixelUi)
 local CampArt = require(script.Parent.CampArt)
 local LobbyHud = require(script.Parent.LobbyHud)
 local Style = require(script.Parent.Parent.UI.Style)
@@ -55,23 +60,36 @@ local v5 = {
 }
 
 local v6 = { boss = false }
-local color = Color3.fromRGB(200, 196, 180)
 
-local v7 = {
+local v7 = { "camp_SmallDummy", "camp_Dummy" }
+local v8 = { "camp_TrainingDummy", "camp_Dummy" }
+local v9 = { w = 16, h = 5, dx = 2, top = -3 }
+local color = Color3.fromRGB(18, 15, 28)
+
+local v10 = Enemies.Walker.maxHp * Waves.hpScale(30)
+
+local color2 = Color3.fromRGB(120, 180, 255)
+local color3 = Color3.fromRGB(176, 220, 255)
+local v11 = { "frostbreaker", "mastery_cryo" }
+local color4 = Color3.fromRGB(200, 196, 180)
+
+local ButtonL1 = Enum.KeyCode.ButtonL1
+
+local v12 = {
 	tile = 64,
 	gap = 6,
 	icon = 48,
 	bottomGap = 10,
 	hit = nil
 }
-local v8 = {
+local v13 = {
 	tile = 84,
 	gap = 24,
 	icon = 62,
 	bottomGap = 20,
 	hit = 108
 }
-local v9 = {
+local v14 = {
 	[Enum.KeyCode.One] = 1,
 	[Enum.KeyCode.Two] = 2,
 	[Enum.KeyCode.Three] = 3,
@@ -108,32 +126,32 @@ local function inArea(p: number, p2: number)
 end
 
 local function keepInView(value: number, p: number, p2: number, p3: number, p4: number) -- 2 equivalent calls inferred from this helper
-	local v10 = p2 - p4
-	local v11 = p + p3
+	local v15 = p2 - p4
+	local v16 = p + p3
 
-	if v11 < v10 then
-		return (v10 + v11) / 2
+	if v16 < v15 then
+		return (v15 + v16) / 2
 	end
 
-	return (math.clamp(value, v10, v11))
+	return (math.clamp(value, v15, v16))
 end
 
 local function distanceToEdge(p: number, p2: number, p3: number)
 	local area = Plaza.range.area
-	local v10 = math.cos(p3)
-	local v11 = math.sin(p3)
+	local v15 = math.cos(p3)
+	local v16 = math.sin(p3)
 	local minValue = 1e999
 
-	if v10 > 1e-6 then
-		minValue = math.min(minValue, (area.maxX - p) / v10)
-	elseif v10 < -1e-6 then
-		minValue = math.min(minValue, (area.minX - p) / v10)
+	if v15 > 1e-6 then
+		minValue = math.min(minValue, (area.maxX - p) / v15)
+	elseif v15 < -1e-6 then
+		minValue = math.min(minValue, (area.minX - p) / v15)
 	end
 
-	if v11 > 1e-6 then
-		minValue = math.min(minValue, (area.maxY - p2) / v11)
-	elseif v11 < -1e-6 then
-		minValue = math.min(minValue, (area.minY - p2) / v11)
+	if v16 > 1e-6 then
+		minValue = math.min(minValue, (area.maxY - p2) / v16)
+	elseif v16 < -1e-6 then
+		minValue = math.min(minValue, (area.minY - p2) / v16)
 	end
 
 	return (math.max(0, minValue))
@@ -149,6 +167,11 @@ function Range.new(lobby)
 	object.active = false
 	object.gunSlot = 1
 	object.tryGun = nil
+	object.tryOwned = false
+	object.returnTo = nil
+	object.waiting = nil
+	object.perkLeft = Reforge.budget.personBurst
+	object.perkAt = 0
 	object.aim = 3.141592653589793
 	object.firing = false
 	object.fireTimer = 0
@@ -161,6 +184,7 @@ function Range.new(lobby)
 	object.assist = { skip = {} }
 	object.others = {}
 	object.burning = {}
+	object.fires = {}
 	object.flames = {}
 	object.nails = {}
 	object.nailTimer = 0
@@ -206,6 +230,7 @@ function Range.new(lobby)
 		object.pixel.fx = fx
 	end
 
+	object.frost = FrostViews.new(object)
 	object.winterGuns = WinterGunViews.new(object)
 	object.zoneId = 0
 	function object.bullets:onHit(p, p2: number, p3: number)
@@ -222,10 +247,10 @@ function Range.new(lobby)
 			return
 		end
 
-		local v10 = v9[input.KeyCode]
+		local v15 = v14[input.KeyCode]
 
-		if v10 then
-			object:selectSlot(v10)
+		if v15 then
+			object:selectSlot(v15)
 		end
 	end))
 
@@ -233,9 +258,9 @@ function Range.new(lobby)
 end
 
 function Range:volumeAt(p: number, p2: number)
-	local v10 = p - self.view.cameraX
-	local v11 = p2 - self.view.cameraY
-	return (math.clamp(1 - math.sqrt(v10 * v10 + v11 * v11) / 900, 0, 1))
+	local v15 = p - self.view.cameraX
+	local v16 = p2 - self.view.cameraY
+	return (math.clamp(1 - math.sqrt(v15 * v15 + v16 * v16) / 900, 0, 1))
 end
 
 function Range.shake(_, _: number) end
@@ -254,16 +279,20 @@ function Range:createTargetQueries()
 	local targets = self.targets
 	local PixelBody = require(ReplicatedStorage.Shared.Util.PixelBody)
 	local targetQueries = { views = {} }
+	function targetQueries.isCharmed(): boolean
+		return false
+	end
+
 	function targetQueries.findNear(_, p: number, p2: number, p3: number, list)
 		table.clear(list)
 		local count = 0
 
 		for _, target in targets do
-			local v10 = target.x - p
-			local v11 = target.y - p2
-			local v12 = p3 + target.radius
+			local v15 = target.x - p
+			local v16 = target.y - p2
+			local v17 = p3 + target.radius
 
-			if not (v10 * v10 + v11 * v11 <= v12 * v12) then
+			if not (v15 * v15 + v16 * v16 <= v17 * v17) then
 				continue
 			end
 
@@ -280,11 +309,11 @@ function Range:createTargetQueries()
 				continue
 			end
 
-			local v10 = target.x - p
-			local v11 = target.y - p2
-			local v12 = p3 + target.radius
+			local v15 = target.x - p
+			local v16 = target.y - p2
+			local v17 = p3 + target.radius
 
-			if v10 * v10 + v11 * v11 <= v12 * v12 then
+			if v15 * v15 + v16 * v16 <= v17 * v17 then
 				return target
 			end
 		end
@@ -308,65 +337,104 @@ function Range:createTargetQueries()
 	return targetQueries
 end
 
-function Range:makeDummy(p)
+function Range:makeDummy(data)
 	local players = self.view.layers.Players
-	local v10 = math.floor(p.y / 4) + 1000
+	local v15 = math.floor(data.y / 4) + 1000
 	local pixel = self.lobby.plaza.pixel
 
 	if pixel then
-		local v11 = "camp_TrainingDummy"
-		local v12 = not pixel:get(v11) and "camp_Dummy" or v11
+		local v16 = if data.small then v7 else v8
+		local v17 = if pixel:get(v16[1]) then v16[1] else v16[2]
+		local v18 = pixel:get(v17)
 
-		local v13 = pixel:get(v12)
+		if v18 then
+			if data.small then
+				self:smallShadow(pixel, data)
+			end
 
-		if v13 then
-			local place = pixel:place(players, v12, p.x, p.y, v10)
-			local count = #v13.frames
-			local _, top = pixel:at(v12, 0, 0)
-			local hit = v13.points and v13.points.hit
+			local place = pixel:place(players, v17, data.x, data.y, v15)
+			local v19 = pixel:get(v17 .. "_flash")
+			local v20
+
+			if v19 then
+				v20 = pixel:place(players, v17 .. "_flash", data.x, data.y, v15)
+			else
+				v20 = nil
+			end
+
+			if v20 then
+				v20.label.ImageTransparency = 1
+			end
+
+			local function draw(p: number, p2: number) -- 2 equivalent calls inferred from this helper
+				pixel.sprites:apply(place, v18, p, false, 1, p2, 0)
+
+				if v20 then
+					pixel.sprites:apply(v20, v19, p, false, 1, p2, 0)
+				end
+			end
+			local count = #v18.frames
+			local _, top = pixel:at(v17, 0, 0)
+			local hit = v18.points and v18.points.hit
 			local hitY
 
 			if hit then
-				hitY = select(2, pixel:at(v12, hit[1], hit[2]))
+				hitY = select(2, pixel:at(v17, hit[1], hit[2]))
 			else
 				hitY = top * 0.55
 			end
 
-			local v14 = "rest"
+			local v21 = "rest"
 			return {
 				top = top,
 				hitY = hitY,
-				pose = function(p2: string)
-					if p2 == v14 then
+				tint = function(color5: Color3?, value: number?)
+					if v20 then
+						v20.label.ImageTransparency = not color5 and 1 or 1 - (value or 1)
+						v20.label.ImageColor3 = color5 or Color3.new(1, 1, 1)
+					end
+				end,
+				pose = function(p: string)
+					if p == v21 then
 						return
 					end
 
-					v14 = p2
+					v21 = p
 
-					if not (count >= 3) then
-						pixel.sprites:apply(place, v13, 1, false, 1, v4[p2], 0)
-
-						return
+					if count >= 3 then
+						local v22 = v3[p]
+						draw(count < v22 and (p == "backSmall" and 2 or 3) or v22, 0) -- inferred equivalent call
+					else
+						draw(1, v4[p]) -- inferred equivalent call
 					end
-
-					local v15 = v3[p2]
-					local v16 = count < v15 and (p2 == "backSmall" and 2 or 3) or v15
-
-					pixel.sprites:apply(place, v13, v16, false, 1, 0, 0)
 				end
 			}
 		end
 	end
 
-	local group = Shapes.group(players, p.x, p.y, v10)
-	CampArt.dummy(group, 80)
+	local group = Shapes.group(players, data.x, data.y, v15)
+	local v16 = data.small and 64 or 80
+	CampArt.dummy(group, v16)
 	return {
-		top = -80,
-		hitY = -44,
-		pose = function(p2: string)
-			group.Rotation = v5[p2]
+		top = -v16,
+		hitY = -v16 * 0.55,
+		tint = function() end,
+		pose = function(p: string)
+			group.Rotation = v5[p]
 		end
 	}
+end
+
+function Range:smallShadow(object, p)
+	local v15 = v9
+	local unit = object.unit
+	local smallDummyShadow = PixelUi.ellipse(self.view.layers.Marks, v15.w, v15.h, color, color, unit, 1, 0.6, 0.6)
+
+	smallDummyShadow.Name = "SmallDummyShadow"
+	smallDummyShadow.Position = UDim2.fromScale(
+		object:gridX(p.x) + (v15.dx - v15.w / 2) * unit,
+		object:gridY(p.y) + v15.top * unit
+	)
 end
 
 function Range:createTargets()
@@ -376,14 +444,14 @@ function Range:createTargets()
 		local def = Enemies[target.typeId] or v6
 		local dummy = self:makeDummy(target)
 
-		local v10 = Create("TextLabel", {
+		local v15 = Create("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(target.x, target.y + dummy.top - 6),
 			Size = UDim2.fromOffset(120, 20),
 			BackgroundTransparency = 1,
 			FontFace = Style.font.display,
 			Text = "",
-			TextSize = 17,
+			TextSize = target.small and 14 or 17,
 			TextColor3 = Color3.fromRGB(255, 220, 90),
 			TextTransparency = 1,
 			ZIndex = 7,
@@ -394,12 +462,13 @@ function Range:createTargets()
 			Color = Color3.fromRGB(34, 24, 30),
 			Thickness = 1.5,
 			Transparency = 1,
-			Parent = v10
+			Parent = v15
 		})
 
-		local v11 = {
+		local v16 = {
 			id = k,
 			typeId = target.typeId,
+			small = target.small == true,
 			def = def,
 			radius = target.radius or def.radius,
 			x = target.x,
@@ -413,20 +482,27 @@ function Range:createTargets()
 			wobbleAt = 0,
 			wobbleUntil = 0,
 			wobbleStep = 0,
-			dpsLabel = v10,
+			dpsLabel = v15,
 			dpsStroke = dpsStroke,
 			hits = {},
 			streakAt = nil,
 			lastHitAt = -1e999,
+			directAt = -1e999,
 			dpsAt = -1e999,
 			dpsShown = false,
 			burnUntil = 0,
 			burnDps = 0,
-			burnTimer = 0
+			burnTimer = 0,
+			chill = 0,
+			chillReady = 0,
+			iceUntil = 0,
+			zapUntil = 0,
+			zapReady = 0,
+			tinted = nil
 		}
 
-		self.targets[k] = v11
-		self.enemies.views[k] = v11
+		self.targets[k] = v16
+		self.enemies.views[k] = v16
 	end
 end
 
@@ -439,6 +515,12 @@ function Range:damage(state, p: number, flag: boolean)
 
 	if state.shrinkUntil and time < state.shrinkUntil then
 		p *= 1 + state.shrinkBonus
+	end
+
+	if flag then
+		state.directAt = time
+	elseif state.small and time - state.directAt > 3 then
+		return
 	end
 
 	if time - state.lastHitAt > 3 then
@@ -456,18 +538,24 @@ function Range:damage(state, p: number, flag: boolean)
 			self.crosshair:hit(false)
 		end
 
-		state.wobbleUntil = time + 0.2
+		self:wobble(state)
+	end
+end
 
-		if not state.wobbling then
-			state.wobbling = true
-			state.wobbleStep = 0
-			state.wobbleAt = time
-		end
+function Range:wobble(p)
+	local time = self.time
+	p.wobbleUntil = time + 0.2
+
+	if not p.wobbling then
+		p.wobbling = true
+		p.wobbleStep = 0
+		p.settleStep = 0
+		p.wobbleAt = time
 	end
 end
 
 function Range:updateWobble(state, p: number)
-	if not state.wobbling or p < state.wobbleAt then
+	if not state.wobbling or p < state.wobbleAt or p < state.iceUntil then
 		return
 	end
 
@@ -479,29 +567,174 @@ function Range:updateWobble(state, p: number)
 		state.settleStep = 0
 	else
 		state.settleStep = (state.settleStep or 0) + 1
-		local v10 = v2[state.settleStep]
-		state.look.pose(v10)
+		local v15 = v2[state.settleStep] or "rest"
+		state.look.pose(v15)
 
-		if v10 == "rest" then
+		if v15 == "rest" then
 			state.wobbling = false
 		end
 	end
 end
 
 function Range:ignite(state, p: number, p2: number)
-	local v10 = self.time < state.burnUntil
+	local v15 = self.time < state.burnUntil
 
-	if not v10 then
+	if not v15 then
 		state.burnTimer = 0.25
 	end
 
 	state.burnUntil = math.max(state.burnUntil, self.time + p2)
-	state.burnDps = math.max(not v10 and 0 or state.burnDps, p)
+	state.burnDps = math.max(not v15 and 0 or state.burnDps, p)
 	self.burning[state] = true
+end
+
+function Range:perkFire(p, p2: number, p3: number)
+	if not p.fire then
+		p.fire = 0
+		p.fireTimer = 0.25
+		self.fires[p] = true
+	end
+
+	p.fire += p2
+	p.fireUntil = self.time + p3
+end
+
+function Range:perkHit(data, p, p2: number)
+	if data.burn and math.random() < data.burn.chance then
+		self:perkFire(p, p2 * data.burn.share, data.burn.time)
+	end
+
+	if data.chill then
+		self:perkChill(data.chill, p, p2)
+	end
+
+	if data.shock and math.random() < data.shock.chance then
+		self:perkShock(data.shock, p, p2)
+	end
+end
+
+function Range:perkChill(data, state, p: number)
+	local time = self.time
+	local v15 = state.chill + p / v10
+
+	if v15 < data.need or time < state.chillReady then
+		state.chill = math.min(v15, 1)
+		return
+	end
+
+	state.chill = 0
+	state.chillReady = time + data.gap
+	state.iceUntil = time + data.time
+
+	if self.fx then
+		self.fx:play("fx_ice_shell", state.x, state.y, { life = data.time, z = 3, see = 0.25 })
+	end
+
+	self:frostFlake(state.x, state.y - 24, 46)
+	self:frostFlake(state.x, state.y - 10, 46)
+end
+
+function Range:frostFlake(p: number, p2: number, p3: number)
+	local v15 = math.random() * 3.141592653589793 * 2
+	self.frost:snowFlake(p, p2, math.cos(v15) * p3, math.sin(v15) * p3 * 0.6 - 18, 0.45 + math.random() * 0.3)
+end
+
+function Range:perkShock(data, data2, p: number)
+	local v15 = {}
+
+	for _, target in self.targets do
+		if target == data2 then
+			continue
+		end
+
+		local v16 = target.x - data2.x
+		local v17 = target.y - data2.y
+		local distance = v16 * v16 + v17 * v17
+
+		if distance <= (data.range + target.radius) ^ 2 then
+			table.insert(v15, { view = target, distance = distance })
+		end
+	end
+
+	if #v15 == 0 then
+		return
+	end
+
+	local time = self.time
+	local budget = Reforge.budget
+	self.perkLeft = math.min(budget.personBurst, self.perkLeft + math.max(0, time - self.perkAt) * budget.person)
+	self.perkAt = time
+
+	if self.perkLeft < 1 then
+		return
+	end
+
+	self.perkLeft -= 1
+	table.sort(v15, function(a, b): boolean
+		return a.distance < b.distance
+	end)
+
+	for i = 1, math.min(data.targets, #v15) do
+		local view = v15[i].view
+		self:damage(view, p * data.share, false)
+		self:wobble(view)
+
+		if view.zapReady <= time then
+			local zapUntil = time + 0.1
+			local zapReady = time + 0.55
+			view.zapUntil = zapUntil
+			view.zapReady = zapReady
+		end
+
+		self.effects:arc({
+			data2.x,
+			data2.y + data2.look.hitY,
+			view.x,
+			view.y + view.look.hitY
+		}, "fx_arc", Reforge.byId.Shock.color, 4, 30, true)
+	end
+
+	Sounds.play("TeslaZap", self:volumeAt(data2.x, data2.y) * 0.5)
+end
+
+function Range:updateTint(state, p: number)
+	local tinted = nil
+	local v15 = nil
+
+	if p < state.zapUntil then
+		tinted = color2
+		v15 = 0.75
+	elseif p < state.iceUntil then
+		tinted = color3
+		v15 = 0.6
+	end
+
+	if tinted ~= state.tinted then
+		state.tinted = tinted
+		state.look.tint(tinted, v15)
+	end
 end
 
 function Range:updateTargets(p: number)
 	local time = self.time
+
+	for k in self.fires do
+		local v15 = k.fireUntil - time
+
+		if v15 <= 0 then
+			k.fire = nil
+			self.fires[k] = nil
+		else
+			k.fireTimer -= p
+
+			if k.fireTimer <= 0 then
+				k.fireTimer += 0.25
+				local v16 = k.fire * math.min(1, 0.25 / v15)
+				k.fire -= v16
+				self:damage(k, v16, false)
+			end
+		end
+	end
 
 	for k in self.burning do
 		if k.burnUntil <= time then
@@ -519,21 +752,22 @@ function Range:updateTargets(p: number)
 
 	for _, target in self.targets do
 		self:updateWobble(target, time)
+		self:updateTint(target, time)
 		self:updateDps(target, time)
 	end
 end
 
 function Range:updateDps(state, dpsAt: number)
-	local v10 = dpsAt - state.lastHitAt
+	local v15 = dpsAt - state.lastHitAt
 
-	if v10 > 4.5 then
+	if v15 > 4.5 then
 		if state.dpsShown then
 			state.dpsShown = false
 			state.dpsLabel.TextTransparency = 1
 			state.dpsStroke.Transparency = 1
 		end
-	elseif v10 > 3 then
-		local textTransparency = math.round((v10 - 3) / 1.5 * 4) / 4
+	elseif v15 > 3 then
+		local textTransparency = math.round((v15 - 3) / 1.5 * 4) / 4
 		state.dpsLabel.TextTransparency = textTransparency
 		state.dpsStroke.Transparency = textTransparency * 0.8 + 0.2
 	else
@@ -543,20 +777,20 @@ function Range:updateDps(state, dpsAt: number)
 
 		state.dpsAt = dpsAt
 		local hits = state.hits
-		local v11 = 1
+		local v16 = 1
 		local total = 0
 
-		while v11 <= #hits do
-			if dpsAt - hits[v11][1] > 3 then
-				table.remove(hits, v11)
+		while v16 <= #hits do
+			if dpsAt - hits[v16][1] > 3 then
+				table.remove(hits, v16)
 			else
-				total += hits[v11][2]
-				v11 += 1
+				total += hits[v16][2]
+				v16 += 1
 			end
 		end
 
-		local v12 = math.clamp(dpsAt - (state.streakAt or dpsAt), 1, 3)
-		state.dpsLabel.Text = `{math.round(total / v12)} DPS`
+		local v17 = math.clamp(dpsAt - (state.streakAt or dpsAt), 1, 3)
+		state.dpsLabel.Text = `{math.round(total / v17)} DPS`
 		state.dpsLabel.TextTransparency = 0
 		state.dpsStroke.Transparency = 0.2
 		state.dpsShown = true
@@ -584,7 +818,26 @@ function Range:onHit(state, state2, p: number, p2: number)
 			return
 		end
 
-		self:damage(state2, state.damage, true)
+		local perk = state.perk
+		local damage = state.damage
+
+		if perk and perk.pierce then
+			state.hits = (state.hits or 0) + 1
+
+			if state.hits > gun.pierce + 1 - perk.pierce then
+				damage *= perk.pierceShare
+			end
+		end
+
+		if perk and perk.crit and math.random() < perk.crit then
+			damage *= 2
+		end
+
+		self:damage(state2, damage, true)
+
+		if perk and perk.hits then
+			self:perkHit(perk, state2, damage)
+		end
 
 		if gun.shards and not state.done then
 			state.done = true
@@ -644,13 +897,13 @@ function Range:updateNails(p: number)
 	end
 
 	local time = self.time
-	local v10 = 1
+	local v15 = 1
 
-	while v10 <= #nails do
-		if nails[v10].untilTime <= time then
-			table.remove(nails, v10)
+	while v15 <= #nails do
+		if nails[v15].untilTime <= time then
+			table.remove(nails, v15)
 		else
-			v10 += 1
+			v15 += 1
 		end
 	end
 
@@ -664,11 +917,11 @@ function Range:updateNails(p: number)
 
 	for _, nail in nails do
 		for _, target in self.targets do
-			local v11 = target.x - nail.x
-			local v12 = target.y - nail.y
-			local v13 = nail.radius + target.radius
+			local v16 = target.x - nail.x
+			local v17 = target.y - nail.y
+			local v18 = nail.radius + target.radius
 
-			if not (v11 * v11 + v12 * v12 <= v13 * v13 and (target.nailAt or 0) <= time) then
+			if not (v16 * v16 + v17 * v17 <= v18 * v18 and (target.nailAt or 0) <= time) then
 				continue
 			end
 
@@ -687,7 +940,7 @@ function Range:onEnd(state, p: number, p2: number, p3: string?)
 			self:shatterAt(state, p, p2)
 		else
 			if p3 == "range" and state.edge then
-				self.effects:sparks(p, p2 - state.lift, 0, color, 2)
+				self.effects:sparks(p, p2 - state.lift, 0, color4, 2)
 			end
 
 			self:landNail(state, p, p2)
@@ -708,47 +961,53 @@ function Range:onEnd(state, p: number, p2: number, p3: string?)
 			return
 		end
 
-		local v10 = gun.burstDamage * state.damage / gun.damage
-		self:explode(state, p, p2, gun.burstRadius, v10, gun.burstLook or "soul", gun.burstSound or "SkullBurst")
+		local v15 = gun.burstDamage * state.damage / gun.damage
+		self:explode(state, p, p2, gun.burstRadius, v15, gun.burstLook or "soul", gun.burstSound or "SkullBurst")
 	end
 end
 
 function Range:skipFrom(data, p: number, p2: number)
 	local skip = data.gun.skip
-	local v10 = data.damage / data.gun.damage
-	local v11 = math.cos(data.angle)
-	local v12 = math.sin(data.angle)
-	local v13 = 0
+	local v15 = data.damage / data.gun.damage
+	local v16 = math.cos(data.angle)
+	local v17 = math.sin(data.angle)
+	local v18 = 0
 
 	for i = 1, skip.count do
-		local v14 = p + v11 * skip.step * i
-		local v15 = p2 + v12 * skip.step * i
+		local v19 = p + v16 * skip.step * i
+		local v20 = p2 + v17 * skip.step * i
 
-		if distanceToEdge(v14, v15, data.angle) <= 0 then
+		if distanceToEdge(v19, v20, data.angle) <= 0 then
 			break
 		end
 
 		task.delay(skip.gap * i, function()
 			for _, target in self.targets do
-				local v16 = target.x - v14
-				local v17 = target.y - v15
-				local v18 = skip.radius + target.radius
+				local v21 = target.x - v19
+				local v22 = target.y - v20
+				local v23 = skip.radius + target.radius
 
-				if v16 * v16 + v17 * v17 <= v18 * v18 then
-					self:damage(target, skip.damage * v10, true)
+				if not (v21 * v21 + v22 * v22 <= v23 * v23) then
+					continue
+				end
+
+				self:damage(target, skip.damage * v15, true)
+
+				if data.perk and data.perk.chill then
+					self:perkChill(data.perk.chill, target, skip.damage * v15)
 				end
 			end
 		end)
-		v13 = i
+		v18 = i
 	end
 
-	if v13 > 0 then
+	if v18 > 0 then
 		self.winterGuns:onSkip({
 			s = self.slot,
 			x = p,
 			y = p2,
 			a = math.deg(data.angle),
-			n = v13,
+			n = v18,
 			step = skip.step,
 			gap = skip.gap
 		})
@@ -757,34 +1016,35 @@ end
 
 function Range:shatterAt(data, p: number, p2: number, skipView)
 	local gun = data.gun
-	local v10 = math.floor(gun.shards + 0.5)
-	local v11 = gun.shatterCone >= 360
-	local v12 = data.damage / gun.damage
+	local v15 = math.floor(gun.shards + 0.5)
+	local v16 = gun.shatterCone >= 360
+	local v17 = data.damage / gun.damage
 	local iceShard = Guns.iceShard
 	self.winterGuns:shatterBurst(p, p2 - data.lift)
 
-	for i = 1, v10 do
-		local v13
+	for i = 1, v15 do
+		local v18
 
-		if v11 then
-			v13 = (i - 1) / v10
+		if v16 then
+			v18 = (i - 1) / v15
 		else
-			v13 = not (v10 > 1) and 0 or (i - 1) / (v10 - 1) - 0.5
+			v18 = not (v15 > 1) and 0 or (i - 1) / (v15 - 1) - 0.5
 		end
 
-		local angle = data.angle + math.rad(v13 * gun.shatterCone)
-		local v14 = math.min(gun.shatterRange, distanceToEdge(p, p2, angle))
-		local v15 = {
+		local angle = data.angle + math.rad(v18 * gun.shatterCone)
+		local v19 = math.min(gun.shatterRange, distanceToEdge(p, p2, angle))
+		local v20 = {
 			gun = iceShard,
-			damage = gun.shardDamage * v12,
+			damage = gun.shardDamage * v17,
 			lift = data.lift,
 			mine = data.mine,
 			angle = angle,
-			edge = v14 < gun.shatterRange,
-			skipView = skipView
+			edge = v19 < gun.shatterRange,
+			skipView = skipView,
+			perk = data.perk and data.perk.chill and { chill = data.perk.chill, hits = true } or nil
 		}
 
-		self.bullets:spawn(p, p2 - data.lift, angle, iceShard, nil, v14, nil, nil, data.lift, self.slot, v15)
+		self.bullets:spawn(p, p2 - data.lift, angle, iceShard, nil, v19, nil, nil, data.lift, self.slot, v20)
 	end
 end
 
@@ -810,11 +1070,11 @@ function Range:explode(p, p2: number, p3: number, radius: number, p4: number, lo
 	end
 
 	for _, target in self.targets do
-		local v10 = target.x - p2
-		local v11 = target.y - p3
-		local v12 = radius + target.radius
+		local v15 = target.x - p2
+		local v16 = target.y - p3
+		local v17 = radius + target.radius
 
-		if v10 * v10 + v11 * v11 <= v12 * v12 then
+		if v15 * v15 + v16 * v16 <= v17 * v17 then
 			self:damage(target, p4, true)
 		end
 	end
@@ -822,64 +1082,79 @@ end
 
 function Range:chain(p, p2)
 	local gun = p.gun
-	local v10 = { [p2] = true }
-	local v11 = { p2.x, p2.y - 14 }
+	local v15 = { [p2] = true }
+	local v16 = { p2.x, p2.y - 14 }
 	local damage = p.damage
-	local v12 = p2
+	local v17 = p2
 
 	for _ = 1, gun.chains do
 		damage *= gun.chainFalloff
-		local v13 = gun.chainRange * gun.chainRange
-		local v14 = nil
+		local v18 = gun.chainRange * gun.chainRange
+		local v19 = nil
 
 		for _, target in self.targets do
-			if v10[target] then
+			if v15[target] then
 				continue
 			end
 
-			local v15 = target.x - v12.x
-			local v16 = target.y - v12.y
-			local v17 = v15 * v15 + v16 * v16
+			local v20 = target.x - v17.x
+			local v21 = target.y - v17.y
+			local v22 = v20 * v20 + v21 * v21
 
-			if not (v17 <= v13) then
+			if not (v22 <= v18) then
 				continue
 			end
 
-			v14 = target
-			v13 = v17
+			v19 = target
+			v18 = v22
 		end
 
-		if not v14 then
+		if not v19 then
 			break
 		end
 
-		v10[v14] = true
-		table.insert(v11, v14.x)
-		table.insert(v11, v14.y - 14)
-		self:damage(v14, damage, true)
-		v12 = v14
+		v15[v19] = true
+		table.insert(v16, v19.x)
+		table.insert(v16, v19.y - 14)
+		self:damage(v19, damage, true)
+		v17 = v19
 	end
 
-	if #v11 >= 4 then
-		self.effects:arc(v11)
+	if #v16 >= 4 then
+		self.effects:arc(v16)
 		Sounds.play("Laser", self:volumeAt(p2.x, p2.y) * 0.5, 1.5)
 	end
 end
 
-function Range:currentGun()
-	local profile = self.lobby.profile
-	local v10 = self.tryGun
-	local v11
-
-	if v10 then
-		v11 = 0
-	else
-		v10 = profile.loadout and profile.loadout[self.gunSlot] or Guns.defaults[self.gunSlot]
-		v11 = profile.levels and profile.levels[v10] or 0
+function Range:levelOf(p)
+	if self.tryGun and not self.tryOwned then
+		return 0
 	end
 
-	local v12 = Guns.byId[v10] or Guns.byId[Guns.defaults[self.gunSlot]] or Guns.list[1]
-	return v12, table.find(Guns.list, v12) or 1, v11
+	return (self.lobby.profile.levels or {})[p.id] or 0
+end
+
+function Range:currentGun()
+	local profile = self.lobby.profile
+	local tryGun = self.tryGun or profile.loadout and profile.loadout[self.gunSlot] or Guns.defaults[self.gunSlot]
+	local v15 = Guns.byId[tryGun] or Guns.byId[Guns.defaults[self.gunSlot]] or Guns.list[1]
+	return v15, table.find(Guns.list, v15) or 1, self:levelOf(v15)
+end
+
+function Range:perkOf(p)
+	local reforge = self.lobby.profile.reforge
+
+	if not (reforge and reforge.guns) then
+		return nil
+	end
+
+	local gun = reforge.guns[p.id]
+
+	if gun and not (self:levelOf(p) < Reforge.needLevel) then
+		return Reforge.combine(p, gun.traits)
+	end
+
+	return nil
 end
 
 function Range:selectSlot(gunSlot: number)
@@ -890,6 +1165,7 @@ function Range:selectSlot(gunSlot: number)
 	self.gunSlot = gunSlot
 	self.fireTimer = math.max(self.fireTimer, 0)
 	Sounds.play("UIClick", 0.8, 1.1)
+	self:warmIce()
 	self:refreshHud()
 end
 
@@ -897,20 +1173,89 @@ function Range:nextSlot()
 	self:selectSlot(self.gunSlot % 4 + 1)
 end
 
-function Range:onTry(p)
-	local v10 = Guns.byId[p.gun or ""]
+function Range:expectTry(gun: string, back)
+	self.waiting = { gun = gun, back = back }
+end
 
-	if not v10 then
+function Range:onTry(p)
+	local v15 = Guns.byId[p.gun or ""]
+
+	if not v15 then
 		return
 	end
 
-	self.tryGun = v10.id
+	local profile = self.lobby.profile
+	local waiting = self.waiting
+	self.waiting = nil
+	local tryOwned
+
+	if waiting == nil then
+		tryOwned = false
+	else
+		tryOwned = waiting.gun == v15.id
+	end
+
+	local returnTo
+
+	if tryOwned then
+		returnTo = waiting.back
+	end
+
+	self.returnTo = returnTo
+
+	if tryOwned then
+		if profile.weapons == nil then
+			tryOwned = false
+		else
+			tryOwned = profile.weapons[v15.id] == true
+		end
+	end
+
+	self.tryOwned = tryOwned
+	local index
+
+	if self.tryOwned and profile.loadout then
+		index = table.find(profile.loadout, v15.id)
+	end
+
+	if index then
+		self.tryGun = nil
+		self.gunSlot = index
+	else
+		self.tryGun = v15.id
+	end
 
 	if not self.active then
 		self.aim = Plaza.range.entry.aim
 	end
 
+	self:warmIce()
 	self:refreshHud()
+end
+
+function Range:onProfile()
+	if self.active then
+		self:warmIce()
+		self:refreshHud()
+	end
+end
+
+function Range:goBack()
+	local returnTo = self.returnTo
+
+	if returnTo then
+		self.lobby:openMenu(returnTo.menu, returnTo.id)
+	end
+end
+
+function Range:warmIce()
+	local perk = self:perkOf((self:currentGun()))
+
+	if perk and perk.chill then
+		for _, v15 in v11 do
+			SheetWarm.keep(v15)
+		end
+	end
 end
 
 function Range:apply(p: number, p2: number, value: number?, value2: number?)
@@ -918,24 +1263,24 @@ function Range:apply(p: number, p2: number, value: number?, value2: number?)
 		return
 	end
 
-	local v10 = self.others[p]
+	local v15 = self.others[p]
 
 	if bit32.band(p2, Snapshot.LobbyFlag.Range) == 0 then
-		if v10 then
+		if v15 then
 			self.others[p] = nil
 			self.lobby.avatars:setArmed(p, nil)
 		end
 	else
-		if not v10 then
-			v10 = { timer = 0, spin = 0, dualSide = false }
-			self.others[p] = v10
+		if not v15 then
+			v15 = { timer = 0, spin = 0, dualSide = false }
+			self.others[p] = v15
 		end
 
-		v10.gun = Guns.list[value2 or 1] or Guns.list[1]
-		v10.aim = value or 3.141592653589793
-		v10.firing = bit32.band(p2, Snapshot.LobbyFlag.Firing) ~= 0
-		v10.seenAt = self.time
-		self.lobby.avatars:setArmed(p, value2 or 1, v10.aim)
+		v15.gun = Guns.list[value2 or 1] or Guns.list[1]
+		v15.aim = value or 3.141592653589793
+		v15.firing = bit32.band(p2, Snapshot.LobbyFlag.Firing) ~= 0
+		v15.seenAt = self.time
+		self.lobby.avatars:setArmed(p, value2 or 1, v15.aim)
 	end
 end
 
@@ -944,8 +1289,8 @@ function Range:clientState()
 		return nil, false, nil
 	end
 
-	local _, v10 = self:currentGun()
-	return self.aim, self.firing, v10
+	local _, v15 = self:currentGun()
+	return self.aim, self.firing, v15
 end
 
 function Range:enter()
@@ -966,9 +1311,10 @@ function Range:enter()
 
 	self:buildHud()
 	self.hud.Visible = true
+	self:warmIce()
 	self:refreshHud()
-	local _, v10 = self:currentGun()
-	lobby.avatars:setArmed(self.slot, v10, self.aim)
+	local _, v15 = self:currentGun()
+	lobby.avatars:setArmed(self.slot, v15, self.aim)
 	Sounds.play("UIOpen", 0.6, 1.2)
 end
 
@@ -977,6 +1323,8 @@ function Range:leave()
 	self.active = false
 	self.firing = false
 	self.tryGun = nil
+	self.tryOwned = false
+	self.returnTo = nil
 	local lobby = self.lobby
 	lobby.hud.emote.Visible = true
 	lobby.hud:setHintsHidden(false)
@@ -989,6 +1337,7 @@ function Range:leave()
 
 	if self.hud then
 		self.hud.Visible = false
+		self.backButton.root.Visible = false
 	end
 
 	if self.reticle then
@@ -1010,22 +1359,22 @@ function Range.cameraFocus(data)
 	local camera = Plaza.range.camera
 	local me = data.lobby.me
 	local view = data.lobby.view
-	local visibleSize, v10 = view:getVisibleSize()
+	local visibleSize, v15 = view:getVisibleSize()
 	local scale = data.hudScale and data.hudScale.Scale or 1
-	local hudSize = data.hudSize or v7
-	local v11 = (Kit.topBarBottom() + 6 * scale) / view.scale
-	local v12 = (LobbyHud.BOTTOM_SPACE + hudSize.bottomGap + hudSize.tile + 16 + 6) * scale / view.scale
-	local v13
+	local hudSize = data.hudSize or v12
+	local v16 = (Kit.topBarBottom() + 6 * scale) / view.scale
+	local v17 = (LobbyHud.BOTTOM_SPACE + hudSize.bottomGap + hudSize.tile + 16 + 6) * scale / view.scale
+	local v18
 
-	if camera.bottom - camera.top <= v10 - v11 - v12 then
-		v13 = (camera.top + camera.bottom) / 2 + (v12 - v11) / 2
+	if camera.bottom - camera.top <= v15 - v16 - v17 then
+		v18 = (camera.top + camera.bottom) / 2 + (v17 - v16) / 2
 	else
-		v13 = camera.top + v10 / 2
+		v18 = camera.top + v15 / 2
 	end
 
-	local v14 = keepInView(camera.x, me.x - 80, me.x + 80, visibleSize / 2, visibleSize / 2) -- inferred equivalent call
-	local v15 = keepInView(v13, me.y - 110, me.y + 30, v10 / 2 - v11, v10 / 2 - v12) -- inferred equivalent call
-	return cameraBlend * cameraBlend * (3 - 2 * cameraBlend), v14, v15
+	local v19 = keepInView(camera.x, me.x - 80, me.x + 80, visibleSize / 2, visibleSize / 2) -- inferred equivalent call
+	local v20 = keepInView(v18, me.y - 110, me.y + 30, v15 / 2 - v16, v15 / 2 - v17) -- inferred equivalent call
+	return cameraBlend * cameraBlend * (3 - 2 * cameraBlend), v19, v20
 end
 
 function Range:update(p: number)
@@ -1036,37 +1385,37 @@ function Range:update(p: number)
 	end
 
 	local cameraBlend = self.cameraBlend
-	local v10
+	local v15
 
 	if self.active then
-		v10 = p
+		v15 = p
 	else
-		v10 = -p
+		v15 = -p
 	end
 
-	self.cameraBlend = math.clamp(cameraBlend + v10 * 4, 0, 1)
+	self.cameraBlend = math.clamp(cameraBlend + v15 * 4, 0, 1)
 	local me = self.lobby.me
-	local v11 = not me.seated
+	local v16 = not me.seated
 
-	if v11 then
+	if v16 then
 		local x = me.x
 		local y = me.y
 		local range = Plaza.range
 		local area = range.area
-		v11 = range.enabled
+		v16 = range.enabled
 
-		if v11 then
+		if v16 then
 			if area.minX <= x and x <= area.maxX and area.minY <= y then
-				v11 = y <= area.maxY
+				v16 = y <= area.maxY
 			else
-				v11 = false
+				v16 = false
 			end
 		end
 	end
 
-	if v11 and not self.active then
+	if v16 and not self.active then
 		self:enter()
-	elseif not v11 and self.active then
+	elseif not v16 and self.active then
 		self:leave()
 	end
 
@@ -1083,6 +1432,11 @@ function Range:update(p: number)
 	localPlayer.spin = spin
 	self.beams:update(p)
 	self.winterGuns:update(p)
+
+	if #self.frost.snow > 0 then
+		self.frost:updateSnow(self.time, p)
+	end
+
 	self:updateTargets(p)
 	self:updateNails(p)
 	self.bullets:update(p)
@@ -1101,48 +1455,48 @@ end
 function Range:updateMe(p: number, state)
 	local lobby = self.lobby
 	local controls = lobby.controls
-	local currentGun, v10 = self:currentGun()
+	local currentGun, v15 = self:currentGun()
 	local muzzleHeight = currentGun.muzzleHeight or Player.muzzleHeight
-	local v11 = lobby:getOpenMenu() ~= nil
-	local aim, v12, v13 = controls:getAim(self.view:worldToScreen(state.x, state.y + muzzleHeight))
-	local firing = v12 and not v11
-	local v14 = nil
+	local v16 = lobby:getOpenMenu() ~= nil
+	local aim, v17, v18 = controls:getAim(self.view:worldToScreen(state.x, state.y + muzzleHeight))
+	local firing = v17 and not v16
+	local v19 = nil
 	self.reach = nil
 
 	if firing and controls:isAssisted() then
-		if currentGun.aimBurst and not v13 then
-			local cluster, v15 = AimAssist.cluster(self, state.x, state.y, currentGun.range, currentGun.burstRadius)
+		if currentGun.aimBurst and not v18 then
+			local cluster, v20 = AimAssist.cluster(self, state.x, state.y, currentGun.range, currentGun.burstRadius)
 
 			if cluster then
-				local v16 = cluster - state.x
-				local v17 = v15 - state.y
-				aim = math.atan2(v17, v16)
-				self.reach = math.sqrt(v16 * v16 + v17 * v17)
+				local v21 = cluster - state.x
+				local v22 = v20 - state.y
+				aim = math.atan2(v22, v21)
+				self.reach = math.sqrt(v21 * v21 + v22 * v22)
 			end
-		elseif v13 and aim then
-			v14 = AimAssist.snap(self, state.x, state.y, aim, currentGun)
-		elseif not v13 then
-			v14 = AimAssist.autoTarget(self.assist, self, state.x, state.y, currentGun)
+		elseif v18 and aim then
+			v19 = AimAssist.snap(self, state.x, state.y, aim, currentGun)
+		elseif not v18 then
+			v19 = AimAssist.autoTarget(self.assist, self, state.x, state.y, currentGun)
 		end
 
-		if v14 then
-			aim = AimAssist.angleTo(v14, state.x, state.y, currentGun)
+		if v19 then
+			aim = AimAssist.angleTo(v19, state.x, state.y, currentGun)
 
 			if currentGun.aimBurst then
-				local v15 = v14.x - state.x
-				local v16 = v14.y - state.y
-				self.reach = math.sqrt(v15 * v15 + v16 * v16)
+				local v20 = v19.x - state.x
+				local v21 = v19.y - state.y
+				self.reach = math.sqrt(v20 * v20 + v21 * v21)
 			end
 		end
 	elseif firing and currentGun.aimBurst then
 		local mouseLocation = UserInputService:GetMouseLocation()
-		local screenToWorld, v15 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
-		local v16 = screenToWorld - state.x
-		local v17 = v15 - (state.y + muzzleHeight)
-		self.reach = math.sqrt(v16 * v16 + v17 * v17)
+		local screenToWorld, v20 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
+		local v21 = screenToWorld - state.x
+		local v22 = v20 - (state.y + muzzleHeight)
+		self.reach = math.sqrt(v21 * v21 + v22 * v22)
 	end
 
-	self:showReticle(v14)
+	self:showReticle(v19)
 
 	if aim then
 		self.aim = aim
@@ -1150,14 +1504,14 @@ function Range:updateMe(p: number, state)
 
 	state.facing = math.cos(self.aim) >= 0 and 1 or -1
 	self.firing = firing
-	lobby.avatars:setArmed(self.slot, v10, self.aim)
+	lobby.avatars:setArmed(self.slot, v15, self.aim)
 
 	local crosshairAt = nil
-	local crosshairShow = not (v11 or controls.usingTouch)
+	local crosshairShow = not (v16 or controls.usingTouch)
 
 	if InputMode.isGamepad() then
 		local screenStick = InputMode.screenStick(Enum.KeyCode.Thumbstick2)
-		crosshairShow = crosshairShow and v13 and not Gamepad.isFocused()
+		crosshairShow = crosshairShow and v18 and not Gamepad.isFocused()
 
 		if crosshairShow then
 			crosshairAt = self.view:worldToScreen(state.x, state.y + muzzleHeight) + screenStick.Unit * 170
@@ -1167,8 +1521,14 @@ function Range:updateMe(p: number, state)
 	self.crosshairShow = crosshairShow
 	self.crosshairAt = crosshairAt
 
-	local v15 = Guns.at(currentGun, self.tryGun and 0 or (lobby.profile.levels or {})[currentGun.id] or 0)
-	local spinGun = if currentGun.spinUp then v15 else currentGun
+	local v20 = Guns.at(currentGun, self:levelOf(currentGun))
+	local perk = self:perkOf(currentGun)
+
+	if perk then
+		v20 = Reforge.drawn(Guns.withRange(v20, 1 + (perk.gunRange or 0)), perk)
+	end
+
+	local spinGun = if currentGun.spinUp then v20 else currentGun
 
 	if self.spinGun ~= spinGun then
 		if not self.spinGun or self.spinGun.id ~= spinGun.id then
@@ -1180,14 +1540,14 @@ function Range:updateMe(p: number, state)
 
 	self.spin = Guns.spinAfter(spinGun, self.spin, firing, p)
 
-	local v16 = Guns.castStep(currentGun, self.cast, firing, p, currentGun.id)
+	local v21 = Guns.castStep(currentGun, self.cast, firing, p, currentGun.id)
 	self.winterGuns:castGlow(self.slot, currentGun, self.cast, state.x, state.y, self.aim)
 	self.fireTimer -= p
 
-	if firing and v16 then
+	if firing and v21 then
 		while self.fireTimer <= 0 do
-			self:shoot(currentGun, v15)
-			self.fireTimer += Guns.fireInterval(spinGun, self.spin)
+			self:shoot(currentGun, v20, perk)
+			self.fireTimer += Guns.fireInterval(spinGun, self.spin) / (1 + (not (perk and perk.fireRate) and 0 or perk.fireRate))
 		end
 	else
 		self.fireTimer = math.max(self.fireTimer, 0)
@@ -1211,24 +1571,24 @@ function Range:showReticle(data)
 		end
 
 		reticle.Visible = true
-		local v10 = self.pixel and PixelBodies[data.typeId]
+		local v15 = self.pixel and PixelBodies[data.typeId]
 
 		local x = data.x
-		local v11
+		local v16
 
-		if v10 then
-			v11 = data.y + (v10.top + v10.bottom) / 2
+		if v15 then
+			v16 = data.y + (v15.top + v15.bottom) / 2
 		else
-			v11 = data.y - data.radius * 0.5
+			v16 = data.y - data.radius * 0.5
 		end
 
-		reticle.Position = UDim2.fromScale(x, v11)
+		reticle.Position = UDim2.fromScale(x, v16)
 	elseif reticle and reticle.Visible then
 		reticle.Visible = false
 	end
 end
 
-function Range:shoot(data, gun)
+function Range:shoot(data, data2, perk)
 	local me = self.lobby.me
 	local slot = self.slot
 
@@ -1236,11 +1596,16 @@ function Range:shoot(data, gun)
 		return
 	end
 
-	local v10 = self.tryGun and 0 or (self.lobby.profile.levels or {})[data.id] or 0
-	local damageAt = Guns.damageAt(data, v10)
+	local damageAt = Guns.damageAt(data, self:levelOf(data))
 
-	if not data.upgrades then
-		gun = data
+	if not (data.upgrades or perk) then
+		data2 = data
+	end
+
+	local v15 = not (perk and perk.spread) and 1 or perk.spread
+
+	if perk and perk.damage then
+		damageAt *= perk.damage
 	end
 
 	if data.bigEvery then
@@ -1252,115 +1617,131 @@ function Range:shoot(data, gun)
 		self.swings += 1
 
 		if self.swings % data.bigEvery == 0 then
-			gun = Guns.bigSwing(gun)
+			data2 = Guns.bigSwing(data2)
 			damageAt *= data.bigDamage
-			data = gun
+			data = data2
 		end
 	end
 
-	local v11 = GunFeel.of(data)
-	self.crosshair:kick(v11.kick)
-	local v12 = math.clamp((v11.kick - 7) / 13, 0, 1)
+	local v16 = GunFeel.of(data)
+	self.crosshair:kick(v16.kick)
+	local v17 = math.clamp((v16.kick - 7) / 13, 0, 1)
 
-	if v12 > 0 then
-		Haptics.play("shot", v12)
+	if v17 > 0 then
+		Haptics.play("shot", v17)
 	end
 
 	local aim = self.aim
 	local muzzle = data.muzzle or Player.muzzleDistance
 	local muzzleHeight = data.muzzleHeight or Player.muzzleHeight
-	local v13 = me.x + math.cos(aim) * muzzle
-	local v14 = me.y + muzzleHeight + math.sin(aim) * muzzle
+	local v18 = me.x + math.cos(aim) * muzzle
+	local v19 = me.y + muzzleHeight + math.sin(aim) * muzzle
 
 	if data.dual then
 		self.dualSide = not self.dualSide
 
 		if self.dualSide then
-			v13 -= (math.cos(aim) >= 0 and 1 or -1) * Guns.dualOffset
+			v18 -= (math.cos(aim) >= 0 and 1 or -1) * Guns.dualOffset
 		end
 	end
 
 	local avatars = self.lobby.avatars
 
 	if data.flame then
-		self:sprayFlame(gun, me.x, me.y, v13, v14 - muzzleHeight, aim, damageAt, true)
-		self:flameShot(slot, gun, v13, v14)
-		avatars:kick(slot, v11.kick, data.interval)
+		self:sprayFlame(data2, me.x, me.y, v18, v19 - muzzleHeight, aim, damageAt, true)
+		self:flameShot(slot, data2, v18, v19)
+		avatars:kick(slot, v16.kick, data.interval)
 	elseif data.beam then
-		self:fireBeam(gun, me.x, me.y, aim, damageAt)
-		self.beams:hold(slot, gun)
-		avatars:kick(slot, v11.kick, data.interval)
+		self:fireBeam(data2, me.x, me.y, aim, damageAt)
+		self.beams:hold(slot, data2)
+		avatars:kick(slot, v16.kick, data.interval)
 	else
-		local v15
+		local v20
 
 		if data.aimBurst and self.reach then
-			v15 = math.max(30, self.reach - muzzle)
+			v20 = math.max(30, self.reach - muzzle)
 		end
 
 		local pellets = data.pellets
 
 		for i = 1, pellets do
-			local v16
+			local v21
 
 			if pellets > 1 then
-				v16 = aim + ((i - 1) / (pellets - 1) - 0.5) * math.rad(data.spread)
+				v21 = aim + ((i - 1) / (pellets - 1) - 0.5) * math.rad(data.spread) * v15
 			else
-				v16 = aim
+				v21 = aim
 			end
 
-			local angle = v16 + (math.random() - 0.5) * math.rad(data.jitter)
+			local angle = v21 + (math.random() - 0.5) * math.rad(data.jitter) * v15
 
-			local v17 = distanceToEdge(v13, v14 - muzzleHeight, angle)
-			local v18 = math.min(v15 or 1e999, v17)
-			local v19 = {
-				gun = gun,
+			local v22 = distanceToEdge(v18, v19 - muzzleHeight, angle)
+			local v23 = math.min(v20 or 1e999, v22)
+			local v24 = {
+				gun = data2,
 				damage = damageAt,
 				lift = -muzzleHeight,
 				mine = true,
 				angle = angle,
-				edge = v18 < (v15 or gun.range)
+				perk = perk,
+				edge = v23 < (v20 or data2.range)
 			}
 
 			local bullets = self.bullets
 
-			if not (v18 < 1e999) then
-				v18 = nil
+			if not (v23 < 1e999) then
+				v23 = nil
 			end
 
-			bullets:spawn(v13, v14, angle, gun, nil, v18, me.x, me.y, -muzzleHeight, slot, v19)
+			bullets:spawn(v18, v19, angle, data2, nil, v23, me.x, me.y, -muzzleHeight, slot, v24)
 		end
 
-		avatars:kick(slot, v11.kick, data.interval, data.dual and (self.dualSide and "L" or "R") or nil, data.gesture)
-		local v16
+		avatars:kick(slot, v16.kick, data.interval, data.dual and (self.dualSide and "L" or "R") or nil, data.gesture)
+		local v21
 
 		if data.gesture then
-			v16 = self.effects:release(v13, v14, aim, data.gesture)
+			v21 = self.effects:release(v18, v19, aim, data.gesture)
 		else
-			v16 = self.effects:muzzleFlash(v13, v14, aim, v11.flash.size, false, v11.flash.color, data)
+			local effects = self.effects
+
+			local size = v16.flash.size
+			local v22
+
+			if data2.element then
+				v22 = data2.bulletColor
+			else
+				v22 = v16.flash.color
+			end
+
+			if not data2.element then
+				data2 = data
+			end
+
+			v21 = effects:muzzleFlash(v18, v19, aim, size, false, v22, data2)
 		end
 
-		self.effects:followFlash(v16, slot, me.x, me.y)
+		self.effects:followFlash(v21, slot, me.x, me.y)
 
-		if v11.casing ~= false then
-			self.effects:casing(me.x + math.cos(aim) * 8, v14, aim, data)
+		if v16.casing ~= false then
+			self.effects:casing(me.x + math.cos(aim) * 8, v19, aim, data)
 		end
 
-		if data.gesture == nil and Recoil.isHeavy(v11.kick, data.interval or 1) then
+		if data.gesture == nil and Recoil.isHeavy(v16.kick, data.interval or 1) then
 			self.lobby:cameraKick(aim, data.interval)
 		end
 
-		local sound = v11.sound
-		local v17
+		local sound = v16.sound
+		local v22
 
 		if data.spinUp then
-			v17 = sound.pitch * (0.82 + 0.3 * self.spin)
+			v22 = sound.pitch * (0.82 + 0.3 * self.spin)
 		else
-			v17 = sound.pitch
+			v22 = sound.pitch
 		end
 
 		local now = os.clock()
-		local v18 = v17 * GunMotion.risePitch(self, sound.rise, now)
-		Sounds.play(sound.shot, 1, v18)
+		local v23 = v22 * GunMotion.risePitch(self, sound.rise, now)
+		Sounds.play(sound.shot, 1, v23)
 		GunMotion.soundLayers(self, sound, now)
 	end
 end
@@ -1370,77 +1751,109 @@ function Range:sprayFlame(data, p: number, p2: number, p3: number, p4: number, p
 		return
 	end
 
-	local v10 = math.rad(data.coneAngle / 2)
+	local v15 = math.rad(data.coneAngle / 2)
 
 	for _, target in self.targets do
-		local v11 = target.x - p3
-		local v12 = target.y - p4
-		local v13 = math.sqrt(v11 * v11 + v12 * v12)
+		local v16 = target.x - p3
+		local v17 = target.y - p4
+		local v18 = math.sqrt(v16 * v16 + v17 * v17)
 
-		if data.range + target.radius < v13 then
+		if data.range + target.radius < v18 then
 			continue
 		end
 
-		local v14 = not (v13 > 1e-6) and 3.141592653589793 or math.atan2(target.radius, v13)
-		local v15 = math.abs((math.atan2(v12, v11) - p5 + 3.141592653589793) % 6.283185307179586 - 3.141592653589793)
+		local v19 = not (v18 > 1e-6) and 3.141592653589793 or math.atan2(target.radius, v18)
+		local v20 = math.abs((math.atan2(v17, v16) - p5 + 3.141592653589793) % 6.283185307179586 - 3.141592653589793)
 
-		if not (pointBlank(target.x, target.y, target.radius, p, p2, p3, p4, Player.pointBlankPad) or v15 <= v10 + v14) then
+		if not (pointBlank(target.x, target.y, target.radius, p, p2, p3, p4, Player.pointBlankPad) or v20 <= v15 + v19) then
 			continue
 		end
 
-		self:damage(target, p6, false)
+		local perk = self:perkOf(Guns.byId[data.id])
+		local v21
+
+		if perk and perk.crit and math.random() < perk.crit then
+			v21 = p6 * 2
+		else
+			v21 = p6
+		end
+
+		self:damage(target, v21, false)
 		self:ignite(target, data.burnDps, data.burnTime)
 	end
 end
 
 function Range:fireBeam(data, p: number, p2: number, p3: number, p4: number)
 	local beam = data.beam
-	local v10 = math.clamp(self.spin or 0, 0, 1)
-	local v11 = p4 * (beam.from + (1 - beam.from) * v10)
-	local v12 = beam.width + (beam.widthMax - beam.width) * v10
-	local v13 = math.cos(p3)
-	local v14 = math.sin(p3)
-	local v15 = math.min((data.muzzle or Player.muzzleDistance) + data.range, distanceToEdge(p, p2, p3))
-	local v16 = {}
+	local v15 = math.clamp(self.spin or 0, 0, 1)
+	local v16 = p4 * (beam.from + (1 - beam.from) * v15)
+	local v17 = beam.width + (beam.widthMax - beam.width) * v15
+	local v18 = math.cos(p3)
+	local v19 = math.sin(p3)
+	local v20 = math.min((data.muzzle or Player.muzzleDistance) + data.range, distanceToEdge(p, p2, p3))
+	local v21 = {}
 
 	for _, target in self.targets do
-		local v17 = target.x - p
-		local v18 = target.y - p2
-		local along = v17 * v13 + v18 * v14
-		local v19 = math.abs(v17 * v14 - v18 * v13)
+		local v22 = target.x - p
+		local v23 = target.y - p2
+		local along = v22 * v18 + v23 * v19
+		local v24 = math.abs(v22 * v19 - v23 * v18)
 
-		if -target.radius <= along and along <= v15 + target.radius and v19 <= v12 + target.radius then
-			table.insert(v16, { view = target, along = along })
+		if -target.radius <= along and along <= v20 + target.radius and v24 <= v17 + target.radius then
+			table.insert(v21, { view = target, along = along })
 		end
 	end
 
-	table.sort(v16, function(a, b): boolean
+	table.sort(v21, function(a, b): boolean
 		return a.along < b.along
 	end)
 
-	for k, v17 in v16 do
-		if (beam.hits or #v16) < k then
+	for k, v22 in v21 do
+		if (beam.hits or #v21) < k then
 			break
 		end
 
-		self:damage(v17.view, v11, k == 1)
+		self:damage(v22.view, v16, k == 1)
+		local perk = self:perkOf(Guns.byId[data.id])
+
+		if perk and perk.chill then
+			self:perkChill(perk.chill, v22.view, v16)
+		elseif perk and perk.hits then
+			local view = v22.view
+
+			if not view.perkBeamAt then
+				local time = self.time
+				view.perkBeam = 0
+				view.perkBeamAt = time
+			end
+
+			view.perkBeam += v16
+
+			if self.time - view.perkBeamAt >= Reforge.beamEvery then
+				local perkBeam = view.perkBeam
+				local time = self.time
+				view.perkBeam = 0
+				view.perkBeamAt = time
+				self:perkHit(perk, view, perkBeam)
+			end
+		end
 	end
 end
 
 function Range:flameShot(p: number, p2, p3: number, p4: number)
-	local v10 = self.flames[p]
+	local v15 = self.flames[p]
 
-	if v10 and v10.def ~= p2 then
-		v10.jet.root:Destroy()
-		v10 = nil
+	if v15 and v15.def ~= p2 then
+		v15.jet.root:Destroy()
+		v15 = nil
 	end
 
-	if not v10 then
-		v10 = StructureViews.handJet(self, p2)
-		self.flames[p] = v10
+	if not v15 then
+		v15 = StructureViews.handJet(self, p2)
+		self.flames[p] = v15
 	end
 
-	v10.untilTime = self.time + StructureViews.HAND_FLAME_HOLD
+	v15.untilTime = self.time + StructureViews.HAND_FLAME_HOLD
 
 	local volumeAt = self:volumeAt(p3, p4)
 
@@ -1463,27 +1876,27 @@ function Range:updateFlames(p: number)
 	local avatars = self.lobby.avatars
 
 	for k, flame in self.flames do
-		local v10 = k == self.slot
+		local v15 = k == self.slot
 		local view = avatars.views[k]
 
-		if v10 or view and view.ready then
-			if v10 and not self.active then
+		if v15 or view and view.ready then
+			if v15 and not self.active then
 				flame.untilTime = 0
 			end
 
 			if not (self.time >= flame.untilTime) or flame.jet.visible then
-				local x = if v10 then self.lobby.me.x else view.x
-				local y = if v10 then self.lobby.me.y else view.y
+				local x = if v15 then self.lobby.me.x else view.x
+				local y = if v15 then self.lobby.me.y else view.y
 				local other = self.others[k]
-				local v11
+				local v16
 
-				if v10 then
-					v11 = self.aim
+				if v15 then
+					v16 = self.aim
 				else
-					v11 = view.aim or other and other.aim or 0
+					v16 = view.aim or other and other.aim or 0
 				end
 
-				StructureViews.drawHandJet(flame, x, y, v11, self.time, p)
+				StructureViews.drawHandJet(flame, x, y, v16, self.time, p)
 			end
 		else
 			flame.jet.root:Destroy()
@@ -1539,39 +1952,39 @@ function Range:shootOther(p: number, data, data2, state)
 	local aim = data.aim or state.aim
 	local muzzle = data2.muzzle or Player.muzzleDistance
 	local muzzleHeight = data2.muzzleHeight or Player.muzzleHeight
-	local v10 = data.x + math.cos(aim) * muzzle
-	local v11 = data.y + muzzleHeight + math.sin(aim) * muzzle
+	local v15 = data.x + math.cos(aim) * muzzle
+	local v16 = data.y + muzzleHeight + math.sin(aim) * muzzle
 
 	if data2.dual then
 		state.dualSide = not state.dualSide
 
 		if state.dualSide then
-			v10 -= (math.cos(aim) >= 0 and 1 or -1) * Guns.dualOffset
+			v15 -= (math.cos(aim) >= 0 and 1 or -1) * Guns.dualOffset
 		end
 	end
 
 	local volumeAt = self:volumeAt(data.x, data.y)
-	local v12 = GunFeel.of(data2)
+	local v17 = GunFeel.of(data2)
 
 	if data2.flame then
-		self:flameShot(p, data2, v10, v11)
-		self.lobby.avatars:kick(p, v12.kick, data2.interval)
+		self:flameShot(p, data2, v15, v16)
+		self.lobby.avatars:kick(p, v17.kick, data2.interval)
 	elseif data2.beam then
 		self.beams:hold(p, data2)
-		self.lobby.avatars:kick(p, v12.kick, data2.interval)
+		self.lobby.avatars:kick(p, v17.kick, data2.interval)
 	else
 		for i = 1, data2.pellets do
-			local v13
+			local v18
 
 			if data2.pellets > 1 then
-				v13 = aim + ((i - 1) / (data2.pellets - 1) - 0.5) * math.rad(data2.spread)
+				v18 = aim + ((i - 1) / (data2.pellets - 1) - 0.5) * math.rad(data2.spread)
 			else
-				v13 = aim
+				v18 = aim
 			end
 
-			local angle = v13 + (math.random() - 0.5) * math.rad(data2.jitter)
-			local v14 = distanceToEdge(v10, v11 - muzzleHeight, angle)
-			local v15 = {
+			local angle = v18 + (math.random() - 0.5) * math.rad(data2.jitter)
+			local v19 = distanceToEdge(v15, v16 - muzzleHeight, angle)
+			local v20 = {
 				gun = data2,
 				damage = 0,
 				lift = -muzzleHeight,
@@ -1579,20 +1992,31 @@ function Range:shootOther(p: number, data, data2, state)
 				angle = angle,
 				edge = true
 			}
-			self.bullets:spawn(v10, v11, angle, data2, nil, v14, data.x, data.y, -muzzleHeight, p, v15)
+			self.bullets:spawn(v15, v16, angle, data2, nil, v19, data.x, data.y, -muzzleHeight, p, v20)
 		end
 
-		self.lobby.avatars:kick(p, v12.kick, data2.interval, nil, data2.gesture)
-		local v13
+		self.lobby.avatars:kick(p, v17.kick, data2.interval, nil, data2.gesture)
+		local v18
 
 		if data2.gesture then
-			v13 = self.effects:release(v10, v11, aim, data2.gesture)
+			v18 = self.effects:release(v15, v16, aim, data2.gesture)
 		else
-			v13 = self.effects:muzzleFlash(v10, v11, aim, v12.flash.size, false, v12.flash.color, data2)
+			local effects = self.effects
+
+			local size = v17.flash.size
+			local v19
+
+			if data2.element then
+				v19 = data2.bulletColor
+			else
+				v19 = v17.flash.color
+			end
+
+			v18 = effects:muzzleFlash(v15, v16, aim, size, false, v19, data2)
 		end
 
-		self.effects:followFlash(v13, p, data.x, data.y)
-		Sounds.play(v12.sound.shot, volumeAt * 0.7, v12.sound.pitch)
+		self.effects:followFlash(v18, p, data.x, data.y)
+		Sounds.play(v17.sound.shot, volumeAt * 0.7, v17.sound.pitch)
 	end
 end
 
@@ -1606,9 +2030,9 @@ function Range:buildHud()
 	local hudSize
 
 	if Kit.isTouch() then
-		hudSize = v8
+		hudSize = v13
 	else
-		hudSize = v7
+		hudSize = v12
 	end
 
 	self.hudSize = hudSize
@@ -1684,7 +2108,7 @@ function Range:buildHud()
 		local function select()
 			self:selectSlot(i)
 		end
-		local v10 = holder(hudSize.tile, i, select)
+		local v15 = holder(hudSize.tile, i, select)
 		local button = Kit.button({
 			Name = "Gun" .. i,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1694,7 +2118,7 @@ function Range:buildHud()
 			IconSize = hudSize.icon,
 			Text = "",
 			OnClick = select,
-			Parent = v10
+			Parent = v15
 		})
 
 		Kit.keyBadge(tostring(i), {
@@ -1705,26 +2129,26 @@ function Range:buildHud()
 			Parent = button.root
 		})
 
-		button.holder = v10
+		button.holder = v15
 		self.tiles[i] = button
 	end
 
-	local v10 = hudSize.tile * 3 + hudSize.gap * 2
-	local v11 = holder(v10, 5, nil)
-	v11.Visible = false
+	local v15 = hudSize.tile * 3 + hudSize.gap * 2
+	local v16 = holder(v15, 5, nil)
+	v16.Visible = false
 	self.tryTile = Kit.button({
 		Name = "TryGun",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(v10, hudSize.tile),
+		Size = UDim2.fromOffset(v15, hudSize.tile),
 		Kind = "info",
 		IconSize = hudSize.icon,
 		TextSize = 20,
 		Text = "",
-		Parent = v11
+		Parent = v16
 	})
 
-	self.tryTile.holder = v11
+	self.tryTile.holder = v16
 
 	Kit.keyBadge(
 		nil,
@@ -1732,6 +2156,29 @@ function Range:buildHud()
 		InputMode.PAD.nextGun,
 		true
 	)
+
+	self.backButton = Kit.button({
+		Name = "RangeBack",
+		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(hudSize.hit and 172 or 230, hudSize.tile),
+		Kind = "secondary",
+		Text = hudSize.hit and "Back to\nUpgrades" or "Back to Upgrades",
+		TextSize = hudSize.hit and 28 or 20,
+		Visible = false,
+		OnClick = function()
+			self:goBack()
+		end,
+		Parent = root
+	})
+
+	Kit.keyBadge(nil, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -3, 0, 3),
+		Size = UDim2.fromOffset(26, 26),
+		ZIndex = 20,
+		Parent = self.backButton.root
+	}, ButtonL1, true)
+
 	self.hud = panel
 end
 
@@ -1744,59 +2191,85 @@ function Range:refreshHud()
 	local profile = self.lobby.profile
 
 	for k, tile in self.tiles do
-		local v10 = profile.loadout and profile.loadout[k] or Guns.defaults[k]
-		local v11 = Guns.byId[v10]
+		local v15 = profile.loadout and profile.loadout[k] or Guns.defaults[k]
+		local v16 = Guns.byId[v15]
 		tile.holder.Visible = not visible
-		tile.setIcon(v11 and v11.icon)
+		tile.setIcon(v16 and v16.icon)
 		tile.setKind(k == self.gunSlot and "primary" or "secondary")
 	end
 
 	self.tryTile.holder.Visible = visible
 
 	if visible then
-		local v10 = Guns.byId[self.tryGun]
-		self.tryTile.setIcon(v10.icon)
-		self.tryTile.setText(`Try: {v10.name}`)
+		local v15 = Guns.byId[self.tryGun]
+		self.tryTile.setIcon(v15.icon)
+		local level = self:levelOf(v15)
+		local setText = self.tryTile.setText
+		local v16
+
+		if self.tryOwned then
+			if level > 0 then
+				v16 = `{v15.name} +{level}`
+			else
+				v16 = v15.name
+			end
+		else
+			v16 = `Try: {v15.name}`
+		end
+
+		setText(v16)
 	end
 
+	self.backButton.root.Visible = self.active and self.returnTo ~= nil
 	self:placeHud(visible)
 end
 
 function Range:placeHud(flag: boolean)
-	local v10
+	local hudSize = self.hudSize or v12
+	local v15 = flag and 3 or 4
+	local v16 = 16 + hudSize.tile * v15 + hudSize.gap * (v15 - 1) + (not hudSize.hit and 0 or hudSize.gap)
+	local v17
 
 	if Kit.isTouch() then
 		local controls = self.lobby.controls
 		local scale = self.hudScale and self.hudScale.Scale or 1
-		local v11 = self.lobby.view.hudGui.AbsoluteSize.X / scale
-		local hudSize = self.hudSize or v7
-		local v12 = flag and 3 or 4
-		local v13 = 16 + hudSize.tile * v12 + hudSize.gap * (v12 - 1) + (not hudSize.hit and 0 or hudSize.gap)
-		local v14 = controls:fireSlot()
-		local v15 = v14.right
-		local liftAboveRow = self.lobby.hud:liftAboveRow(v14.right, v14.bottom, v14.size)
-		local v16 = liftAboveRow ~= v14.bottom
+		local v18 = self.lobby.view.hudGui.AbsoluteSize.X / scale
+		local v19 = controls:fireSlot()
+		local v20 = v19.right
+		local liftAboveRow = self.lobby.hud:liftAboveRow(v19.right, v19.bottom, v19.size)
+		local v21 = liftAboveRow ~= v19.bottom
 
-		if v16 then
-			v15 = math.clamp(v11 / 2 - v13 / 2 - 12 - v14.size, 16, v14.right)
+		if v21 then
+			v20 = math.clamp(v18 / 2 - v16 / 2 - 12 - v19.size, 16, v19.right)
 		end
 
-		controls:placeFire(v15, liftAboveRow, v16)
-		local v17 = v11 - v15 - v14.size
-		v10 = -math.max(0, v11 / 2 + v13 / 2 + 12 - v17)
+		controls:placeFire(v20, liftAboveRow, v21)
+		local v22 = v18 - v20 - v19.size
+		v17 = -math.max(0, v18 / 2 + v16 / 2 + 12 - v22)
 	else
-		v10 = 0
+		v17 = 0
 	end
 
-	self.hud.Position = UDim2.new(0.5, v10, 1, -(LobbyHud.BOTTOM_SPACE + (self.hudSize or v7).bottomGap))
+	local v18 = -(LobbyHud.BOTTOM_SPACE + hudSize.bottomGap)
+	self.hud.Position = UDim2.new(0.5, v17, 1, v18)
+	self.backButton.root.Position = UDim2.new(0.5, v17 - v16 / 2 - 10, 1, v18 - 8)
 end
 
 function Range:onPadPress(p): boolean
-	if not self.active or self.lobby:getOpenMenu() or p ~= InputMode.PAD.nextGun then
+	if not self.active or self.lobby:getOpenMenu() then
 		return false
 	end
 
-	self:nextSlot()
+	if p == InputMode.PAD.nextGun then
+		self:nextSlot()
+		return true
+	end
+
+	if p ~= ButtonL1 or not self.returnTo then
+		return false
+	end
+
+	self:goBack()
 	return true
 end
 

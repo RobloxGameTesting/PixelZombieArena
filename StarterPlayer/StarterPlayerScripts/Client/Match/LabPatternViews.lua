@@ -5,6 +5,8 @@ local PixelUi = require(script.Parent.Parent.UI.PixelUi)
 local Sounds = require(script.Parent.Parent.Sounds)
 local Sprites = require(script.Parent.Parent.Pixel.Sprites)
 local Shapes = require(script.Parent.Parent.Shapes)
+local LowEnd = require(script.Parent.Parent.LowEnd)
+local SheetWarm = require(script.Parent.Parent.Pixel.SheetWarm)
 
 local color = Color3.fromRGB(255, 50, 40)
 local color2 = Color3.fromRGB(120, 10, 10)
@@ -36,10 +38,20 @@ local color15 = Color3.fromRGB(110, 116, 130)
 
 local color16 = Color3.fromRGB(255, 150, 60)
 
+local floor = Raid.late.overseer.floor
+
+local color17 = Color3.fromRGB(255, 45, 60)
+local color18 = Color3.fromRGB(190, 245, 255)
+
+local v3 = { 0.2, 0.55 }
+local v4 = { 0.05, 0.5 }
+
+local v5 = { 0.15, 0.4, 0.7 }
+
 local LabPatternViews = {}
 LabPatternViews.__index = LabPatternViews
 
-local function play(p: string, p2: string, p3: number, p4: number?) -- 7 equivalent calls inferred from this helper
+local function play(p: string, p2: string, p3: number, p4: number?) -- 9 equivalent calls inferred from this helper
 	if Sounds.has(p) then
 		Sounds.play(p, p3, p4)
 	else
@@ -47,7 +59,7 @@ local function play(p: string, p2: string, p3: number, p4: number?) -- 7 equival
 	end
 end
 
-local function lab(p: string, p2: string, p3: number, p4: number?) -- 12 equivalent calls inferred from this helper
+local function lab(p: string, p2: string, p3: number, p4: number?) -- 13 equivalent calls inferred from this helper
 	if Sounds.has(p) then
 		Sounds.play(p)
 	else
@@ -55,11 +67,11 @@ local function lab(p: string, p2: string, p3: number, p4: number?) -- 12 equival
 	end
 end
 
-local function line(parent, color17: Color3, p: number, zIndex: number)
+local function line(parent, color19: Color3, p: number, zIndex: number)
 	return Create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromScale(0, p),
-		BackgroundColor3 = color17,
+		BackgroundColor3 = color19,
 		BorderSizePixel = 0,
 		ZIndex = zIndex,
 		Parent = parent
@@ -83,12 +95,21 @@ function LabPatternViews.new(lab2)
 	object.armMarks = {}
 	object.lasers = {}
 	object.blasts = {}
+
+	for _, v6 in { "fx_lab_floor_warn", "fx_lab_floor_zap" } do
+		local v7 = object:sprites() and object:sprites():get(v6)
+
+		if v7 then
+			SheetWarm.keep(v7.sheet)
+		end
+	end
+
 	object.debris = {}
 	object.shutters = {}
 	object.jails = {}
 
-	for k, v3 in object.lab.baseMap.labJails or {} do
-		object.jails[k] = object:buildJail(v3)
+	for k, v6 in object.lab.baseMap.labJails or {} do
+		object.jails[k] = object:buildJail(v6)
 	end
 
 	return object
@@ -121,7 +142,7 @@ function LabPatternViews:buildJail(data)
 		local inFloor = data.base ~= nil
 		local frame = mapZombieLabTrap.frames[1]
 		local anchor = mapZombieLabTrap.anchor or { frame[3] / 2, frame[4] }
-		local v3 = {
+		local v6 = {
 			spot = data,
 			art = true,
 			sprites = sprites,
@@ -143,7 +164,7 @@ function LabPatternViews:buildJail(data)
 			back = place(layers.Structures, mapZombieLabTrap, 4)
 		end
 
-		v3.back = back
+		v6.back = back
 		local glass
 
 		if inFloor then
@@ -152,18 +173,18 @@ function LabPatternViews:buildJail(data)
 			glass = place(layers.Effects, mapZombieLabTrapGlass, 2)
 		end
 
-		v3.glass = glass
+		v6.glass = glass
 
-		v3.inFloor = inFloor
-		v3.halfW = anchor[1] * sprites.unit
-		v3.top = footY - anchor[2] * sprites.unit
-		return v3
+		v6.inFloor = inFloor
+		v6.halfW = anchor[1] * sprites.unit
+		v6.top = footY - anchor[2] * sprites.unit
+		return v6
 	else
 		local x = data.x
-		local v3 = data.y - 12
-		local v4 = Create("Frame", {
+		local v6 = data.y - 12
+		local v7 = Create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(x, v3),
+			Position = UDim2.fromScale(x, v6),
 			Size = UDim2.fromScale(40, 52),
 			BackgroundColor3 = color8,
 			BorderSizePixel = 0,
@@ -179,12 +200,12 @@ function LabPatternViews:buildJail(data)
 			BackgroundTransparency = 0.45,
 			BorderSizePixel = 0,
 			ZIndex = 7,
-			Parent = v4
+			Parent = v7
 		})
 
-		local v5 = Create("Frame", {
+		local v8 = Create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(x, v3 - 26),
+			Position = UDim2.fromScale(x, v6 - 26),
 			Size = UDim2.fromScale(40, 52),
 			BackgroundColor3 = color10,
 			BackgroundTransparency = 0.72,
@@ -196,25 +217,25 @@ function LabPatternViews:buildJail(data)
 
 		local cracks = {}
 
-		for k, v6 in v2 do
+		for k, v9 in v2 do
 			cracks[k] = Create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(v6[1], v6[2]),
-				Size = UDim2.new(v6[4], 0, 0, 2),
-				Rotation = v6[3],
+				Position = UDim2.fromScale(v9[1], v9[2]),
+				Size = UDim2.new(v9[4], 0, 0, 2),
+				Rotation = v9[3],
 				BackgroundColor3 = color11,
 				BorderSizePixel = 0,
 				Visible = false,
 				ZIndex = 31,
-				Parent = v5
+				Parent = v8
 			})
 		end
 
 		return {
 			spot = data,
-			back = v4,
+			back = v7,
 			light = light,
-			glass = v5,
+			glass = v8,
 			cracks = cracks
 		}
 	end
@@ -262,9 +283,9 @@ end
 
 function LabPatternViews:playTrapFx(data, p: string, p2: number?): boolean
 	local fx = self.matchView.pixel and self.matchView.pixel.fx
-	local v3 = data.sprites and data.sprites:get(p)
+	local v6 = data.sprites and data.sprites:get(p)
 
-	if not (fx and v3) then
+	if not (fx and v6) then
 		return false
 	end
 
@@ -273,7 +294,7 @@ function LabPatternViews:playTrapFx(data, p: string, p2: number?): boolean
 	local fps
 
 	if p2 then
-		fps = #v3.frames / p2
+		fps = #v6.frames / p2
 	end
 
 	fx:play(p, x, footY, { layer = "Effects", z = 3, always = true, fps = fps })
@@ -289,12 +310,12 @@ function LabPatternViews:onJail(data)
 	end
 
 	local matchView = self.matchView
-	local v3
+	local v6
 
 	if data.slot == nil then
-		v3 = false
+		v6 = false
 	else
-		v3 = data.slot == matchView.slot
+		v6 = data.slot == matchView.slot
 	end
 
 	local state = data.state
@@ -306,7 +327,7 @@ function LabPatternViews:onJail(data)
 		self:setCracks(jail, 0)
 		lab("LabJailLock", "MechPowerUp", 0.5, 0.6) -- inferred equivalent call
 
-		if v3 then
+		if v6 then
 			local x = data.x or jail.spot.x
 			local y = data.y or jail.spot.y
 			matchView.jailedAt = { x = x, y = y }
@@ -328,7 +349,7 @@ function LabPatternViews:onJail(data)
 
 		lab("LabGlassBreak", "IceShatter", 0.6, 1.1) -- inferred equivalent call
 
-		if v3 then
+		if v6 then
 			matchView.jailedAt = nil
 
 			if data.x and data.y then
@@ -358,8 +379,8 @@ end
 function LabPatternViews:onArmAim(data)
 	self:clearArmMark(data.index)
 	local worldUnit = PixelUi.worldUnit()
-	local v3 = math.max(4, (math.round((data.r or 50) * 2 / worldUnit)))
-	local ellipse = PixelUi.ellipse(self.ground, v3, v3, color, color2, worldUnit, 4, 0.88, 0)
+	local v6 = math.max(4, (math.round((data.r or 50) * 2 / worldUnit)))
+	local ellipse = PixelUi.ellipse(self.ground, v6, v6, color, color2, worldUnit, 4, 0.88, 0)
 	ellipse.AnchorPoint = Vector2.new(0.5, 0.5)
 	ellipse.Position = UDim2.fromScale(data.x or 0, data.y or 0)
 	local now = self:now()
@@ -414,11 +435,11 @@ function LabPatternViews:updateArmMarks(p: number)
 		else
 			if not armMark.locked then
 				local players = self.matchView.players
-				local v3 = armMark.slot and players and players.views and players.views[armMark.slot]
+				local v6 = armMark.slot and players and players.views and players.views[armMark.slot]
 
-				if v3 then
-					local x = math.round(v3.x)
-					local y = math.round(v3.y)
+				if v6 then
+					local x = math.round(v6.x)
+					local y = math.round(v6.y)
 
 					if x ~= armMark.x or y ~= armMark.y then
 						armMark.x = x
@@ -445,17 +466,17 @@ end
 
 function LabPatternViews:onDebris(data)
 	local worldUnit = PixelUi.worldUnit()
-	local v3 = math.max(4, (math.round((data.r or 70) * 2 / worldUnit)))
+	local v6 = math.max(4, (math.round((data.r or 70) * 2 / worldUnit)))
 	local now = self:now()
 	local Warn = data.warn or 1
 
-	for _, v4 in data.pieces or {} do
-		local ellipse = PixelUi.ellipse(self.ground, v3, v3, color13, color14, worldUnit, 3, 0.55, 0.35)
+	for _, v7 in data.pieces or {} do
+		local ellipse = PixelUi.ellipse(self.ground, v6, v6, color13, color14, worldUnit, 3, 0.55, 0.35)
 		ellipse.AnchorPoint = Vector2.new(0.5, 0.5)
-		ellipse.Position = UDim2.fromScale(v4.x or 0, v4.y or 0)
+		ellipse.Position = UDim2.fromScale(v7.x or 0, v7.y or 0)
 		table.insert(self.debris, {
-			x = v4.x or 0,
-			y = v4.y or 0,
+			x = v7.x or 0,
+			y = v7.y or 0,
 			shadow = ellipse,
 			from = now,
 			at = now + Warn,
@@ -525,22 +546,22 @@ end
 
 function LabPatternViews:onBlast(data)
 	local worldUnit = PixelUi.worldUnit()
-	local v3 = math.max(4, (math.round((data.r or 90) * 2 / worldUnit)))
+	local v6 = math.max(4, (math.round((data.r or 90) * 2 / worldUnit)))
 	local now = self:now()
 	local Warn = data.warn or 0.8
 
-	for _, v4 in data.pieces or {} do
-		local ellipse = PixelUi.ellipse(self.ground, v3, v3, color, color2, worldUnit, 4, 0.6, 0.2)
+	for _, v7 in data.pieces or {} do
+		local ellipse = PixelUi.ellipse(self.ground, v6, v6, color, color2, worldUnit, 4, 0.6, 0.2)
 		ellipse.AnchorPoint = Vector2.new(0.5, 0.5)
-		ellipse.Position = UDim2.fromScale(v4.x or 0, v4.y or 0)
+		ellipse.Position = UDim2.fromScale(v7.x or 0, v7.y or 0)
 		table.insert(self.marks, {
 			gui = ellipse,
 			from = now,
 			untilAt = now + Warn
 		})
 		table.insert(self.blasts, {
-			x = v4.x or 0,
-			y = v4.y or 0,
+			x = v7.x or 0,
+			y = v7.y or 0,
 			at = now + Warn,
 			r = data.r or 90
 		})
@@ -552,7 +573,7 @@ end
 function LabPatternViews:blastImpact(data)
 	local fx = self.matchView.pixel and self.matchView.pixel.fx
 
-	local v3 = fx and fx:play("fx_lab_blast", data.x, data.y, {
+	local v6 = fx and fx:play("fx_lab_blast", data.x, data.y, {
 			layer = "Effects",
 			z = 8,
 			always = true,
@@ -563,7 +584,7 @@ function LabPatternViews:blastImpact(data)
 	local effects = self.matchView.effects
 
 	if effects then
-		if not v3 then
+		if not v6 then
 			effects:burst(data.x, data.y, data.r * 0.7, color16)
 		end
 
@@ -591,11 +612,11 @@ function LabPatternViews.onGrabEnd(p, p2)
 	end
 
 	local players = p.matchView.players
-	local v3 = players and players.views and players.views[p2.slot]
+	local v6 = players and players.views and players.views[p2.slot]
 	local effects = p.matchView.effects
 
-	if v3 and effects then
-		effects:puff(v3.x, v3.y, 70, Color3.fromRGB(120, 120, 130), 0.5)
+	if v6 and effects then
+		effects:puff(v6.x, v6.y, 70, Color3.fromRGB(120, 120, 130), 0.5)
 	end
 
 	play("AbomSmash", "Impact", 0.45, 1.2) -- inferred equivalent call
@@ -640,17 +661,17 @@ end
 
 function LabPatternViews:drawArtBeam(data, state, p: number, p2: number)
 	state.holder.Rotation = math.deg(p)
-	local v3 = math.cos(p)
-	local v4 = math.sin(p)
+	local v6 = math.cos(p)
+	local v7 = math.sin(p)
 	local geometry = self.matchView.geometry
-	local v5 = data.length
+	local v8 = data.length
 
 	if geometry then
 		local total = 20
 
 		while total < data.length do
-			if geometry:isSolid(data.x + v3 * total, data.y + v4 * total) then
-				v5 = total
+			if geometry:isSolid(data.x + v6 * total, data.y + v7 * total) then
+				v8 = total
 				break
 			end
 
@@ -660,7 +681,7 @@ function LabPatternViews:drawArtBeam(data, state, p: number, p2: number)
 
 	local sprites = self:sprites()
 	local frame = math.floor(p2 * 16) % 3 + 1
-	local shown = math.ceil(v5 / (state.step * sprites.unit))
+	local shown = math.ceil(v8 / (state.step * sprites.unit))
 
 	if frame ~= state.frame or shown ~= state.shown then
 		state.frame = frame
@@ -685,13 +706,13 @@ function LabPatternViews:drawArtBeam(data, state, p: number, p2: number)
 		end
 	end
 
-	local v6 = data.x + v3 * v5
-	local v7 = data.y + v4 * v5
+	local v9 = data.x + v6 * v8
+	local v10 = data.y + v7 * v8
 
 	if state.endFx then
-		self.matchView.pixel.fx:move(state.endFx, v6, v7)
+		self.matchView.pixel.fx:move(state.endFx, v9, v10)
 	else
-		state.endFx = self:loopFx("fx_overseer_laser_end", v6, v7, 42)
+		state.endFx = self:loopFx("fx_overseer_laser_end", v9, v10, 42)
 	end
 end
 
@@ -725,11 +746,11 @@ function LabPatternViews:endLaser(state)
 end
 
 function LabPatternViews:onShotWarn(data)
-	local v3 = self:loopFx("fx_overseer_warn", data.x or 0, data.y or 0, 6)
+	local v6 = self:loopFx("fx_overseer_warn", data.x or 0, data.y or 0, 6)
 
-	if v3 then
+	if v6 then
 		task.delay(data.warn or 0.6, function()
-			self:stopFx(v3)
+			self:stopFx(v6)
 		end)
 	end
 
@@ -743,7 +764,7 @@ end
 
 function LabPatternViews:onLaser(data)
 	local now = self:now()
-	local v3 = {
+	local v6 = {
 		x = data.x or 0,
 		y = data.y or 0,
 		start = now + (data.warn or 1),
@@ -757,27 +778,27 @@ function LabPatternViews:onLaser(data)
 	local sprites = self:sprites()
 	local fxOverseerLaser = sprites and sprites:get("fx_overseer_laser")
 
-	for _, v4 in data.beams or {} do
-		local from = v4[1] or 0
-		local to = v4[2] or 0
+	for _, v7 in data.beams or {} do
+		local from = v7[1] or 0
+		local to = v7[2] or 0
 		local Warn = line(self.ground, color, 6, 5)
-		Warn.Size = UDim2.fromScale(v3.length, 6)
-		placeLine(Warn, v3.x, v3.y, from, v3.length) -- inferred equivalent call
+		Warn.Size = UDim2.fromScale(v6.length, 6)
+		placeLine(Warn, v6.x, v6.y, from, v6.length) -- inferred equivalent call
 
 		if fxOverseerLaser then
 			local holder = sprites:holder(self.top, 40)
-			holder.Position = UDim2.fromScale(v3.x, v3.y)
+			holder.Position = UDim2.fromScale(v6.x, v6.y)
 			holder.Visible = false
 			local step = fxOverseerLaser.frames[1][3]
 			local slots = {}
 
-			for i = 1, math.ceil(v3.length / (step * sprites.unit)) do
+			for i = 1, math.ceil(v6.length / (step * sprites.unit)) do
 				local slot = Sprites.slot(holder, i)
 				sprites:apply(slot, fxOverseerLaser, 1, false, 1, (i - 1) * step, 0)
 				slots[i] = slot
 			end
 
-			table.insert(v3.beams, {
+			table.insert(v6.beams, {
 				from = from,
 				to = to,
 				warn = Warn,
@@ -786,10 +807,10 @@ function LabPatternViews:onLaser(data)
 				step = step
 			})
 		else
-			local v5 = line(self.top, color3, v3.width, 40)
-			v5.Size = UDim2.fromScale(v3.length, v3.width)
-			v5.BackgroundTransparency = 0.2
-			v5.Visible = false
+			local v8 = line(self.top, color3, v6.width, 40)
+			v8.Size = UDim2.fromScale(v6.length, v6.width)
+			v8.BackgroundTransparency = 0.2
+			v8.Visible = false
 			Create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
@@ -797,15 +818,259 @@ function LabPatternViews:onLaser(data)
 				BackgroundColor3 = color4,
 				BorderSizePixel = 0,
 				ZIndex = 41,
-				Parent = v5
+				Parent = v8
 			})
 
-			table.insert(v3.beams, { from = from, to = to, warn = Warn, beam = v5 })
+			table.insert(v6.beams, { from = from, to = to, warn = Warn, beam = v8 })
 		end
 	end
 
-	table.insert(self.lasers, v3)
+	table.insert(self.lasers, v6)
 	lab("LabLaserCharge", "LockOn", 0.6, 0.6) -- inferred equivalent call
+end
+
+function LabPatternViews:floorPlates()
+	local floorTiles = self.floorTiles
+
+	if floorTiles then
+		return floorTiles
+	end
+
+	local lab2 = self.lab.baseMap.labRooms.Lab
+	local cell = floor.cell
+	local cols = math.floor((lab2.right - lab2.left) / cell)
+	local rows = math.floor((lab2.bottom - lab2.top) / cell)
+	local v6 = Create("Frame", {
+		Name = "LabFloor",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 4,
+		Parent = self.ground
+	})
+
+	local sprites = self:sprites()
+	local fxLabFloorWarn = sprites and sprites:get("fx_lab_floor_warn")
+	local result = { root = v6, cols = cols, rows = rows }
+
+	for i = 0, cols * rows - 1 do
+		local v7 = lab2.left + (i % cols + 0.5) * cell
+		local v8 = lab2.top + (i // cols + 0.5) * cell
+		local v9 = { x = v7, y = v8, shown = 1 }
+		v9.frame = Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(v7, v8),
+			Size = UDim2.fromScale(cell, cell),
+			BackgroundColor3 = color17,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = v6
+		})
+
+		local flipped = (i * 7 + i // cols) % 3 == 1
+		local turned = (i * 5 + i // cols) % 4 >= 2
+		v9.flipped = flipped
+		v9.turned = turned
+		v9.cornerX = v7 + (v9.flipped == v9.turned and -0.5 or 0.5) * cell
+		v9.cornerY = v8 + (v9.turned and 0.5 or -0.5) * cell
+
+		if fxLabFloorWarn then
+			local holder = sprites:holder(v6, 2)
+			holder.Position = UDim2.fromScale(sprites:snap(v7 - cell / 2), sprites:snap(v8 - cell / 2))
+			v9.slot = Sprites.slot(holder, 1)
+			sprites:apply(v9.slot, fxLabFloorWarn, 1, false, 1, 0, 0)
+			v9.slot.label.ImageTransparency = 1
+		end
+
+		result[i + 1] = v9
+	end
+
+	self.floorTiles = result
+	return result
+end
+
+local function showPlate(cell, p: number, p2: number, Warn: boolean)
+	local v6 = cell.slot and Warn and cell.slot.label.IsLoaded and 1 or p
+
+	if cell.shown ~= v6 then
+		cell.shown = v6
+		cell.frame.BackgroundTransparency = v6
+	end
+
+	if cell.warn ~= Warn then
+		cell.warn = Warn
+		local frame = cell.frame
+		local backgroundColor = if Warn then color17 else color18
+		frame.BackgroundColor3 = backgroundColor
+	end
+
+	if cell.slot and cell.art ~= p2 then
+		cell.art = p2
+		cell.slot.label.ImageTransparency = p2
+	end
+end
+
+function LabPatternViews:onFloor(data)
+	if data.off then
+		self:clearFloor()
+		return
+	end
+
+	local floorPlates = self:floorPlates()
+	self:hideFloor()
+	local cells = {}
+
+	for i = 0, floorPlates.cols * floorPlates.rows - 1 do
+		if (i % floorPlates.cols + i // floorPlates.cols) % 2 == data.odd then
+			table.insert(cells, floorPlates[i + 1])
+		end
+	end
+
+	local now = self:now()
+	self.floor = {
+		cells = cells,
+		from = now,
+		at = now + (data.warn or 1.3),
+		zap = data.zap or 0.2,
+		level = nil
+	}
+	lab("LabLaserCharge", "LockOn", 0.5, 0.8) -- inferred equivalent call
+end
+
+function LabPatternViews:hideFloor()
+	local floor2 = self.floor
+
+	if not floor2 then
+		return
+	end
+
+	self.floor = nil
+
+	for _, cell in floor2.cells do
+		cell.zapArt = nil
+		showPlate(cell, 1, 1, true)
+	end
+end
+
+function LabPatternViews:clearFloor()
+	self:hideFloor()
+
+	if self.floorTiles then
+		self.floorTiles.root:Destroy()
+		self.floorTiles = nil
+	end
+end
+
+function LabPatternViews:updateFloor(p: number, p2: number)
+	local floor2 = self.floor
+
+	if not floor2 then
+		return
+	end
+
+	if self.matchView:warpScale() == 0 then
+		floor2.from += p2
+		floor2.at += p2
+	else
+		local Warn, level, v6
+
+		if p < floor2.at then
+			Warn = true
+
+			if floor2.at - 0.3 <= p then
+				local v7 = math.floor((floor2.at - p) / 0.075) % 2 + 1
+				level = v3[v7]
+				v6 = v4[v7]
+			else
+				local v7 = math.floor(math.clamp(
+					(p - floor2.from) / math.max(0.05, floor2.at - 0.3 - floor2.from),
+					0,
+					1
+				) * 8) / 8
+				level = v7 * -0.30000000000000004 + 0.8
+				v6 = v7 * -0.6 + 0.75
+			end
+		else
+			if not (p < floor2.at + floor2.zap) then
+				self:hideFloor()
+				return
+			end
+
+			Warn = false
+			v6 = 1
+
+			if not floor2.zapped then
+				floor2.zapped = true
+				self:zapFloor(floor2)
+			end
+
+			local v7 = (p - floor2.at) / floor2.zap
+			level = v5[math.clamp(math.floor(v7 * #v5) + 1, 1, #v5)]
+		end
+
+		if level ~= floor2.level or Warn ~= floor2.warn then
+			floor2.level = level
+			floor2.warn = Warn
+
+			for _, cell in floor2.cells do
+				showPlate(cell, cell.zapArt and 1 or level, v6, Warn)
+			end
+		end
+	end
+end
+
+function LabPatternViews:zapFloor(p)
+	local view = self.matchView.view
+	local visibleSize, v6 = view:getVisibleSize()
+	local v7 = visibleSize / 2 + 80
+	local v8 = v6 / 2 + 80
+	local cells = {}
+
+	for _, cell in p.cells do
+		cell.zapArt = false
+
+		if not (math.abs(cell.x - view.cameraX) <= v7 and math.abs(cell.y - view.cameraY) <= v8) then
+			continue
+		end
+
+		table.insert(cells, cell)
+	end
+
+	local fx = self.matchView.pixel and self.matchView.pixel.fx
+
+	if fx and #cells > 0 then
+		local sprites = self:sprites()
+		local v9 = sprites and sprites:get("fx_lab_floor_zap") ~= nil
+		local v10 = LowEnd.low() and 12 or 40
+		local v11 = math.max(1, #cells / v10)
+		local total = 1
+
+		while total <= #cells do
+			local v12 = cells[math.floor(total)]
+
+			if v9 then
+				v12.zapArt = fx:play("fx_lab_floor_zap", v12.cornerX, v12.cornerY, {
+					layer = "Marks",
+					z = 5,
+					always = true,
+					flipped = v12.flipped,
+					rotation = v12.turned and 180 or 0
+				}) ~= nil and v12.slot ~= nil and v12.slot.label.IsLoaded
+			else
+				fx:play("fx_static", v12.x + math.random(-30, 30), v12.y + math.random(-30, 30), {
+					layer = "Effects",
+					z = 1,
+					scale = 4,
+					life = p.zap + 0.1,
+					fps = 20
+				})
+			end
+
+			total += v11
+		end
+	end
+
+	play("TeslaZap", "Laser", 0.5, 0.8) -- inferred equivalent call
+	play("MechSparkZap", "TeslaZap", 0.45, 1) -- inferred equivalent call
 end
 
 function LabPatternViews:shutterRect(p)
@@ -824,7 +1089,7 @@ function LabPatternViews:clearShutter(p: number)
 	end
 
 	if shutter.wall then
-		if shutter.wall.holder then
+		if typeof(shutter.wall) == "table" then
 			shutter.wall.holder:Destroy()
 		else
 			shutter.wall:Destroy()
@@ -841,12 +1106,12 @@ function LabPatternViews:buildArtWall(p)
 		return nil
 	end
 
-	local shutterRect, v3, v4, v5 = self:shutterRect(p)
-	local v6 = shutterRect - v4 / 2
-	local top = v3 - v5 / 2
+	local shutterRect, v6, v7, v8 = self:shutterRect(p)
+	local v9 = shutterRect - v7 / 2
+	local top = v6 - v8 / 2
 	local unit = sprites.unit
 	local holder = sprites:holder(self.props, 8)
-	holder.Position = UDim2.fromScale(sprites:snap(v6), sprites:snap(top))
+	holder.Position = UDim2.fromScale(sprites:snap(v9), sprites:snap(top))
 	local parts = {}
 	local count = 0
 	local function add(p2: string, p3: number, p4: number)
@@ -867,25 +1132,25 @@ function LabPatternViews:buildArtWall(p)
 			oy = math.round(p4 / unit)
 		})
 	end
-	local v7 = v4 / math.max(1, p.cols)
+	local v10 = v7 / math.max(1, p.cols)
 
 	if p.rows > p.cols then
 		add("map_ZombieLab_shutter_v_capT", 0, 0)
 
 		for i = 1, p.rows do
-			add("map_ZombieLab_shutter_v", 0, i * (v5 / p.rows))
+			add("map_ZombieLab_shutter_v", 0, i * (v8 / p.rows))
 		end
 
-		add("map_ZombieLab_shutter_v_capB", 0, v5)
+		add("map_ZombieLab_shutter_v_capB", 0, v8)
 	else
-		local v8 = v5 + 26 * unit
-		add("map_ZombieLab_shutter_h_capL", 0, v8)
+		local v11 = v8 + 26 * unit
+		add("map_ZombieLab_shutter_h_capL", 0, v11)
 
 		for i = 1, p.cols do
-			add("map_ZombieLab_shutter_h", (i - 1) * v7, v8)
+			add("map_ZombieLab_shutter_h", (i - 1) * v10, v11)
 		end
 
-		add("map_ZombieLab_shutter_h_capR", v4, v8)
+		add("map_ZombieLab_shutter_h_capR", v7, v11)
 	end
 
 	return { holder = holder, parts = parts, top = top, born = self:now() }
@@ -898,22 +1163,22 @@ function LabPatternViews:buildWall(p)
 		return artWall
 	end
 
-	local shutterRect, v3, v4, v5 = self:shutterRect(p)
+	local shutterRect, v6, v7, v8 = self:shutterRect(p)
 	local parent = Create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(shutterRect, v3),
-		Size = UDim2.fromScale(v4, v5),
+		Position = UDim2.fromScale(shutterRect, v6),
+		Size = UDim2.fromScale(v7, v8),
 		BackgroundColor3 = color5,
 		BorderSizePixel = 0,
 		ZIndex = 8,
 		Parent = self.props
 	}, { Create("UIStroke", { Color = color6, Thickness = 3 }) })
 
-	local v6 = v4 < v5
+	local v9 = v7 < v8
 
 	for i = 1, 5 do
-		local v7 = (i - 0.5) / 5
-		local v8 = {
+		local v10 = (i - 0.5) / 5
+		local v11 = {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = 0,
 			Size = 0,
@@ -924,26 +1189,26 @@ function LabPatternViews:buildWall(p)
 		}
 		local position
 
-		if v6 then
-			position = UDim2.fromScale(0.5, v7)
+		if v9 then
+			position = UDim2.fromScale(0.5, v10)
 		else
-			position = UDim2.fromScale(v7, 0.5)
+			position = UDim2.fromScale(v10, 0.5)
 		end
 
-		v8.Position = position
+		v11.Position = position
 		local size
 
-		if v6 then
+		if v9 then
 			size = UDim2.fromScale(0.8, 0.06)
 		else
 			size = UDim2.fromScale(0.06, 0.8)
 		end
 
-		v8.Size = size
-		v8.BackgroundColor3 = color7
+		v11.Size = size
+		v11.BackgroundColor3 = color7
 
-		v8.Parent = parent
-		Create("Frame", v8)
+		v11.Parent = parent
+		Create("Frame", v11)
 	end
 
 	return parent
@@ -958,11 +1223,11 @@ function LabPatternViews:onShutter(data)
 
 	if data.state == "warn" then
 		self:clearShutter(id)
-		local shutterRect, v3, v4, v5 = self:shutterRect(data)
+		local shutterRect, v6, v7, v8 = self:shutterRect(data)
 		local Warn = Create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(shutterRect, v3),
-			Size = UDim2.fromScale(v4, v5),
+			Position = UDim2.fromScale(shutterRect, v6),
+			Size = UDim2.fromScale(v7, v8),
 			BackgroundColor3 = color,
 			BackgroundTransparency = 0.6,
 			BorderSizePixel = 0,
@@ -989,20 +1254,20 @@ function LabPatternViews:onShutter(data)
 end
 
 function LabPatternViews:start(options, options2)
-	for _, v3 in options or {} do
-		if v3.id then
-			self.shutters[v3.id] = { wall = self:buildWall(v3) }
+	for _, v6 in options or {} do
+		if v6.id then
+			self.shutters[v6.id] = { wall = self:buildWall(v6) }
 		end
 	end
 
-	for _, v3 in options2 or {} do
-		local jail = self.jails[v3.index]
+	for _, v6 in options2 or {} do
+		local jail = self.jails[v6.index]
 
-		if jail and v3.broken then
+		if jail and v6.broken then
 			self:setBroken(jail, true)
-		elseif jail and v3.slot then
-			jail.slot = v3.slot
-			self:setCracks(jail, v3.stage or 0)
+		elseif jail and v6.slot then
+			jail.slot = v6.slot
+			self:setCracks(jail, v6.stage or 0)
 		end
 	end
 end
@@ -1034,30 +1299,30 @@ function LabPatternViews:update(p: number)
 	local count2 = 0
 
 	for i = #self.debris, 1, -1 do
-		local v3 = self.debris[i]
+		local v6 = self.debris[i]
 
-		if v3.at <= now then
-			self:debrisImpact(v3)
+		if v6.at <= now then
+			self:debrisImpact(v6)
 			table.remove(self.debris, i)
 			count2 += 1
 		else
-			local fade = math.round((0.55 - math.clamp((now - v3.from) / math.max(0.05, v3.at - v3.from), 0, 1) * 0.45) * 20) / 20
+			local fade = math.round((0.55 - math.clamp((now - v6.from) / math.max(0.05, v6.at - v6.from), 0, 1) * 0.45) * 20) / 20
 
-			if fade ~= v3.fade then
-				v3.fade = fade
+			if fade ~= v6.fade then
+				v6.fade = fade
 
-				for _, child in v3.shadow:GetChildren() do
+				for _, child in v6.shadow:GetChildren() do
 					if child.Name == "Fill" then
 						PixelUi.paintRun(child, nil, fade)
 					end
 				end
 			end
 
-			local v4 = v3.at - 0.4
+			local v7 = v6.at - 0.4
 
-			if v4 <= now then
-				local v5 = (now - v4) / 0.4
-				self:dropPiece(v3, 320 * (1 - v5 * v5), now)
+			if v7 <= now then
+				local v8 = (now - v7) / 0.4
+				self:dropPiece(v6, 320 * (1 - v8 * v8), now)
 			end
 		end
 	end
@@ -1067,6 +1332,7 @@ function LabPatternViews:update(p: number)
 	end
 
 	self:updateArmMarks(now)
+	self:updateFloor(now, p)
 
 	for i = #self.marks, 1, -1 do
 		local mark = self.marks[i]
@@ -1120,19 +1386,19 @@ function LabPatternViews:update(p: number)
 				lab("LabLaserFire", "RailShot", 0.6, 0.6) -- inferred equivalent call
 			end
 
-			local v3 = math.clamp((now - laser.start) / laser.sweep, 0, 1)
+			local v6 = math.clamp((now - laser.start) / laser.sweep, 0, 1)
 
 			for _, beam in laser.beams do
-				local v4 = beam.from + (beam.to - beam.from) * v3
+				local v7 = beam.from + (beam.to - beam.from) * v6
 
 				if beam.holder then
-					self:drawArtBeam(laser, beam, v4, now)
+					self:drawArtBeam(laser, beam, v7, now)
 				else
-					placeLine(beam.beam, laser.x, laser.y, v4, laser.length) -- inferred equivalent call
+					placeLine(beam.beam, laser.x, laser.y, v7, laser.length) -- inferred equivalent call
 				end
 			end
 
-			if v3 >= 1 then
+			if v6 >= 1 then
 				self:endLaser(laser)
 				table.remove(self.lasers, i)
 			end
@@ -1144,12 +1410,12 @@ function LabPatternViews:update(p: number)
 	for _, shutter in self.shutters do
 		local wall = shutter.wall
 
-		if wall and wall.holder and sprites then
+		if typeof(wall) == "table" and wall.holder and sprites then
 			if not wall.landed then
-				local v3 = math.clamp((now - wall.born) / 0.18, 0, 1)
-				local v4 = (1 - v3 * v3) * 70
-				wall.holder.Position = UDim2.fromScale(wall.holder.Position.X.Scale, sprites:snap(wall.top - v4))
-				wall.landed = v3 >= 1
+				local v6 = math.clamp((now - wall.born) / 0.18, 0, 1)
+				local v7 = (1 - v6 * v6) * 70
+				wall.holder.Position = UDim2.fromScale(wall.holder.Position.X.Scale, sprites:snap(wall.top - v7))
+				wall.landed = v6 >= 1
 			end
 
 			local frame = math.floor(now * 3) % 2 + 1
@@ -1169,20 +1435,20 @@ function LabPatternViews:update(p: number)
 			continue
 		end
 
-		local v3 = math.clamp((now - shutter.from) / math.max(0.05, shutter.untilAt - shutter.from), 0, 1)
-		shutter.warn.BackgroundTransparency = 0.6 - v3 * 0.3
+		local v6 = math.clamp((now - shutter.from) / math.max(0.05, shutter.untilAt - shutter.from), 0, 1)
+		shutter.warn.BackgroundTransparency = 0.6 - v6 * 0.3
 	end
 
 	for _, jail in self.jails do
 		if jail.sealFrom then
-			local v3 = math.clamp((now - jail.sealFrom) / math.max(0.05, jail.sealTime), 0, 1)
+			local v6 = math.clamp((now - jail.sealFrom) / math.max(0.05, jail.sealTime), 0, 1)
 
 			if not jail.art then
-				jail.glass.Size = UDim2.fromScale(40, v3 * 52)
-				jail.light.BackgroundTransparency = 0.9 - v3 * 0.45
+				jail.glass.Size = UDim2.fromScale(40, v6 * 52)
+				jail.light.BackgroundTransparency = 0.9 - v6 * 0.45
 			end
 
-			if v3 >= 1 then
+			if v6 >= 1 then
 				jail.sealFrom = nil
 				self:setBroken(jail, false)
 			end
@@ -1196,13 +1462,13 @@ function LabPatternViews:update(p: number)
 			continue
 		end
 
-		local v3 = self:trapCovers(jail) and 0.55 or 0
+		local v6 = self:trapCovers(jail) and 0.55 or 0
 
-		if jail.fade == v3 then
+		if jail.fade == v6 then
 			continue
 		end
 
-		jail.fade += math.clamp(v3 - jail.fade, p * -4, p * 4)
+		jail.fade += math.clamp(v6 - jail.fade, p * -4, p * 4)
 		jail.back.slot.label.ImageTransparency = jail.fade
 		setShown(jail.glass, not jail.broken, jail.fade) -- inferred equivalent call
 	end
@@ -1211,7 +1477,7 @@ end
 function LabPatternViews:trapCovers(data): boolean
 	local matchView = self.matchView
 	local spot = data.spot
-	local v3 = spot.y - 12
+	local v6 = spot.y - 12
 	local players = matchView.players
 
 	if players then
@@ -1221,7 +1487,7 @@ function LabPatternViews:trapCovers(data): boolean
 				and view.ready
 				and not view.hidden
 				and math.abs(view.x - spot.x) < data.halfW + 14
-				and view.y <= v3
+				and view.y <= v6
 				and view.y > data.top
 			then
 				return true
@@ -1236,12 +1502,12 @@ function LabPatternViews:trapCovers(data): boolean
 		local midpoint = (data.top + data.footY) / 2
 
 		for i = 1, enemies.hash:query(spot.x, midpoint, (data.footY - data.top) / 2 + 60, self.nearby) do
-			local v4 = self.nearby[i]
+			local v7 = self.nearby[i]
 
 			if
-				math.abs(v4.x - spot.x) < data.halfW + v4.radius
-				and v4.y > data.top
-				and v4.y - v4.radius * 2.4 < data.footY
+				math.abs(v7.x - spot.x) < data.halfW + v7.radius
+				and v7.y > data.top
+				and v7.y - v7.radius * 2.4 < data.footY
 			then
 				return true
 			end
@@ -1256,19 +1522,21 @@ function LabPatternViews:destroy()
 		self:clearArmMark(k)
 	end
 
+	self:clearFloor(true)
+
 	for _, mark in self.marks do
 		mark.gui:Destroy()
 	end
 
-	for _, v3 in self.debris do
-		v3.shadow:Destroy()
+	for _, v6 in self.debris do
+		v6.shadow:Destroy()
 
-		if v3.box then
-			v3.box:Destroy()
+		if v6.box then
+			v6.box:Destroy()
 		end
 
-		if v3.block then
-			v3.block:Destroy()
+		if v6.block then
+			v6.block:Destroy()
 		end
 	end
 

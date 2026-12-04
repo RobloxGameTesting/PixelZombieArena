@@ -1101,6 +1101,20 @@ function Hints:hide()
 	self.cardless = false
 end
 
+function Hints:setPauseCover(flag: boolean)
+	local column = self.column or self.card.root
+
+	if flag then
+		if column.Visible then
+			self.pauseHidden = column
+			column.Visible = false
+		end
+	elseif self.pauseHidden then
+		self.pauseHidden.Visible = true
+		self.pauseHidden = nil
+	end
+end
+
 function Hints.onDrop(p, p2)
 	if p.guided and p2.guide then
 		table.insert(p.supplyDrops, p2.id)

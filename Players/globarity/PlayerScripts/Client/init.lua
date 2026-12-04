@@ -8,6 +8,20 @@ local UserInputService = game:GetService("UserInputService")
 
 local Admins = require(ReplicatedStorage.Shared.Admins)
 local Net = require(ReplicatedStorage.Shared.Net)
+
+local fn
+local fn2
+Net.get("Snapshot").OnClientEvent:Connect(function(buf: buffer)
+	if fn then
+		fn(buf)
+	end
+end)
+Net.get("LobbySnapshot").OnClientEvent:Connect(function(buf: buffer)
+	if fn2 then
+		fn2(buf)
+	end
+end)
+local Places = require(ReplicatedStorage.Shared.Defs.Places)
 local DevPanel = require(script.Dev.DevPanel)
 local Figure = require(script.Figure)
 local Gamepad = require(script.Gamepad)
@@ -26,8 +40,10 @@ local PixelText = require(script.UI.PixelText)
 local PixelUi = require(script.UI.PixelUi)
 local Platform = require(script.Platform)
 local PlayGifts = require(script.UI.PlayGifts)
+local NoticeBanner = require(script.UI.NoticeBanner)
 local SheetWarm = require(script.Pixel.SheetWarm)
 local Settings = require(script.Settings)
+local Sounds = require(script.Sounds)
 local Style = require(script.UI.Style)
 local TopBar = require(script.UI.TopBar)
 
@@ -103,6 +119,21 @@ workspace.CurrentCamera.CFrame = CFrame.new(0, 10000, 0) * CFrame.Angles(1.57079
 
 local request = Net.get("Request")
 
+local v2 = "none"
+local function logSwitch(value: string, p: number)
+	local fps = math.round((os.clock() - p) * 1000)
+	local from = v2
+	v2 = string.lower(value)
+	pcall(function()
+		request:FireServer("PerfLog", {
+			scene = "Switch:" .. value,
+			fps = fps,
+			tier = LowEnd.tier(),
+			from = from
+		})
+	end)
+end
+
 AfkPing.start(request)
 
 FriendsOnline.start(request)
@@ -111,23 +142,24 @@ Look.onChanged(function(p)
 	request:FireServer("SetLook", p)
 end)
 
-local v2 = nil
 local v3 = nil
+local v4 = nil
 
+LowEnd.frameBuilds = PixelUi.frameBuilds
 LowEnd.startAuto()
 
 local function closeViews() -- 5 equivalent calls inferred from this helper
 	LowEnd.setScene(nil)
 	LowEnd.hold()
 
-	if v2 then
-		v2:destroy()
-		v2 = nil
-	end
-
 	if v3 then
 		v3:destroy()
 		v3 = nil
+	end
+
+	if v4 then
+		v4:destroy()
+		v4 = nil
 	end
 
 	Glow.sweep()
@@ -188,25 +220,25 @@ end
 
 local function hideLoading()
 	count += 1
-	local v4 = count
-	local v5 = groundLabels()
+	local v5 = count
+	local v6 = groundLabels()
 
-	if firstScreenReady(v5) then -- inferred equivalent call
+	if firstScreenReady(v6) then -- inferred equivalent call
 		v:hide()
 		return
 	end
 
 	local lastTime = os.clock()
 	task.spawn(function()
-		while count == v4 do
-			if firstScreenReady(v5) or not (os.clock() - lastTime < 3) then -- inferred equivalent call
+		while count == v5 do
+			if firstScreenReady(v6) or not (os.clock() - lastTime < 3) then -- inferred equivalent call
 				break
 			end
 
 			task.wait(0.1)
 		end
 
-		if count == v4 then
+		if count == v5 then
 			v:hide()
 		end
 	end)
@@ -237,10 +269,10 @@ local function deviceKind()
 	return "Tablet"
 end
 
-local v4 = false
+local v5 = false
 local function reportReady() -- 2 equivalent calls inferred from this helper
-	if not v4 then
-		v4 = true
+	if not v5 then
+		v5 = true
 		request:FireServer("ClientReady", time(), deviceKind())
 	end
 end
@@ -271,20 +303,29 @@ end
 
 Net.get("LobbyEvents").OnClientEvent:Connect(function(items)
 	for _, item in items do
-		local v5 = item[1]
-		local v6 = item[2]
-		forwardGifts(v5, v6)
+		local v6 = item[1]
+		local v7 = item[2]
+		forwardGifts(v6, v7)
 
-		if v5 == "LobbyEnter" then
+		if v6 == "LobbyEnter" then
 			print(`[Loading] camp received ({string.format("%.1f", time())}s)`)
+
+			local lastTime = os.clock()
 			closeViews() -- inferred equivalent call
-			Look.load(v6.profile.look)
+			script:SetAttribute("LastCloseViews", math.round((os.clock() - lastTime) * 10000) / 10)
+			Look.load(v7.profile.look)
 			applyFont() -- inferred equivalent call
 			SheetWarm.warmRaid(false)
-			v2 = Lobby.new(v6)
+			v3 = Lobby.new(v7)
+			logSwitch("Camp", lastTime)
+			Sounds.warmCamp()
 
 			SheetWarm.warmClass(true, function(): boolean
 				return not v:isUp()
+			end, v7.profile and v7.profile.class)
+
+			v3:prebuildMenus(function()
+				return v:isUp()
 			end)
 
 			LowEnd.hold()
@@ -292,80 +333,115 @@ Net.get("LobbyEvents").OnClientEvent:Connect(function(items)
 			DevPanel.setMode("Lobby")
 			hideLoading()
 			reportReady() -- inferred equivalent call
-		elseif v5 == "Deploying" then
+		elseif v6 == "Deploying" then
 			print(`[Loading] teleporting to a match server ({string.format("%.1f", time())}s)`)
 			closeViews() -- inferred equivalent call
 			showLoading("Teleporting") -- inferred equivalent call
-		elseif v5 == "LoadStage" then
-			onLoadStage(v6) -- inferred equivalent call
-		elseif v2 then
-			v2:onEvent(v5, v6)
+		elseif v6 == "LoadStage" then
+			onLoadStage(v7) -- inferred equivalent call
+		elseif v3 then
+			v3:onEvent(v6, v7)
 		end
 	end
 end)
 
-Net.get("LobbySnapshot").OnClientEvent:Connect(function(buf: buffer)
-	if v2 then
-		v2:onSnapshot(buf)
+fn2 = function(buf: buffer)
+	if v3 then
+		v3:onSnapshot(buf)
 	end
-end)
+end
 
 Net.get("MatchEvents").OnClientEvent:Connect(function(items)
 	for _, item in items do
-		local v5 = item[1]
-		local v6 = item[2]
-		forwardGifts(v5, v6)
+		local v6 = item[1]
+		local v7 = item[2]
+		forwardGifts(v6, v7)
 
-		if v5 == "MatchStart" then
+		if v6 == "MatchStart" then
 			print(`[Loading] match received ({string.format("%.1f", time())}s)`)
+
+			local now = os.clock()
 			closeViews() -- inferred equivalent call
 			PixelArt.noteMatch()
 			applyFont() -- inferred equivalent call
-			v3 = Match.new(v6, {
+			v4 = Match.new(v7, {
 				onLobby = leaveMatch,
 				onReady = function()
 					request:FireServer("Ready")
 				end
 			})
 
+			logSwitch("Match", now)
 			LowEnd.hold()
 			DevPanel.setMode("Match", {
-				raid = v6.raid ~= nil
+				raid = v7.raid ~= nil
 			})
 			SheetWarm.warmClass(false)
-			SheetWarm.warmRaid(v6.raid ~= nil)
+			SheetWarm.warmTheme(nil)
+			SheetWarm.warmRaid(v7.raid ~= nil)
 			hideLoading()
 			reportReady() -- inferred equivalent call
-		elseif v5 == "Profile" then
-			Settings.load(v6.settings)
-			Look.load(v6.look)
-		elseif v5 == "Gather" then
-			if not v3 then
-				v:setStatus(not (v6.need > 1) and "Getting ready" or `Waiting for your squad {v6.have}/{v6.need}`)
+		elseif v6 == "Profile" then
+			Settings.load(v7.settings)
+			Look.load(v7.look)
+		elseif v6 == "Gather" then
+			if not v4 then
+				v:setStatus(not (v7.need > 1) and "Getting ready" or `Waiting for your squad {v7.have}/{v7.need}`)
 			end
-		elseif v5 == "ToLobby" then
+		elseif v6 == "ToLobby" then
 			print(`[Loading] returning to camp ({string.format("%.1f", time())}s)`)
 			closeViews() -- inferred equivalent call
 			showLoading("Returning to camp") -- inferred equivalent call
-		elseif v5 == "LoadStage" then
-			onLoadStage(v6) -- inferred equivalent call
-		elseif v3 then
-			v3:onEvent(v5, v6)
+		elseif v6 == "LoadStage" then
+			onLoadStage(v7) -- inferred equivalent call
+		elseif v4 then
+			v4:onEvent(v6, v7)
 		end
 	end
 end)
 
-Net.get("Snapshot").OnClientEvent:Connect(function(buf: buffer)
-	if v3 then
-		v3:onSnapshot(buf)
+fn = function(buf: buffer)
+	if v4 then
+		v4:onSnapshot(buf)
 	end
-end)
+end
+
+NoticeBanner.start({
+	scene = function(): string
+		if v4 then
+			return "match"
+		end
+
+		return if v3 then "camp" else "none"
+	end,
+	isLoading = function()
+		return v:isUp()
+	end,
+	bannerUp = function()
+		return v4 ~= nil and v4.hud ~= nil and v4.hud:isBannerUp()
+	end,
+	overlayUp = function()
+		if not v4 then
+			return false
+		end
+
+		local results = v4.results
+
+		if results and results.root and results.root.Visible then
+			return true
+		end
+
+		return v4.cardPicker ~= nil and v4.cardPicker:isOpen()
+	end
+})
+
+Net.get("Announce").OnClientEvent:Connect(NoticeBanner.show)
 
 task.spawn(function()
 	local shownAt = nil
 	local lastTime = 0
 	local count2 = 0
-	local v5 = false
+	local v6 = false
 
 	while true do
 		task.wait(1)
@@ -375,22 +451,22 @@ task.spawn(function()
 				shownAt = v.shownAt
 				lastTime = 0
 				count2 = 0
-				v5 = false
+				v6 = false
 			end
 
-			local v6 = os.clock() - shownAt
-			local v7 = v:isTeleporting() and 45 or 15
+			local v7 = os.clock() - shownAt
+			local v8 = v:isTeleporting() and 45 or 15
 
-			if v7 <= v6 and os.clock() - lastTime >= 10 then
+			if v8 <= v7 and os.clock() - lastTime >= 10 then
 				lastTime = os.clock()
 				count2 += 1
 
-				loadLog(`still loading after {math.floor(v6)}s ({v.statusText or "Loading"}), asking the server again #{count2}`) -- inferred equivalent call
+				loadLog(`still loading after {math.floor(v7)}s ({v.statusText or "Loading"}), asking the server again #{count2}`) -- inferred equivalent call
 
 				request:FireServer("Resync")
 			end
 
-			if not v5 and v7 + 25 <= v6 then
+			if not v6 and v8 + 25 <= v7 then
 				print(`[Loading] showing Rejoin ({string.format("%.1f", time())}s)`)
 
 				v:showRejoin(function()
@@ -399,7 +475,7 @@ task.spawn(function()
 					local success2, result2 = pcall(
 						TeleportService.Teleport,
 						TeleportService,
-						game.PlaceId,
+						Places.start,
 						Players.LocalPlayer
 					)
 
@@ -407,7 +483,7 @@ task.spawn(function()
 						loadLog(`rejoin failed: {result2}`) -- inferred equivalent call
 					end
 				end)
-				v5 = true
+				v6 = true
 			end
 		else
 			shownAt = nil
@@ -424,20 +500,20 @@ end
 if isStudio then
 	local Trailer = require(script.Dev.Trailer)
 	Trailer.start(function()
-		return v3
+		return v4
 	end)
 end
 
 RunService.RenderStepped:Connect(function(dt)
 	local lastTime = os.clock()
 
-	if v2 then
-		v2:update(dt)
-	elseif v3 then
+	if v3 then
 		v3:update(dt)
+	elseif v4 then
+		v4:update(dt)
 	end
 
-	if isStudio and (v2 or v3) then
+	if isStudio and (v3 or v4) then
 		script:SetAttribute("UpdateMs", (os.clock() - lastTime) * 1000)
 	end
 end)

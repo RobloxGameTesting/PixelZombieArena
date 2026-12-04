@@ -1,8 +1,5 @@
-game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
-game:GetService("Players")
 local UserGameSettings = UserSettings():GetService("UserGameSettings")
-game:GetService("VRService")
 local GuiService = game:GetService("GuiService")
 
 local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))

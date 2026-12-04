@@ -8,8 +8,6 @@ local v = flagUtil.getUserFlag("UserPlayerScriptsCCLIntegrationD")
 local userFlag = flagUtil.getUserFlag("UserPlayerScriptsRefactor1")
 local userFlag2 = flagUtil.getUserFlag("UserPlayerScriptsFixTouchJumpVisibility")
 
-game:GetService("Players")
-
 local AvatarAbilitiesInterface = require(script.Parent:WaitForChild("AvatarAbilitiesInterface"))
 
 local v2 = {
@@ -219,7 +217,7 @@ function object:Create()
 			self.jumpButton.Image = "rbxasset://textures/ui/Input/TouchControlsSheetV2.png"
 			self.jumpButton.ImageRectOffset = Vector2.new(1, 146)
 			self.jumpButton.ImageRectSize = Vector2.new(144, 144)
-			self.jumpButton.Size = UDim2.new(0, v4, 0, v4)
+			self.jumpButton.Size = UDim2.fromOffset(v4, v4)
 			self.jumpButton.Position = v3 and UDim2.new(1, -(v4 * 1.5 - 10), 1, -v4 - 20)
 				or UDim2.new(1, -(v4 * 1.5 - 10), 1, -v4 * 1.75)
 		else
@@ -230,7 +228,7 @@ function object:Create()
 			self.jumpButton.Image = v2[1]
 			self.jumpButton.ImageRectOffset = Vector2.new(0, 0)
 			self.jumpButton.ImageRectSize = Vector2.new(0, 0)
-			self.jumpButton.Size = UDim2.new(0, v4, 0, v4)
+			self.jumpButton.Size = UDim2.fromOffset(v4, v4)
 			self.jumpButton.Position = UDim2.new(1, v5, 1, v6)
 		end
 	end

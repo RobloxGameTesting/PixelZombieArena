@@ -470,7 +470,10 @@ end
 
 function FeedbackWindow:setProfile(profile)
 	self.profile = profile
-	self:refresh()
+
+	if self:isOpen() then
+		self:refresh()
+	end
 end
 
 function FeedbackWindow:update()

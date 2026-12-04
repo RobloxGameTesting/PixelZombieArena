@@ -1222,6 +1222,12 @@ function CratesWindow:onFailed(_)
 end
 
 function CratesWindow:onResults(p)
+	local series = self.opening.series
+
+	if p and p.series and series and p.series ~= series.id then
+		return
+	end
+
 	self.waiting = false
 
 	if self.opening:isOpen() then

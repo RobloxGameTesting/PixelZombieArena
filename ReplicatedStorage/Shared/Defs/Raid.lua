@@ -384,6 +384,8 @@ Raid.rewards = {
 
 Raid.crateSeries = "Kraken"
 
+Raid.seasonXpScale = 0.5
+
 Raid.shop = { crate = 10 }
 
 Raid.overseer = {
@@ -469,6 +471,7 @@ Raid.overseer = {
 		armDrop = 60,
 		armRadius = 80,
 		bunker = 6,
+		grabOccupied = 100,
 		grab = 300,
 		repair = 0.5,
 		mechRange = 260
@@ -666,11 +669,82 @@ Raid.overseer = {
 	}
 }
 
-function Raid.overseerEyeLines(p: number)
-	return (math.max(1, (math.round(Raid.overseer.eye.lineBase * Raid.overseerHpScale(p)))))
+Raid.late = {
+	on = true,
+	kraken = {
+		headHp = { 1, 2.2, 4.5, 7 },
+		surgeShare = { 0.35, 0.4, 0.45, 0.45 },
+		surgeHits = {
+			[3] = { 2, 2 }
+		},
+		shell = {
+			on = true,
+			first = 6,
+			every = { 16, 12, 12, 12 },
+			rageEvery = { 16, 10, 10, 10 },
+			radius = 60,
+			follow = 0.7,
+			lock = 0.8,
+			share = { 0.2, 0.25, 0.25, 0.25 },
+			retry = 0.5,
+			giveUp = 4
+		}
+	},
+	overseer = {
+		hp = { 1, 2, 3, 4 },
+		laserShare = { 0.2, 0.22, 0.23, 0.23 },
+		rageLaserShare = { 0.2, 0.22, 0.22, 0.22 },
+		armAims = { 1, 1, 2, 3 },
+		extraFrom = 2,
+		fans = 4,
+		rageOverlap = 3,
+		floor = {
+			on = true,
+			cell = 120,
+			double = { 0, 0.35, 0.5, 0.5 },
+			rageDouble = { 0, 1, 1, 1 },
+			share = { 0.15, 0.18, 0.18, 0.18 },
+			between = { 3, 2, 2, 2 },
+			warnFirst = 1.4,
+			warn = 1.3,
+			zap = 0.2,
+			inset = 8,
+			insetDouble = 0,
+			hide = 0.3,
+			corner = 3,
+			maxShots = 20,
+			wait = 3,
+			structure = 15,
+			bunker = 40
+		}
+	}
+}
+
+function Raid.lateOn(p)
+	return Raid.late.on and p.siegeLate == true
 end
 
-function Raid.overseerHpScale(p: number)
+function Raid.shellOn(p)
+	return Raid.lateOn(p) and Raid.late.kraken.shell.on
+end
+
+function Raid.floorOn(p)
+	return Raid.lateOn(p) and Raid.late.overseer.floor.on
+end
+
+function Raid.lateValue(p, value: number)
+	return p[math.clamp(value, 1, 4)]
+end
+
+function Raid.overseerEyeLines(p: number, flag: boolean?)
+	return (math.max(1, (math.round(Raid.overseer.eye.lineBase * Raid.overseerHpScale(p, flag)))))
+end
+
+function Raid.overseerHpScale(p: number, flag: boolean?)
+	if flag then
+		return Raid.lateValue(Raid.late.overseer.hp, p)
+	end
+
 	return Raid.partyScale(Raid.overseer.party, "hp", p)
 end
 

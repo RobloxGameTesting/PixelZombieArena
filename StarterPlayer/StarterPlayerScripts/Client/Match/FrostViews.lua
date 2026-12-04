@@ -127,8 +127,8 @@ function FrostViews:keep(instance, life: number, update, finish, value: number?)
 	end
 end
 
-local function box(parent, p: number, p2: number, p3: number, p4: number, color6: Color3, zIndex: number, value: number?)
-	local parent2 = Create("Frame", {
+local function box(effects, p: number, p2: number, p3: number, p4: number, color6: Color3, zIndex: number, value: number?)
+	local parent = Create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(p, p2),
 		Size = UDim2.fromOffset(p3, p4),
@@ -136,11 +136,11 @@ local function box(parent, p: number, p2: number, p3: number, p4: number, color6
 		BackgroundColor3 = color6,
 		BorderSizePixel = 0,
 		ZIndex = zIndex,
-		Parent = parent
+		Parent = effects
 	})
 
-	Create("UIStroke", { Color = color3, Thickness = 1.5, Parent = parent2 })
-	return parent2
+	Create("UIStroke", { Color = color3, Thickness = 1.5, Parent = parent })
+	return parent
 end
 
 local function disc(ground, p: number, p2: number, p3: number, color6: Color3, backgroundTransparency: number, zIndex: number)
@@ -543,14 +543,14 @@ function FrostViews:onWyrm(data)
 		v13.entry = pixelFx:play("fx_frost_wyrm", v13.x0, v13.y - v13.fly, {
 			loop = true,
 			always = true,
-			layer = "Enemies",
-			z = 906500,
+			layer = "Effects",
+			z = 4000,
 			flipped = dir < 0
 		})
 
 		v13.serial = v13.entry and v13.entry.serial
 	else
-		v13.body = box(self.enemyLayer, v13.x0, v13.y - v13.fly, 160, 60, color, 906500)
+		v13.body = box(self.effects, v13.x0, v13.y - v13.fly, 160, 60, color, 4000)
 	end
 
 	if pixelFx and pixelFx.sprites:get("fx_wyrm_shadow") then
@@ -577,8 +577,8 @@ function FrostViews:onWyrm(data)
 		v13.eyeRoot = Create("Frame", {
 			Size = UDim2.fromOffset(0, 0),
 			BackgroundTransparency = 1,
-			ZIndex = 906501,
-			Parent = self.enemyLayer
+			ZIndex = 4001,
+			Parent = self.effects
 		})
 
 		if not Glow.attach(v13.eyeRoot, "frostBody", 22, color) then
@@ -681,6 +681,7 @@ function FrostViews:wyrmPath(state, p, p2: number)
 	local scale = view.scale or 1
 	local visibleSize, v13 = view:getVisibleSize()
 	local v14 = Kit.isTouch() and 0 or Kit.topBarBottom()
+
 	local hEntry = math.clamp(
 		math.floor((v13 * 0.5 - v14 / scale) / p2 - ((not p and 30 or (p.anchor or { 0, 0 })[2]) + 1) - 4),
 		-16,

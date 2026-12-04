@@ -134,7 +134,7 @@ local function gearCostText(data)
 		table.insert(v11, `{data.charges} charges · 1 every {data.chargeTime}s`)
 	elseif data.cooldown and data.cooldown >= 1 then
 		table.insert(v11, `Cooldown {data.cooldown}s`)
-	elseif data.readyGap then
+	elseif data.readyGap and data.readyGap > 0 then
 		table.insert(v11, `Cooldown {data.readyGap}s`)
 	end
 
@@ -792,7 +792,7 @@ function ClassSelect:createSkillRow(parent, p: number)
 
 	local label = Kit.label({
 		Position = UDim2.fromOffset(110, 6),
-		Size = UDim2.fromOffset(274, 40),
+		Size = UDim2.fromOffset(394 - (p == 4 and Kit.isTouch() and 200 or 120), 40),
 		FontFace = font.heavy,
 		TextSize = compact and 34 or 25,
 		Fit = 15,
@@ -1096,9 +1096,9 @@ function ClassSelect:masteryOf(p: string)
 	return Mastery.classSummary(p, v9)
 end
 
-function ClassSelect:hasTreeWindow(): boolean
-	local menus = self.lobbyView.menus
-	return menus ~= nil and menus.Mastery ~= nil
+function ClassSelect:hasTreeWindow()
+	local lobbyView = self.lobbyView
+	return lobbyView.hasMenu ~= nil and lobbyView:hasMenu("Mastery")
 end
 
 function ClassSelect:isNew(p: string): boolean
@@ -1875,6 +1875,7 @@ function ClassSelect:buy()
 	local class = Classes[selectedId]
 	self:setConfirming(true)
 	ShopParts.confirm(self.board, {
+		Place = "Class",
 		FullScreen = true,
 		Icon = class.emblem,
 		Rarity = class.rarity,
@@ -1965,6 +1966,12 @@ end
 
 function ClassSelect:open(selectedId: string?)
 	warmSheets() -- inferred equivalent call
+	local mastery = self.lobbyView.menus and self.lobbyView.menus.Mastery
+
+	if mastery and mastery.warmAll then
+		mastery:warmAll()
+	end
+
 	local guideClass = self.guideClass
 
 	if not (selectedId and Classes[selectedId]) then

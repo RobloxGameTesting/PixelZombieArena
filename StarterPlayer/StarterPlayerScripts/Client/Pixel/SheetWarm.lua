@@ -1,5 +1,6 @@
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Classes = require(ReplicatedStorage.Shared.Defs.Classes)
 local ClassBackgrounds = require(script.Parent.Parent.UI.ClassBackgrounds)
@@ -70,16 +71,42 @@ function SheetWarm.start(parent)
 		v3[v5] = warmLabel(result, parent, v5)
 	end
 
-	task.delay(30, function()
-		for k, v5 in v3 do
-			if v5.IsLoaded then
+	local set = {}
+	local function check(flag: boolean)
+		local v5 = false
+
+		for k, v6 in v3 do
+			if v6.IsLoaded or set[k] then
 				continue
 			end
 
-			local success2, assetFetchStatus = pcall(ContentProvider.GetAssetFetchStatus, ContentProvider, v5.Image)
-			warn(`[Pixel] {k} sheet not loaded after {30}s ({not success2 and "?" or tostring(assetFetchStatus)})`)
+			local success2, assetFetchStatus = pcall(ContentProvider.GetAssetFetchStatus, ContentProvider, v6.Image)
+
+			local v7 = success2
+				and (assetFetchStatus == Enum.AssetFetchStatus.Failure or assetFetchStatus == Enum.AssetFetchStatus.TimedOut)
+			local v8 = not success2
+
+			if not v8 then
+				if assetFetchStatus == Enum.AssetFetchStatus.Success then
+					v8 = false
+				else
+					v8 = not v7
+				end
+			end
+
+			if v7 or flag and v8 then
+				set[k] = true
+				warn(`[Pixel] {k} sheet not loaded after {flag and 60 or 30}s ({not success2 and "?" or tostring(assetFetchStatus)})`)
+			elseif v8 then
+				v5 = true
+			end
 		end
-	end)
+
+		if v5 and not flag then
+			task.delay(30, check, true)
+		end
+	end
+	task.delay(30, check, false)
 end
 
 function SheetWarm.warmRaid(flag: boolean)
@@ -108,24 +135,61 @@ function SheetWarm.warmRaid(flag: boolean)
 	end
 end
 
-local v5 = {}
+local v5 = {
+	winter = { "campwinter", "campfloor11sw", "campfloor11swe" }
+}
+local v6 = nil
+function SheetWarm.warmTheme(p: string?)
+	if p == nil then
+		for _, v7 in v6 or {} do
+			v7:Destroy()
+		end
+
+		v6 = nil
+	else
+		local v7 = v5[p]
+
+		if v6 or not (v7 and parent2) then
+			return
+		end
+
+		local success, result = pcall(Sprites.shared)
+
+		if not (success and result) then
+			return
+		end
+
+		v6 = {}
+
+		for _, v8 in v7 do
+			local v9 = warmLabel(result, parent2, v8)
+
+			if v9 then
+				table.insert(v6, v9)
+			end
+		end
+	end
+end
+
+local v7 = {}
 function SheetWarm.keep(p: string)
-	if v5[p] or not parent2 then
+	if v7[p] or not parent2 then
 		return
 	end
 
 	local success, result = pcall(Sprites.shared)
 
 	if success and result then
-		v5[p] = warmLabel(result, parent2, p) or false
+		v7[p] = warmLabel(result, parent2, p) or false
 	end
 end
 
-local v6 = nil
-local v7 = {}
+local v8 = nil
+local v9 = {}
 local count = 0
+local v10 = false
 
-local function classJobs()
+local function classJobs(p: string?)
 	local result = {}
 	local success, result2 = pcall(Sprites.shared)
 
@@ -133,44 +197,44 @@ local function classJobs()
 		return result
 	end
 
-	local v8 = {}
+	local v11 = {}
 
 	for k in Classes do
-		table.insert(v8, k)
+		table.insert(v11, k)
 	end
 
-	table.sort(v8, function(a, b): boolean
+	table.sort(v11, function(a, b): boolean
 		return (Classes[a].order or 99) < (Classes[b].order or 99)
 	end)
-	local v9 = false
+	local v12 = false
 
-	for _, v10 in v8 do
-		if not ClassBackgrounds.of(v10) then
-			v9 = true
+	for _, v13 in v11 do
+		if not ClassBackgrounds.of(v13) then
+			v12 = true
 		end
 	end
 
 	for k in result2.data.sheets do
-		local v10 = string.sub(k, 1, 7)
+		local v13 = string.sub(k, 1, 7)
 
-		if v10 == "classar" or v9 and v10 == "classbg" then
+		if v13 == "classar" or v12 and v13 == "classbg" then
 			table.insert(result, function()
 				return warmLabel(result2, parent2, k)
 			end)
 		end
 	end
 
-	for _, v10 in v8 do
-		local v11 = ClassBackgrounds.of(v10)
+	for _, v13 in v11 do
+		local v14 = ClassBackgrounds.of(v13)
 
-		if v11 then
+		if v14 and (p == nil or v13 == p) then
 			table.insert(result, function()
 				local classWarm = Instance.new("ImageLabel")
 				classWarm.Name = "ClassWarm"
 				classWarm.Size = UDim2.fromOffset(2, 2)
 				classWarm.BackgroundTransparency = 1
-				classWarm.Image = "rbxassetid://" .. v11.image
-				classWarm.ImageRectOffset = Vector2.new(math.max(0, v11.w - 1), (math.max(0, v11.h - 1)))
+				classWarm.Image = "rbxassetid://" .. v14.image
+				classWarm.ImageRectOffset = Vector2.new(math.max(0, v14.w - 1), (math.max(0, v14.h - 1)))
 				classWarm.ImageRectSize = Vector2.new(1, 1)
 				classWarm.Parent = parent2
 				return classWarm
@@ -182,46 +246,46 @@ local function classJobs()
 end
 
 local function drawClassJob(): boolean -- 2 equivalent calls inferred from this helper
-	local v8 = table.remove(v7, 1)
+	local v11 = table.remove(v9, 1)
 
-	if not (v8 and v6) then
+	if not (v11 and v8) then
 		return false
 	end
 
-	local v9 = v8()
+	local v12 = v11()
 
-	if v9 then
-		table.insert(v6, v9)
+	if v12 then
+		table.insert(v8, v12)
 	end
 
 	return true
 end
 
-function SheetWarm.warmClass(flag: boolean, callback)
+function SheetWarm.warmClass(flag: boolean, callback, value: string?)
 	count += 1
 
 	if flag then
-		if v6 or not parent2 then
+		if v8 or not parent2 then
 			return
 		end
 
-		v6 = {}
-		v7 = classJobs()
-		local v8 = count
+		v8 = {}
+		v9 = classJobs((not RunService:IsStudio() or workspace:GetAttribute("EagerLoadOld") ~= true) and (value or "Survivor") or nil)
+		local v11 = count
 		task.spawn(function()
 			local lastTime = os.clock()
 
 			while callback and not callback() and os.clock() - lastTime < 15 do
 				task.wait(0.2)
 
-				if count ~= v8 then
+				if count ~= v11 then
 					return
 				end
 			end
 
 			task.wait(3)
 
-			while count == v8 do
+			while count == v11 do
 				if not drawClassJob() then -- inferred equivalent call
 					break
 				end
@@ -230,36 +294,45 @@ function SheetWarm.warmClass(flag: boolean, callback)
 			end
 		end)
 	else
-		for _, v8 in v6 or {} do
-			v8:Destroy()
+		for _, v11 in v8 or {} do
+			v11:Destroy()
 		end
 
-		v6 = nil
-		table.clear(v7)
+		v8 = nil
+		v10 = false
+		table.clear(v9)
 	end
 end
 
 function SheetWarm.warmClassNow()
-	if not v6 then
+	if not v8 then
 		SheetWarm.warmClass(true)
 	end
 
-	local v8 = true
+	if not v10 then
+		v10 = true
 
-	while v8 do
-		v8 = drawClassJob() -- inferred equivalent call
+		for _, v11 in classJobs() do
+			table.insert(v9, v11)
+		end
+	end
+
+	local v11 = true
+
+	while v11 do
+		v11 = drawClassJob() -- inferred equivalent call
 	end
 end
 
 function SheetWarm.ready(): boolean
-	for _, v8 in v3 do
-		if not v8.IsLoaded then
+	for _, v11 in v3 do
+		if not v11.IsLoaded then
 			return false
 		end
 	end
 
-	for _, v8 in v4 or {} do
-		if not v8.IsLoaded then
+	for _, v11 in v4 or {} do
+		if not v11.IsLoaded then
 			return false
 		end
 	end

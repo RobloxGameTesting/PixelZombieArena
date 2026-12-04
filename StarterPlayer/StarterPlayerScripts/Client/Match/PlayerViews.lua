@@ -934,15 +934,14 @@ function PlayerViews:update(p: number, p2: number)
 			end
 		end
 
+		local v24 = not (downed or sheltered or self.matchView.over)
+
+		if character.setHaloLive then
+			character:setHaloLive(v24)
+		end
+
 		if character.stepAura then
-			character:stepAura(
-				p,
-				0.5,
-				view.isLocal and not downed and not (sheltered or self.matchView.over) and 3 or 0,
-				v11,
-				v12 + 14,
-				moving and (view.lift or 0) <= 0
-			)
+			character:stepAura(p, 0.5, view.isLocal and v24 and 3 or 0, v11, v12 + 14, moving and (view.lift or 0) <= 0)
 		end
 
 		if view.kickNext > 0 then
@@ -961,36 +960,36 @@ function PlayerViews:update(p: number, p2: number)
 		end
 
 		if view.emote and view.emote.cheer and not downed and not sheltered and self.matchView.pixel then
-			local _, v24 = EmoteMoves.pixelPose(view.emote, p2, false)
-			v19 += v24
+			local _, v25 = EmoteMoves.pixelPose(view.emote, p2, false)
+			v19 += v25
 		end
 
-		local v24
+		local v25
 
 		if downed then
-			v24 = v11 + 34 * character.facing
+			v25 = v11 + 34 * character.facing
 		else
-			v24 = v11 + v15
+			v25 = v11 + v15
 		end
 
-		local v25 = v12 + v16 + 14 - v19
-		local v26 = v12 + 14 + 4 - v19
-		local v27
+		local v26 = v12 + v16 + 14 - v19
+		local v27 = v12 + 14 + 4 - v19
+		local v28
 
 		if self.matchView.pixel then
 			local sprites = character.sprites
 			local snapped = sprites:snap(v12)
-			v25 = snapped + sprites:snap(v25 - v12)
-			v27 = sprites:snap(v11)
 			v26 = snapped + sprites:snap(v26 - v12)
+			v28 = sprites:snap(v11)
+			v27 = snapped + sprites:snap(v27 - v12)
 		else
-			v27 = v11
+			v28 = v11
 		end
 
 		character:setLift(v19)
 
 		if not sheltered then
-			character:setPosition(UDim2.fromScale(v24, v25))
+			character:setPosition(UDim2.fromScale(v25, v26))
 		end
 
 		character:setDepth(math.floor(v12 / 4) + 1000)
@@ -998,20 +997,20 @@ function PlayerViews:update(p: number, p2: number)
 
 		if emote then
 			local advance = EmoteMoves.advance
-			local v28
+			local v29
 
 			if emote.cheer then
-				v28 = p * 2
+				v29 = p * 2
 			else
-				v28 = p
+				v29 = p
 			end
 
-			advance(emote, v28)
+			advance(emote, v29)
 
 			if EmoteMoves.finished(emote) or downed or sheltered or self.matchView.over then
 				self:stopEmote(view)
 			elseif self:isOnScreen(v11, v12) then
-				EmoteMoves.emit(emote, self.matchView.effects, v24, v25, character.facing, view.isLocal)
+				EmoteMoves.emit(emote, self.matchView.effects, v25, v26, character.facing, view.isLocal)
 			else
 				EmoteMoves.skip(emote)
 			end
@@ -1030,7 +1029,7 @@ function PlayerViews:update(p: number, p2: number)
 			Pool.hide(view.hpBar)
 		else
 			Pool.show(view.hpBar)
-			view.hpBar.Position = UDim2.fromScale(v27, v26)
+			view.hpBar.Position = UDim2.fromScale(v28, v27)
 		end
 
 		if view.shieldStripUntil and view.shieldStripUntil <= p2 then
@@ -1038,18 +1037,18 @@ function PlayerViews:update(p: number, p2: number)
 			view.shieldStripUntil = nil
 		end
 
-		local v28 = math.clamp(view.hp / view.maxHp, 0, 1)
+		local v29 = math.clamp(view.hp / view.maxHp, 0, 1)
 
-		local v29 = math.min(view.shieldShare or 0, 1)
+		local v30 = math.min(view.shieldShare or 0, 1)
 
 		if view.hpPixel then
-			self:updatePixelBar(view, v28, p, p2, v28)
+			self:updatePixelBar(view, v29, p, p2, v29)
 		else
-			view.hpFill.Size = UDim2.fromScale(v28, 1)
+			view.hpFill.Size = UDim2.fromScale(v29, 1)
 			local hpFill = view.hpFill
 			local backgroundColor
 
-			if v28 < 0.3 then
+			if v29 < 0.3 then
 				backgroundColor = Style.color.hpLow
 			else
 				backgroundColor = Style.color.hp
@@ -1058,11 +1057,11 @@ function PlayerViews:update(p: number, p2: number)
 			hpFill.BackgroundColor3 = backgroundColor
 		end
 
-		if v29 > 0 or view.shieldCell then
+		if v30 > 0 or view.shieldCell then
 			local shieldCell = self:shieldCell(view)
 			local visible
 
-			if v29 > 0.001 then
+			if v30 > 0.001 then
 				visible = not downed
 			else
 				visible = false
@@ -1073,30 +1072,30 @@ function PlayerViews:update(p: number, p2: number)
 			end
 
 			if visible then
-				local v30 = v28 + v29 > 1
+				local v31 = v29 + v30 > 1
 
-				if v30 then
-					v28 = 1 - v29
+				if v31 then
+					v29 = 1 - v30
 				end
 
 				if view.hpPixel then
 					local cells = view.hpPixel.cells
-					local v31 = math.max(1, (math.round(v29 * cells)))
-					local v32
+					local v32 = math.max(1, (math.round(v30 * cells)))
+					local v41
 
-					if v30 then
-						v32 = cells - v31
+					if v31 then
+						v41 = cells - v32
 					else
-						v32 = view.hpPixel.filled or math.round(v28 * cells)
+						v41 = view.hpPixel.filled or math.round(v29 * cells)
 					end
 
-					local v41 = math.min(v31, cells - v32)
-					v28 = v32 / cells
+					local v42 = math.min(v32, cells - v41)
 					v29 = v41 / cells
+					v30 = v42 / cells
 				end
 
-				shieldCell.Position = UDim2.fromScale(v28, 0)
-				shieldCell.Size = UDim2.fromScale(v29, 1)
+				shieldCell.Position = UDim2.fromScale(v29, 0)
+				shieldCell.Size = UDim2.fromScale(v30, 1)
 				local shieldFaded
 
 				if (not view.shieldEndAt and 1e999 or view.shieldEndAt - p2) < 1 then
@@ -1119,15 +1118,15 @@ function PlayerViews:update(p: number, p2: number)
 			end
 		end
 
-		local v30
+		local v31
 
 		if view.buffUntil == nil or not (p2 < view.buffUntil) then
-			v30 = false
+			v31 = false
 		else
-			v30 = not (downed or sheltered)
+			v31 = not (downed or sheltered)
 		end
 
-		if v30 and self.matchView.pixel then
+		if v31 and self.matchView.pixel then
 			local unit = self.matchView.pixel.unit
 
 			if not view.aura then
@@ -1159,7 +1158,7 @@ function PlayerViews:update(p: number, p2: number)
 				math.round(v11 / unit) * unit,
 				math.round((v12 + 14 - 2) / unit) * unit
 			)
-		elseif v30 then
+		elseif v31 then
 			if not view.aura then
 				view.aura = Create("Frame", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1172,32 +1171,32 @@ function PlayerViews:update(p: number, p2: number)
 					}) })
 			end
 
-			local v31 = math.sin(p2 * 6) * 0.5 + 0.5
+			local v32 = math.sin(p2 * 6) * 0.5 + 0.5
 			view.aura.BackgroundColor3 = view.buffColor
 			view.aura.UIStroke.Color = view.buffColor
-			view.aura.UIStroke.Transparency = v31 * 0.3 + 0.1
-			view.aura.Size = UDim2.fromOffset(vector2.X * (0.08 * v31 + 1), vector2.Y * (0.08 * v31 + 1))
+			view.aura.UIStroke.Transparency = v32 * 0.3 + 0.1
+			view.aura.Size = UDim2.fromOffset(vector2.X * (0.08 * v32 + 1), vector2.Y * (0.08 * v32 + 1))
 			view.aura.Position = UDim2.fromScale(v11, v12 + 14 - 2)
 		end
 
 		if view.aura then
-			if v30 then
+			if v31 then
 				Pool.show(view.aura)
 			else
 				Pool.hide(view.aura)
 			end
 		end
 
-		local v31 = not view.shieldUntil and 0 or view.shieldUntil - p2
-		local v32
+		local v32 = not view.shieldUntil and 0 or view.shieldUntil - p2
+		local v40
 
-		if v31 > 0 then
-			v32 = not (downed or sheltered)
+		if v32 > 0 then
+			v40 = not (downed or sheltered)
 		else
-			v32 = false
+			v40 = false
 		end
 
-		if v32 and not view.shield then
+		if v40 and not view.shield then
 			view.shield = Create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundColor3 = color12,
@@ -1211,32 +1210,51 @@ function PlayerViews:update(p: number, p2: number)
 		end
 
 		if view.shield then
-			if v32 then
+			if v40 then
 				Pool.show(view.shield)
-				view.shield.Visible = v31 > 1 or math.floor(p2 * 8) % 2 == 0
+				view.shield.Visible = v32 > 1 or math.floor(p2 * 8) % 2 == 0
 			else
 				Pool.hide(view.shield)
 			end
 
-			if v32 then
-				local v40 = math.sin(p2 * 5) * 0.5 + 0.5
-				view.shield.Size = UDim2.fromOffset(vector2_2.X * (0.05 * v40 + 1), vector2_2.Y * (0.05 * v40 + 1))
+			if v40 then
+				local v41 = math.sin(p2 * 5) * 0.5 + 0.5
+				view.shield.Size = UDim2.fromOffset(vector2_2.X * (0.05 * v41 + 1), vector2_2.Y * (0.05 * v41 + 1))
 				view.shield.Position = UDim2.fromScale(v11, v12 + 14 - 38 - v19)
-				view.shield.UIStroke.Transparency = v40 * 0.3 + 0.1
+				view.shield.UIStroke.Transparency = v41 * 0.3 + 0.1
 			end
 		end
 
-		local v40
+		local v41
 
 		if downed then
-			v40 = v12 - 38
+			v41 = v12 - 38
 		elseif view.mech then
-			v40 = v12 + 14 - (self.matchView.pixel and 185 or 158) - v19
+			v41 = v12 + 14 - (self.matchView.pixel and 185 or 158) - v19
 		else
-			v40 = v12 + 14 - 76 - 4 - v19 - (not self.matchView.pixel and 0 or Looks.nameLift(character.look) * self.matchView.pixel.unit)
+			local v42 = v12 + 14 - 76 - 4 - v19
+			local v43
+
+			if self.matchView.pixel then
+				local nameLift = Looks.nameLift
+				local look = character.look
+				local v44
+
+				if character.haloLive == true then
+					v44 = character.haloSprite ~= nil
+				else
+					v44 = false
+				end
+
+				v43 = nameLift(look, v44) * self.matchView.pixel.unit
+			else
+				v43 = 0
+			end
+
+			v41 = v42 - v43
 		end
 
-		self.bubbles:place(view.slot, v11, v40 - (view.nameLabel and 20 or 2), not (view.sheltered or view.boarded))
+		self.bubbles:place(view.slot, v11, v41 - (view.nameLabel and 20 or 2), not (view.sheltered or view.boarded))
 
 		local nameLabel = view.nameLabel
 
@@ -1248,7 +1266,7 @@ function PlayerViews:update(p: number, p2: number)
 			Pool.hide(nameLabel)
 		else
 			Pool.show(nameLabel)
-			nameLabel.Position = UDim2.fromScale(v11, v40)
+			nameLabel.Position = UDim2.fromScale(v11, v41)
 		end
 
 		local text

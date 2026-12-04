@@ -67,18 +67,30 @@ local function sheetImage(p, sheet: string)
 		local v4 = { state = "loading" }
 		v[sheet] = v4
 		task.spawn(function()
-			local success, result
+			local success = false
+			local result = "simulated by the PixelEditableFail attribute"
 
 			if
-				RunService:IsStudio()
-				and (workspace:GetAttribute("PixelEditableFail") == true or workspace:GetAttribute("PixelEditableFail") == "Bake")
+				not RunService:IsStudio()
+				or workspace:GetAttribute("PixelEditableFail") ~= true
+				and workspace:GetAttribute("PixelEditableFail") ~= "Bake"
 			then
-				success = false
-				result = "simulated by the PixelEditableFail attribute"
-			else
-				success, result = pcall(function()
-					return AssetService:CreateEditableImageAsync(Content.fromUri(sheet2.image))
-				end)
+				for i = 1, 4 do
+					success, result = pcall(function()
+						return AssetService:CreateEditableImageAsync(Content.fromUri(sheet2.image))
+					end)
+
+					local v5 = string.lower((tostring(result)))
+
+					local v6 = not success
+						and (string.find(v5, "http", 1, true) ~= nil or string.find(v5, "failed to load", 1, true) ~= nil or string.find(v5, "timeout", 1, true) ~= nil or string.find(v5, "timed out", 1, true) ~= nil)
+
+					if success and result or not v6 or i == 4 then
+						break
+					end
+
+					task.wait(2 ^ (i - 1) * 4)
+				end
 			end
 
 			if success and result then

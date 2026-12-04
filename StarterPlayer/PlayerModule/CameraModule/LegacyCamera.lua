@@ -1,4 +1,3 @@
-require(script.Parent:WaitForChild("CameraUtils"))
 local CameraInput = require(script.Parent:WaitForChild("CameraInput"))
 
 local Players = game:GetService("Players")

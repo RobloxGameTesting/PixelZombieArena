@@ -77,7 +77,7 @@ local function gearCostText(data)
 		table.insert(v7, `{data.charges} charges · 1 every {data.chargeTime}s`)
 	elseif data.cooldown and data.cooldown >= 1 then
 		table.insert(v7, `Cooldown {data.cooldown}s`)
-	elseif data.readyGap then
+	elseif data.readyGap and data.readyGap > 0 then
 		table.insert(v7, `Cooldown {data.readyGap}s`)
 	end
 
@@ -944,6 +944,7 @@ function ClassShop:onAction()
 
 	self:setConfirming(true)
 	ShopParts.confirm(self.shop.window.root, {
+		Place = "Class",
 		Icon = class.emblem,
 		Rarity = class.rarity,
 		Name = class.name,
@@ -981,9 +982,9 @@ function ClassShop:masteryOf(p: string)
 	return Mastery.classSummary(p, v6)
 end
 
-function ClassShop:hasTreeWindow(): boolean
-	local menus = self.lobbyView.menus
-	return menus ~= nil and menus.Mastery ~= nil
+function ClassShop:hasTreeWindow()
+	local lobbyView = self.lobbyView
+	return lobbyView.hasMenu ~= nil and lobbyView:hasMenu("Mastery")
 end
 
 function ClassShop:gearDefOf(p: string, p2: string)

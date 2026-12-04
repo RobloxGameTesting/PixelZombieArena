@@ -35,6 +35,7 @@ local connectionUtil = CommonUtils.get("ConnectionUtil")
 local flagUtil = CommonUtils.get("FlagUtil")
 
 local CameraUtils = require(script:WaitForChild("CameraUtils"))
+
 require(script:WaitForChild("CameraInput"))
 
 local ClassicCamera = require(script:WaitForChild("ClassicCamera"))
@@ -434,14 +435,8 @@ function CameraModule:OnLocalPlayerCameraPropertyChanged(p: string)
 		self:ActivateCameraController()
 	elseif p == "DevCameraOcclusionMode" then
 		self:ActivateOcclusionModule(Players.LocalPlayer.DevCameraOcclusionMode)
-	elseif p == "CameraMinZoomDistance" or p == "CameraMaxZoomDistance" then
-		if self.activeCameraController then
-			self.activeCameraController:UpdateForDistancePropertyChange()
-		end
-	elseif p == "DevTouchMovementMode" then
-		return
-	elseif p == "DevComputerMovementMode" then
-		return
+	elseif (p == "CameraMinZoomDistance" or p == "CameraMaxZoomDistance") and self.activeCameraController then
+		self.activeCameraController:UpdateForDistancePropertyChange()
 	end
 end
 

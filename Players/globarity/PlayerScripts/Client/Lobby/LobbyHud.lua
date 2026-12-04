@@ -16,6 +16,7 @@ local Kit = require(script.Parent.Parent.UI.Kit)
 local PixelUi = require(script.Parent.Parent.UI.PixelUi)
 local StoreWindow = require(script.Parent.Parent.UI.StoreWindow)
 local StarterDeal = require(script.Parent.Parent.UI.StarterDeal)
+local UpgradeShop = require(script.Parent.Parent.UI.UpgradeShop)
 local Purchases = require(script.Parent.Parent.Purchases)
 local Sounds = require(script.Parent.Parent.Sounds)
 local LowEnd = require(script.Parent.Parent.LowEnd)
@@ -397,6 +398,8 @@ function LobbyHud.new(p, actions)
 
 		if v11.menu == "Armory" then
 			object.gunsButton = v14
+		elseif v11.menu == "UpgradeShop" then
+			object.upgradesButton = v14
 		end
 
 		v14.label.FontFace = font.display
@@ -696,6 +699,20 @@ function LobbyHud:setPartyMode(partyBlock: Vector2?, flag: boolean?)
 	self:relayout()
 end
 
+function LobbyHud.toastBottom(data, p: number?)
+	local v6 = data.mainRow.AbsoluteSize.Y / 68
+
+	if data.partyBlock and v6 > 0 then
+		return (p or data.partyBlock.Y) / v6 + 12
+	end
+
+	if data.mainRow.Visible then
+		return 96 + (not data.padHint.Visible and 0 or LobbyHud.HINT_SPACE)
+	end
+
+	return 0
+end
+
 function LobbyHud:setRowCovered(rowCovered: boolean)
 	if self.rowCovered == rowCovered then
 		return
@@ -869,6 +886,10 @@ function LobbyHud:setProfile(profile)
 
 	if self.gunsButton then
 		Kit.redDot(self.gunsButton.root, typeof(profile.newGuns) == "table" and next(profile.newGuns) ~= nil)
+	end
+
+	if self.upgradesButton then
+		Kit.redDot(self.upgradesButton.root, UpgradeShop.firstReforge(profile) ~= nil)
 	end
 
 	if self.classesButton then

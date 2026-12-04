@@ -1,7 +1,5 @@
 local Players = game:GetService("Players")
 
-require(script.Parent:WaitForChild("CommonUtils"))
-
 require(script.Parent.Types)
 
 local EngineInterface = {}

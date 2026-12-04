@@ -3,6 +3,7 @@ local GunFeel = require(ReplicatedStorage.Shared.GunFeel)
 local Glow = require(script.Parent.Glow)
 local Juice = require(script.Parent.Juice)
 local Pool = require(script.Parent.Parent.Util.Pool)
+local Recolor = require(script.Parent.Recolor)
 local Sprites = require(script.Parent.Sprites)
 
 local RunService = game:GetService("RunService")
@@ -38,27 +39,45 @@ local v2 = {
 	scanBolt = "fx_proj_scan"
 }
 
-local v3 = { fx_proj_skull = true }
+local v3 = {
+	fx_proj_crescent = true,
+	fx_bullet_blaster = true,
+	fx_proj_shrink = true,
+	fx_bullet_soul = true,
+	fx_proj_tide = true,
+	fx_proj_riptide = true
+}
 
-local v4 = {
+local v4 = { fx_proj_tide = true }
+local v5 = { fx_proj_tide = 0.45 }
+
+local v6 = {
+	{ back = 7, size = 3, see = 0.1 },
+	{ back = 12, size = 2, see = 0.35 },
+	{ back = 16, size = 2, see = 0.6 }
+}
+local v7 = { fx_proj_skull = true }
+
+local v8 = {
 	clusterGrenade = "fx_proj_grenade",
 	molotov = "fx_proj_molotov",
 	frostGrenade = "fx_proj_frost",
 	toxicFlask = "fx_proj_flask",
 	boltClump = "fx_bolt_clump",
+	sandClump = "fx_sand_clump",
 	clusterGrenadeSpin = "fx_proj_grenade_spin",
 	shockwave = "fx_proj_trap_spin",
 	maelstrom = "fx_maelstrom_shot"
 }
 
-local v5 = { toxicFlask = Color3.fromRGB(160, 232, 80) }
+local v9 = { toxicFlask = Color3.fromRGB(160, 232, 80) }
 
 local color4 = Color3.fromRGB(196, 192, 184)
 
 local color5 = Color3.fromRGB(150, 98, 222)
 
 local color6 = Color3.fromRGB(255, 214, 90)
-local v6 = {
+local v10 = {
 	fx_proj_skull = true,
 	fx_proj_plasma = true,
 	fx_proj_crescent = true,
@@ -70,8 +89,8 @@ local FxShots = {}
 FxShots.__index = FxShots
 FxShots.GOLD_TINT = color2
 
-local v7 = false
-local v8 = -1e999
+local v11 = false
+local v12 = -1e999
 local function snapOff() -- 1 equivalent call inferred from this helper
 	if not isStudio then
 		return false
@@ -79,12 +98,12 @@ local function snapOff() -- 1 equivalent call inferred from this helper
 
 	local now = os.clock()
 
-	if now - v8 > 0.25 then
-		v8 = now
-		v7 = workspace:GetAttribute("BulletSnapOff") == true
+	if now - v12 > 0.25 then
+		v12 = now
+		v11 = workspace:GetAttribute("BulletSnapOff") == true
 	end
 
-	return v7
+	return v11
 end
 
 function FxShots.new(fx)
@@ -104,19 +123,19 @@ end
 
 function FxShots:newRecord(p, p2: number)
 	local holder = self.sprites:holder(p, p2)
-	local v9 = { holder = holder, slot = Sprites.slot(holder, 1), glow = Glow.label(holder, 0) }
+	local v13 = { holder = holder, slot = Sprites.slot(holder, 1), glow = Glow.label(holder, 0) }
 
 	local object = setmetatable({}, {
 		__newindex = function(_, p3, p4)
 			if p3 == "Position" then
-				self:place(v9, p4.X.Scale, p4.Y.Scale)
+				self:place(v13, p4.X.Scale, p4.Y.Scale)
 			elseif p3 == "Rotation" then
-				self:turn(v9, p4)
+				self:turn(v13, p4)
 			end
 		end
 	})
 
-	self.records[object] = v9
+	self.records[object] = v13
 	return object
 end
 
@@ -173,6 +192,8 @@ function FxShots:dress(state, sprite, data)
 		state.holder.Rotation = 0
 	end
 
+	self:dressTail(state, data.tailColor)
+	state.glowScale = data.glowScale or 1
 	state.smokeEvery = data.smokeEvery
 	state.smokeColor = data.smokeColor
 	local smokeLeft
@@ -194,21 +215,71 @@ function FxShots:dress(state, sprite, data)
 	self.sprites:apply(state.slot, sprite, 1, false, state.scale)
 end
 
+function FxShots:dressTail(state, backgroundColor: Color3?)
+	state.tailOn = backgroundColor ~= nil
+	state.tailAt = nil
+
+	if not (backgroundColor or state.tailDots) then
+		return
+	end
+
+	local tailDots = state.tailDots
+
+	if not tailDots then
+		tailDots = {}
+
+		for k, v13 in v6 do
+			local frame = Instance.new("Frame")
+			frame.AnchorPoint = Vector2.new(0.5, 0.5)
+			frame.BorderSizePixel = 0
+			frame.Size = UDim2.fromOffset(v13.size, v13.size)
+			frame.ZIndex = 0
+			frame.Parent = state.holder
+			tailDots[k] = frame
+		end
+
+		state.tailDots = tailDots
+	end
+
+	for k, v13 in v6 do
+		local v14 = tailDots[k]
+
+		if backgroundColor then
+			v14.BackgroundColor3 = backgroundColor
+		end
+
+		v14.BackgroundTransparency = not backgroundColor and 1 or v13.see
+	end
+end
+
+function FxShots:layTail(data)
+	local v13 = math.rad(data.degrees - (data.rest or 0))
+	local v14 = math.cos(v13)
+	local v15 = math.sin(v13)
+	local frame = data.sprite.frames[1]
+	local v16 = math.max(frame[3], frame[4]) * data.scale / 2
+
+	for k, v17 in v6 do
+		local v18 = v16 + v17.back - 5
+		data.tailDots[k].Position = UDim2.fromOffset(math.round(-v14 * v18), (math.round(-v15 * v18)))
+	end
+end
+
 function FxShots:tailOf(data)
 	local sprite = data.sprite
-	local v9 = self.sprites.unit * data.scale
+	local v13 = self.sprites.unit * data.scale
 	local tail = sprite.points and sprite.points.tail
 	local sx = data.sx or data.x
 	local sy = data.sy or data.y
 
 	if tail and tail[data.frame] then
-		local v10 = tail[data.frame]
-		return sx + (v10[1] - sprite.anchor[1]) * v9, sy + (v10[2] - sprite.anchor[2]) * v9
+		local v14 = tail[data.frame]
+		return sx + (v14[1] - sprite.anchor[1]) * v13, sy + (v14[2] - sprite.anchor[2]) * v13
 	end
 
 	local degrees = math.rad(data.degrees)
-	local v10 = sprite.anchor[1] * v9
-	return sx - math.cos(degrees) * v10, sy - math.sin(degrees) * v10
+	local v14 = sprite.anchor[1] * v13
+	return sx - math.cos(degrees) * v14, sy - math.sin(degrees) * v14
 end
 
 function FxShots:smoke(p: number, p2: number, color7: Color3, p3: number, value: number?)
@@ -224,14 +295,14 @@ function FxShots:smoke(p: number, p2: number, color7: Color3, p3: number, value:
 		return
 	end
 
-	local v9 = p3 * self.sprites.unit
+	local v13 = p3 * self.sprites.unit
 	self.matchView.effects:particle({
 		x = p,
 		y = p2,
 		vx = (math.random() - 0.5) * 16,
 		vy = -16 * (0.6 + math.random() * 0.8),
-		w = v9,
-		h = v9,
+		w = v13,
+		h = v13,
 		color = color7,
 		drag = 2,
 		life = (value or 0.35) * (0.8 + math.random() * 0.4)
@@ -242,10 +313,10 @@ function FxShots:place(state, p: number, p2: number)
 	local sprites = self.sprites
 
 	if state.hidden and state.startX then
-		local v9 = p - state.startX
-		local v10 = p2 - state.startY
+		local v13 = p - state.startX
+		local v14 = p2 - state.startY
 
-		if v9 * v9 + v10 * v10 >= state.hideFor * state.hideFor then
+		if v13 * v13 + v14 * v14 >= state.hideFor * state.hideFor then
 			state.hidden = false
 			state.slot.label.ImageTransparency = 0
 
@@ -255,32 +326,32 @@ function FxShots:place(state, p: number, p2: number)
 		end
 	end
 
-	local v9, v10
+	local v13, v14
 
 	if state.offX then
-		local v11 = p - state.startX
-		local v12 = p2 - state.startY
-		local v13 = 1 - math.sqrt(v11 * v11 + v12 * v12) / 110
+		local v15 = p - state.startX
+		local v16 = p2 - state.startY
+		local v17 = 1 - math.sqrt(v15 * v15 + v16 * v16) / 110
 
-		if v13 > 0 then
-			v9 = p + state.offX * v13
-			v10 = p2 + state.offY * v13
+		if v17 > 0 then
+			v13 = p + state.offX * v17
+			v14 = p2 + state.offY * v17
 		else
 			state.offX = nil
-			v10 = p2
-			v9 = p
+			v14 = p2
+			v13 = p
 		end
 	else
-		v10 = p2
-		v9 = p
+		v14 = p2
+		v13 = p
 	end
 
 	if state.trace then
-		self.fx:traceTo(state.trace, v9, v10)
+		self.fx:traceTo(state.trace, v13, v14)
 	end
 
-	local snapped = sprites:snap(v9)
-	local snapped2 = sprites:snap(v10)
+	local snapped = sprites:snap(v13)
+	local snapped2 = sprites:snap(v14)
 
 	if snapped ~= state.sx or snapped2 ~= state.sy then
 		state.sx = snapped
@@ -304,14 +375,14 @@ function FxShots:place(state, p: number, p2: number)
 	end
 
 	if state.smokeEvery and state.x then
-		local v11 = p - state.x
-		local v12 = p2 - state.y
-		state.smokeLeft -= math.sqrt(v11 * v11 + v12 * v12)
+		local v15 = p - state.x
+		local v16 = p2 - state.y
+		state.smokeLeft -= math.sqrt(v15 * v15 + v16 * v16)
 
 		if state.smokeLeft <= 0 then
 			state.smokeLeft += state.smokeEvery
-			local tail, v13 = self:tailOf(state)
-			self:smoke(tail, v13, state.smokeColor, 2)
+			local tail, v17 = self:tailOf(state)
+			self:smoke(tail, v17, state.smokeColor, 2)
 		end
 	end
 
@@ -361,31 +432,31 @@ function FxShots:claimMuzzle(p: number?, p2: number?, list)
 	table.clear(list)
 end
 
-function FxShots:turn(state, degrees: number)
-	state.degrees = degrees
+function FxShots:turn(state, p: number)
+	state.degrees = p
 	local frame = state.frame
 	local flipped = state.flipped
 
 	if state.directional then
-		local v9 = math.round(degrees / 22.5)
-		state.dir = v9 % 16
+		local v13 = math.round(p / 22.5)
+		state.dir = v13 % 16
 		frame = state.dir * state.perDirection + 1
-		local v10 = snapOff() and 0 or math.round((degrees - v9 * 22.5) / 0.5) * 0.5 -- inferred equivalent call
+		local v14 = snapOff() and 0 or math.round((p - v13 * 22.5) / 0.5) * 0.5 -- inferred equivalent call
 
-		if v10 ~= state.rest then
-			state.rest = v10
-			state.holder.Rotation = v10
+		if v14 ~= state.rest then
+			state.rest = v14
+			state.holder.Rotation = v14
 		end
 	elseif state.rotate then
-		state.dir = math.round(degrees / 22.5) % 16
-		local v9 = math.round(degrees / 0.5) * 0.5
+		state.dir = math.round(p / 22.5) % 16
+		local v13 = math.round(p / 0.5) * 0.5
 
-		if v9 ~= state.rest then
-			state.rest = v9
-			state.holder.Rotation = v9
+		if v13 ~= state.rest then
+			state.rest = v13
+			state.holder.Rotation = v13
 		end
 	elseif state.flip then
-		flipped = math.cos((math.rad(degrees))) < 0
+		flipped = math.cos((math.rad(p))) < 0
 	end
 
 	if frame ~= state.frame or flipped ~= state.flipped then
@@ -399,13 +470,18 @@ function FxShots:turn(state, degrees: number)
 	end
 
 	if state.missile then
-		local tail, v9 = self:tailOf(state)
+		local tail, v13 = self:tailOf(state)
 		self.missileTail = self.missileTail or {}
 		local missileTail = self.missileTail
 		local missileTail2 = self.missileTail
 		missileTail[1] = tail
-		missileTail2[2] = v9
+		missileTail2[2] = v13
 		self.hasTail = true
+	end
+
+	if state.tailOn and state.tailAt ~= p then
+		state.tailAt = p
+		self:layTail(state)
 	end
 end
 
@@ -425,65 +501,104 @@ function FxShots:layGlow(data)
 	local glow = data.glow
 	local sprite = data.sprite
 	local scale = data.scale
+	local glowScale = data.glowScale or 1
 	local frame = sprite.frames[1]
-	local v9 = frame[3]
-	local v10 = frame[4]
+	local v13 = frame[3]
+	local v14 = frame[4]
 
-	local v11 = ((frame[5] or 0) + v9 / 2 - sprite.anchor[1]) * scale
-	local v12 = ((frame[6] or 0) + v10 / 2 - sprite.anchor[2]) * scale
+	local v15 = ((frame[5] or 0) + v13 / 2 - sprite.anchor[1]) * scale
+	local v16 = ((frame[6] or 0) + v14 / 2 - sprite.anchor[2]) * scale
 
 	if data.glowRound then
-		local v13 = math.max(v9, v10) * (glowSpec.round or 2) * scale
+		local v17 = math.max(v13, v14) * (glowSpec.round or 2) * scale * glowScale
 		glow.Rotation = 0
-		glow.Size = UDim2.fromOffset(v13, v13)
+		glow.Size = UDim2.fromOffset(v17, v17)
 
 		if data.flipped then
-			v11 = -v11
+			v15 = -v15
 		end
 
-		glow.Position = UDim2.fromOffset(v11, v12)
+		glow.Position = UDim2.fromOffset(v15, v16)
 	else
 		local rotation = data.dir * 360 / 16
-		local v13 = math.cos((math.rad(rotation)))
-		local v14 = math.sin((math.rad(rotation)))
+		local v17 = math.cos((math.rad(rotation)))
+		local v18 = math.sin((math.rad(rotation)))
 		glow.Rotation = rotation
 		glow.Size = UDim2.fromOffset(
-			(v9 * glowSpec.long + glowSpec.pad) * scale,
-			(v10 * glowSpec.thick + glowSpec.pad / 2) * scale
+			(v13 * glowSpec.long + glowSpec.pad) * scale * glowScale,
+			(v14 * glowSpec.thick + glowSpec.pad / 2) * scale * glowScale
 		)
-		glow.Position = UDim2.fromOffset(v13 * v11 - v14 * v12, v14 * v11 + v13 * v12)
+
+		glow.Position = UDim2.fromOffset(v17 * v15 - v18 * v16, v18 * v15 + v17 * v16)
 	end
 end
 
 function FxShots:shotStyle(data, p)
-	local shotSprite = self:shotSprite(data, p)
+	local v13 = self:shotSprite(data, p)
 	local shot = self.shot
 
-	if not shotSprite or data.projectile and not v6[shot.spriteName] then
-		return shotSprite
+	if v13 and (not data.projectile or v10[shot.spriteName]) then
+		local glow
+
+		if p then
+			glow = color2
+		elseif shot.machine then
+			glow = color3
+		elseif data.glowColor then
+			glow = data.glowColor
+		elseif data.flashColor then
+			glow = data.flashColor
+		elseif data.bulletTint and data.color then
+			glow = data.bulletColor or data.color
+		else
+			glow = color6
+		end
+
+		shot.glow = glow
+
+		shot.glowRound = data.projectile ~= nil or data.orb == true
 	end
 
-	local glow
-
-	if p then
-		glow = color2
-	elseif shot.machine then
-		glow = color3
-	elseif data.glowColor then
-		glow = data.glowColor
-	elseif data.flashColor then
-		glow = data.flashColor
-	elseif data.bulletTint and data.color then
-		glow = data.bulletColor or data.color
-	else
-		glow = color6
+	if v13 and data.element and not p and data.pellets > 1 then
+		shot.glowScale = data.projectile and 0.9 or 0.55
 	end
 
-	shot.glow = glow
+	if not v13 or not data.element or p or not shot.spriteName then
+		return v13
+	end
 
-	shot.glowRound = data.projectile ~= nil or data.orb == true
+	if v3[shot.spriteName] then
+		local v14 = Recolor.get(self.sprites, shot.spriteName, data.bulletColor, v5[shot.spriteName])
 
-	return shotSprite
+		if v14 then
+			shot.color = color
+			v13 = v14
+		end
+	end
+
+	if not v3[shot.spriteName] or v4[shot.spriteName] then
+		shot.tailColor = data.bulletColor
+		shot.smokeEvery = nil
+	end
+
+	shot.glow = data.glowColor
+	shot.glowRound = shot.glowRound or data.projectile ~= nil
+
+	return v13
+end
+
+function FxShots:warmElement(p)
+	if not (p.element and p.bulletColor) then
+		return
+	end
+
+	self:shotSprite(p, nil)
+	local spriteName = self.shot.spriteName
+	table.clear(self.shot)
+
+	if spriteName and v3[spriteName] then
+		Recolor.get(self.sprites, spriteName, p.bulletColor, v5[spriteName])
+	end
 end
 
 function FxShots:shotSprite(data, p)
@@ -492,13 +607,13 @@ function FxShots:shotSprite(data, p)
 	table.clear(shot)
 
 	if data.machine then
-		local v9 = data.machineSprite and sprites:get(data.machineSprite)
+		local v13 = data.machineSprite and sprites:get(data.machineSprite)
 
-		if v9 then
+		if v13 then
 			shot.color = color
 			shot.noJuice = true
 			shot.scale = data.bulletScale
-			return v9
+			return v13
 		else
 			local fxBulletMachine = sprites:get("fx_bullet_machine")
 
@@ -512,43 +627,44 @@ function FxShots:shotSprite(data, p)
 	end
 
 	local bulletSprites = data.bulletSprites
-	local v9
+	local spriteName
 
 	if bulletSprites then
-		v9 = bulletSprites[math.random(#bulletSprites)]
+		spriteName = bulletSprites[math.random(#bulletSprites)]
 	else
-		v9 = data.bulletSprite
+		spriteName = data.bulletSprite
 	end
 
-	local v10 = v9 and sprites:get(v9)
+	local v13 = spriteName and sprites:get(spriteName)
 
-	if v10 then
+	if v13 then
+		shot.spriteName = spriteName
 		local color7 = if p then color2 else color
 		shot.color = color7
 		shot.scale = data.bulletScale
 		shot.rotate = data.bulletRotate == true
-		return v10
+		return v13
 	else
 		local projectile = data.projectile
 
 		if projectile then
-			local spriteName = v2[projectile.pixel or projectile.icon]
-			local v11
+			local spriteName2 = v2[projectile.pixel or projectile.icon]
+			local v14
 
-			if spriteName then
-				v11 = sprites:get(spriteName)
+			if spriteName2 then
+				v14 = sprites:get(spriteName2)
 			end
 
-			if not v11 then
+			if not v14 then
 				return nil
 			end
 
-			local frame = v11.frames[1]
-			local v12 = projectile.size / (math.max(frame[3], frame[4]) * sprites.unit)
+			local frame = v14.frames[1]
+			local v15 = projectile.size / (math.max(frame[3], frame[4]) * sprites.unit)
 
-			shot.scale = projectile.pixelScale or math.max(1, (math.floor(v12 + 0.4)))
-			shot.flip = v3[spriteName] == true
-			shot.spriteName = spriteName
+			shot.scale = projectile.pixelScale or math.max(1, (math.floor(v15 + 0.4)))
+			shot.flip = v7[spriteName2] == true
+			shot.spriteName = spriteName2
 
 			if data.trail == "soul" then
 				shot.smokeEvery = 34
@@ -558,7 +674,7 @@ function FxShots:shotSprite(data, p)
 				shot.smokeColor = color4
 			end
 
-			return v11
+			return v14
 		end
 
 		if data.orb then
@@ -568,29 +684,30 @@ function FxShots:shotSprite(data, p)
 		if data.bolt then
 			local color7 = if p then color2 else color
 			shot.color = color7
+			shot.spriteName = "fx_bullet_blaster"
 			return sprites:get("fx_bullet_blaster")
 		else
 			if data.trail and data.trail ~= "none" then
 				return nil
 			end
 
-			local v11
+			local v14
 
 			if data.bulletKind then
-				v11 = `fx_bullet_{data.bulletKind}`
+				v14 = `fx_bullet_{data.bulletKind}`
 			elseif (data.pellets or 1) > 1 then
-				v11 = "fx_bullet_pellet"
+				v14 = "fx_bullet_pellet"
 			elseif data.slot == 4 then
-				v11 = "fx_bullet_minigun"
+				v14 = "fx_bullet_minigun"
 			elseif data.slot == 3 then
-				v11 = "fx_bullet_rifle"
+				v14 = "fx_bullet_rifle"
 			else
-				v11 = "fx_bullet_pistol"
+				v14 = "fx_bullet_pistol"
 			end
 
-			local v12 = (data.bulletTint or p) and sprites:get(`{v11}_tint`)
+			local v15 = (data.bulletTint or p) and sprites:get(`{v14}_tint`)
 
-			if v12 then
+			if v15 then
 				local color7
 
 				if p then
@@ -600,7 +717,7 @@ function FxShots:shotSprite(data, p)
 				end
 
 				shot.color = color7
-				return v12
+				return v15
 			else
 				local color7
 
@@ -614,18 +731,18 @@ function FxShots:shotSprite(data, p)
 
 				shot.color = color7
 
-				return sprites:get(v11) or sprites:get("fx_bullet")
+				return sprites:get(v14) or sprites:get("fx_bullet")
 			end
 		end
 	end
 end
 
 function FxShots:throw(fromX: number, fromY: number, toX: number, toY: number, p: number, p2: string, p3: number?): boolean
-	local v9 = p3 and p3 < 26 and "fx_proj_bomblet" or v4[p2]
+	local v13 = p3 and p3 < 26 and "fx_proj_bomblet" or v8[p2]
 	local sprite
 
-	if v9 then
-		sprite = self.sprites:get(v9)
+	if v13 then
+		sprite = self.sprites:get(v13)
 	end
 
 	if not sprite then
@@ -642,14 +759,14 @@ function FxShots:throw(fromX: number, fromY: number, toX: number, toY: number, p
 	local flipped = toX < fromX
 	Sprites.reset(entry.slot)
 	self.sprites:apply(entry.slot, sprite, 1, flipped)
-	local v10 = v5[p2]
+	local v14 = v9[p2]
 
-	if v10 then
+	if v14 then
 		entry.glow = entry.glow or Glow.label(entry.holder, 0)
 
 		if Glow.take(entry, "orb") then
 			local frame = sprite.frames[1]
-			Glow.round(entry, math.max(frame[3], frame[4]) * entry.glowSpec.round, v10)
+			Glow.round(entry, math.max(frame[3], frame[4]) * entry.glowSpec.round, v14)
 		end
 	end
 
@@ -681,21 +798,21 @@ function FxShots.update(p, p2: number)
 	local sprites = p.sprites
 
 	for i = #thrown, 1, -1 do
-		local v9 = thrown[i]
-		v9.age += p2
-		local v10 = v9.age / v9.duration
+		local v13 = thrown[i]
+		v13.age += p2
+		local v14 = v13.age / v13.duration
 
-		if v10 >= 1 then
-			Glow.off(v9.entry)
-			v9.pool:release(v9.entry)
+		if v14 >= 1 then
+			Glow.off(v13.entry)
+			v13.pool:release(v13.entry)
 			thrown[i] = thrown[#thrown]
 			thrown[#thrown] = nil
 		else
-			local v11 = v9.fromX + (v9.toX - v9.fromX) * v10
-			local v12 = v9.fromY + (v9.toY - v9.fromY) * v10 - 280 * v10 * (1 - v10)
-			v9.entry.holder.Position = UDim2.fromScale(sprites:snap(v11), sprites:snap(v12))
-			local v13 = math.floor(v9.age * v9.fps + v9.phase) % #v9.sprite.frames + 1
-			sprites:apply(v9.entry.slot, v9.sprite, v13, v9.flipped)
+			local v15 = v13.fromX + (v13.toX - v13.fromX) * v14
+			local v16 = v13.fromY + (v13.toY - v13.fromY) * v14 - 280 * v14 * (1 - v14)
+			v13.entry.holder.Position = UDim2.fromScale(sprites:snap(v15), sprites:snap(v16))
+			local v17 = math.floor(v13.age * v13.fps + v13.phase) % #v13.sprite.frames + 1
+			sprites:apply(v13.entry.slot, v13.sprite, v17, v13.flipped)
 		end
 	end
 end
@@ -724,16 +841,16 @@ function FxShots:install(state, p, p2)
 
 	local spawn = p.spawn
 	function p.spawn(p3, startX: number, startY: number, p4: number, data, p5, ...)
-		local v9 = #p3.list
+		local v13 = #p3.list
 		spawn(p3, startX, startY, p4, data, p5, ...)
 
-		if #p3.list <= v9 then
+		if #p3.list <= v13 then
 			return
 		end
 
-		local v10 = self:shotStyle(data, p5)
+		local v14 = self:shotStyle(data, p5)
 
-		if not v10 then
+		if not v14 then
 			return
 		end
 
@@ -742,12 +859,19 @@ function FxShots:install(state, p, p2)
 		local juice = self.fx.juice
 
 		if juice and not self.shot.machine and not self.shot.noJuice and Juice.on() then
-			local bulletSprite, v11 = juice:bulletSprite(v10, true, self.shot.color)
-			v10 = bulletSprite or v10
+			local bulletSprite, v15 = juice:bulletSprite(v14, true, self.shot.color)
+			v14 = bulletSprite or v14
 
-			if v11 then
+			if v15 then
 				self.shot.color = color
 			end
+		end
+
+		if
+			data.element
+			and not (data.bulletSprite or data.bulletSprites or data.projectile or data.orb or data.bolt)
+		then
+			self.shot.scale = 1.5
 		end
 
 		local glow = self.shot.glow
@@ -765,7 +889,7 @@ function FxShots:install(state, p, p2)
 		item.pool:release(item.visual)
 		local visual = proxyPool:acquire()
 		local record = records[visual]
-		self:dress(record, v10, self.shot)
+		self:dress(record, v14, self.shot)
 		local trace
 
 		if data.traceLine and not data.machine then
@@ -777,23 +901,23 @@ function FxShots:install(state, p, p2)
 
 		if glow then
 			local glowRound = self.shot.glowRound
-			local v11
+			local v15
 
 			if self.shot.machine or self.shot.noJuice then
-				v11 = "bulletMachine"
+				v15 = "bulletMachine"
 			elseif data.glowKind then
 				if item.mine then
-					v11 = data.glowKind
+					v15 = data.glowKind
 				else
-					v11 = data.glowKind .. "Ally"
+					v15 = data.glowKind .. "Ally"
 				end
 			elseif glowRound then
-				v11 = item.mine and "orb" or "orbAlly"
+				v15 = item.mine and "orb" or "orbAlly"
 			else
-				v11 = item.mine and "bullet" or "bulletAlly"
+				v15 = item.mine and "bullet" or "bulletAlly"
 			end
 
-			self:glowOn(record, v11, glow)
+			self:glowOn(record, v15, glow)
 		end
 
 		record.startX = startX
@@ -811,7 +935,7 @@ function FxShots:install(state, p, p2)
 			self.machineFlash = true
 		end
 
-		if record.smokeEvery then
+		if record.smokeEvery or record.tailOn then
 			item.trailEvery = nil
 		end
 	end
@@ -829,13 +953,13 @@ function FxShots:install(state, p, p2)
 
 	if p2 and fxProjMissile then
 		local proxyPool2 = self:proxyPool(6)
-		local v9 = { missile = true }
+		local v13 = { missile = true }
 		p2.missilePool = {
 			acquire = function(_)
-				local v10 = proxyPool2:acquire()
-				self:dress(records[v10], fxProjMissile, v9)
+				local v14 = proxyPool2:acquire()
+				self:dress(records[v14], fxProjMissile, v13)
 				self.hasTail = false
-				return v10
+				return v14
 			end,
 			release = function(self, p3)
 				proxyPool2:release(p3)

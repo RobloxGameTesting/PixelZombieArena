@@ -107,8 +107,54 @@ function EscapeViews:holder(p, p2: number, p3: number, p4: number)
 	return holder
 end
 
-function EscapeViews.isBoarded(p, p2: number): boolean
-	return p.boarded[p2] == true
+function EscapeViews.isBoarded(data, p: number): boolean
+	if data.boarded[p] == true then
+		return true
+	elseif data.predicted == nil then
+		return false
+	else
+		return p == data.matchView.slot
+	end
+end
+
+function EscapeViews:predictBoard(predicted: number)
+	local matchView = self.matchView
+
+	if self.predicted then
+		if self.boarded[matchView.slot] then
+			self.predicted = nil
+		elseif predicted - self.predicted > 1.5 or matchView.me.downed then
+			self.predicted = nil
+			matchView.boardedAt = nil
+		end
+	else
+		local landing = self.landing
+		local localPlayer = matchView.localPlayer
+
+		if
+			self.state ~= "landed"
+			or not landing
+			or not localPlayer
+			or matchView.boardedAt
+			or matchView.jailedAt
+			or matchView.me.downed
+			or self.boarded[matchView.slot]
+		then
+			return
+		end
+
+		local radius = overseer.escape.radius
+		local v9 = (localPlayer.x - landing.x) ^ 2 + (localPlayer.y - landing.y) ^ 2
+
+		if radius * radius < v9 then
+			return
+		end
+
+		self.predicted = predicted
+		matchView.boardedAt = { x = landing.x, y = landing.y }
+		localPlayer:setPosition(landing.x, landing.y)
+		Sounds.play("Place", 0.6, 1.2)
+	end
 end
 
 function EscapeViews:meltdown(flag: boolean?)
@@ -602,7 +648,21 @@ function EscapeViews:onBoard(p)
 
 	self.boarded[slot] = true
 	local matchView = self.matchView
-	Sounds.play("Place", 0.6, 1.2)
+	local v9
+
+	if slot == matchView.slot then
+		v9 = self.predicted ~= nil
+	else
+		v9 = false
+	end
+
+	if slot == matchView.slot then
+		self.predicted = nil
+	end
+
+	if not v9 then
+		Sounds.play("Place", 0.6, 1.2)
+	end
 
 	if slot == matchView.slot and self.landing then
 		matchView.boardedAt = { x = self.landing.x, y = self.landing.y }
@@ -655,6 +715,7 @@ function EscapeViews:update(value: number)
 	end
 
 	local now = self:now()
+	self:predictBoard(now)
 	local sprites = self:sprites()
 	local hatch = self.hatch
 
@@ -1388,6 +1449,7 @@ function EscapeViews:destroy()
 	end
 
 	self.matchView.boardedAt = nil
+	self.predicted = nil
 end
 
 return EscapeViews

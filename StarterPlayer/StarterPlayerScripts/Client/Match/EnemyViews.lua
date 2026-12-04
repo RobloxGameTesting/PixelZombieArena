@@ -53,32 +53,34 @@ local color10 = Color3.fromRGB(255, 90, 30)
 
 local color11 = Color3.fromRGB(255, 70, 45)
 
+local color12 = Color3.fromRGB(196, 160, 255)
+
 local gas = Poison.colors.gas
 
 local v2 = { Poison.colors.gas, Poison.colors.rim }
 
 local gas2 = Poison.colors.gas
 
-local color12 = Color3.fromRGB(150, 255, 110)
+local color13 = Color3.fromRGB(150, 255, 110)
 
 local Blood = Snapshot.EnemyFlag.Blood
 
-local color13 = Color3.fromRGB(206, 242, 255)
-local color14 = Color3.fromRGB(160, 214, 240)
+local color14 = Color3.fromRGB(206, 242, 255)
+local color15 = Color3.fromRGB(160, 214, 240)
 
-local color15 = Color3.fromRGB(255, 140, 50)
+local color16 = Color3.fromRGB(255, 140, 50)
 
 local v3 = { Color3.fromRGB(56, 148, 255), Color3.fromRGB(110, 236, 255), Color3.fromRGB(236, 255, 255) }
 
-local color16 = Color3.fromRGB(46, 40, 36)
+local color17 = Color3.fromRGB(46, 40, 36)
 
-local color17 = Color3.fromRGB(30, 27, 25)
+local color18 = Color3.fromRGB(30, 27, 25)
 
-local color18 = Color3.fromRGB(255, 250, 220)
+local color19 = Color3.fromRGB(255, 250, 220)
 
-local color19 = Color3.fromRGB(255, 220, 120)
+local color20 = Color3.fromRGB(255, 220, 120)
 
-local color20 = Color3.fromRGB(190, 232, 255)
+local color21 = Color3.fromRGB(190, 232, 255)
 
 local function turnFigure(figure, rotation: number) -- 3 equivalent calls inferred from this helper
 	local body = figure.body
@@ -93,33 +95,33 @@ local function turnFigure(figure, rotation: number) -- 3 equivalent calls inferr
 	end
 end
 
-local color21 = Color3.fromRGB(255, 224, 130)
+local color22 = Color3.fromRGB(255, 224, 130)
 
-local color22 = Color3.fromRGB(255, 214, 24)
+local color23 = Color3.fromRGB(255, 214, 24)
 
-local color23 = Color3.fromRGB(255, 170, 60)
+local color24 = Color3.fromRGB(255, 170, 60)
 local v4 = { Color3.fromRGB(120, 114, 106), Color3.fromRGB(86, 80, 74), Color3.fromRGB(60, 56, 52) }
-local color24 = Color3.fromRGB(70, 66, 62)
+local color25 = Color3.fromRGB(70, 66, 62)
 local isStudio = RunService:IsStudio()
 
-local color25 = Color3.fromRGB(28, 20, 22)
-local color26 = Color3.fromRGB(16, 10, 12)
-local color27 = Color3.fromRGB(255, 232, 196)
+local color26 = Color3.fromRGB(28, 20, 22)
+local color27 = Color3.fromRGB(16, 10, 12)
+local color28 = Color3.fromRGB(255, 232, 196)
 local udim = UDim.new(0, 2)
 
-local color28 = Color3.fromRGB(96, 214, 84)
-local color29 = Color3.fromRGB(240, 200, 60)
-local color30 = Color3.fromRGB(226, 52, 46)
+local color29 = Color3.fromRGB(96, 214, 84)
+local color30 = Color3.fromRGB(240, 200, 60)
+local color31 = Color3.fromRGB(226, 52, 46)
 
-local color31 = Color3.fromRGB(44, 34, 36)
+local color32 = Color3.fromRGB(44, 34, 36)
 
-local function barColors(color32: Color3, flag: boolean)
+local function barColors(color33: Color3, flag: boolean)
 	if not flag then
-		return ColorSequence.new(color32:Lerp(Color3.new(1, 1, 1), 0.35), color32)
+		return ColorSequence.new(color33:Lerp(Color3.new(1, 1, 1), 0.35), color33)
 	end
 
-	local lerped = color32:Lerp(Color3.new(1, 1, 1), 0.5)
-	local lerped2 = color32:Lerp(Color3.new(0, 0, 0), 0.18)
+	local lerped = color33:Lerp(Color3.new(1, 1, 1), 0.5)
+	local lerped2 = color33:Lerp(Color3.new(0, 0, 0), 0.18)
 	return ColorSequence.new({
 		ColorSequenceKeypoint.new(0, lerped),
 		ColorSequenceKeypoint.new(0.499, lerped),
@@ -165,11 +167,11 @@ for _, enemy in Enemies do
 	intoSet[enemy.split.into] = true
 end
 
-local color32 = Color3.fromRGB(172, 142, 106)
+local color33 = Color3.fromRGB(172, 142, 106)
 
 local HIT_DIRECT = Snapshot.HIT_DIRECT
 local HIT_CRIT = Snapshot.HIT_CRIT
-local color33 = Color3.fromRGB(255, 220, 40)
+local color34 = Color3.fromRGB(255, 220, 40)
 local HIT_SLOT_MASK = Snapshot.HIT_SLOT_MASK
 local Hurt = Snapshot.EnemyFlag.Hurt
 local maxValue = 0
@@ -191,6 +193,7 @@ function EnemyViews.new(matchView)
 	object.layer = matchView.view.layers.Enemies
 	object.views = {}
 	object.heated = {}
+	object.charmed = {}
 
 	object.climbing = {}
 	object.pools = {}
@@ -238,7 +241,7 @@ function EnemyViews.new(matchView)
 		end
 
 		local label = Glow.label(v18, 0)
-		label.ImageColor3 = color15
+		label.ImageColor3 = color16
 		label.Size = UDim2.fromOffset(64, 64)
 		label.Position = UDim2.fromOffset(0, -18)
 		return {
@@ -279,7 +282,7 @@ function EnemyViews.new(matchView)
 
 		local v18 = {
 			AnchorPoint = Vector2.new(0.5, 1),
-			BackgroundColor3 = color25,
+			BackgroundColor3 = color26,
 			BackgroundTransparency = unit and 0 or 0.1,
 			BorderSizePixel = 0,
 			ZIndex = 950000,
@@ -289,7 +292,7 @@ function EnemyViews.new(matchView)
 		local v20 = Create("Frame", v18, {
 			v19,
 			Create("UIStroke", {
-				Color = color26,
+				Color = color27,
 				Thickness = unit or 1,
 				Transparency = unit and 0 or 0.15
 			})
@@ -299,7 +302,7 @@ function EnemyViews.new(matchView)
 			Create("Frame", {
 				Name = "BackTop",
 				Size = UDim2.fromScale(1, 0.5),
-				BackgroundColor3 = color31,
+				BackgroundColor3 = color32,
 				BorderSizePixel = 0,
 				ZIndex = 1,
 				Parent = v20
@@ -308,7 +311,7 @@ function EnemyViews.new(matchView)
 
 		local v21 = {
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = color27,
+			BackgroundColor3 = color28,
 			BorderSizePixel = 0,
 			ZIndex = 2,
 			Parent = v20
@@ -320,7 +323,7 @@ function EnemyViews.new(matchView)
 			v23 = Create("Frame", {
 				Position = UDim2.fromScale(0, 0.5),
 				Size = UDim2.fromScale(1, 0.5),
-				BackgroundColor3 = color27:Lerp(Color3.new(0, 0, 0), 0.18),
+				BackgroundColor3 = color28:Lerp(Color3.new(0, 0, 0), 0.18),
 				BorderSizePixel = 0,
 				ZIndex = 2
 			})
@@ -344,7 +347,7 @@ function EnemyViews.new(matchView)
 			fill = v26,
 			gradient = Create("UIGradient", {
 				Rotation = 90,
-				Color = barColors(color28, unit ~= nil),
+				Color = barColors(color29, unit ~= nil),
 				Parent = v26
 			}),
 			colorShare = 1
@@ -386,7 +389,7 @@ function EnemyViews:beginSnapshot()
 	self.snapshotIndex += 1
 end
 
-local v18 = { "t1", "t2", "t3" }
+local v18 = { "t1", "t2", "t3", "t4" }
 local v19 = { "lap2", "lap3" }
 local v20 = { Color3.fromRGB(230, 220, 90), Color3.fromRGB(255, 175, 80), Color3.fromRGB(205, 200, 190) }
 local v21 = { Color3.fromRGB(170, 185, 215), Color3.fromRGB(110, 225, 180) }
@@ -405,6 +408,10 @@ local function variantOf(p: string, p2, p3: number)
 		return v19[p3], v24 and v24[p3] or v21[p3]
 	end
 
+	if p2.set == 3 then
+		return v18[p3], nil
+	end
+
 	local v24 = v18[p3]
 
 	if p2.set then
@@ -414,11 +421,25 @@ local function variantOf(p: string, p2, p3: number)
 	return v24, v20[p3]
 end
 
-function EnemyViews.climbLook(_, p: string?, value: number?)
+function EnemyViews:tierOf(p, p2: number, p3: string?)
+	if p2 ~= 3 or p.set ~= 3 or (self.matchView.wave or 0) < Waves.mummyTier4From then
+		return p2
+	end
+
+	local pixel = self.matchView.pixel
+
+	if p3 and pixel and pixel.sprites:get(`{p3}_t4`) then
+		return 4
+	end
+
+	return p2
+end
+
+function EnemyViews:climbLook(p: string?, value: number?)
 	local v24 = p and Enemies[p]
 
 	if v24 then
-		return variantOf(p, v24, value or 0)
+		return variantOf(p, v24, self:tierOf(v24, value or 0, `zombie_{p}`))
 	end
 
 	return nil, nil
@@ -485,7 +506,12 @@ function EnemyViews:apply(id: number, p: number, flags: number, hangX: number, h
 				figure.action = enemy.action
 			end
 
-			figure:setVariant(variantOf(enemyType, enemy, (v25 or map and map.raid) and 0 or value or 0))
+			local names = figure.names
+			figure:setVariant(variantOf(
+				enemyType,
+				enemy,
+				(v25 or map and map.raid) and 0 or self:tierOf(enemy, value or 0, names and names.normal)
+			))
 		end
 
 		local v25
@@ -496,6 +522,7 @@ function EnemyViews:apply(id: number, p: number, flags: number, hangX: number, h
 
 		figure:setPalette(v25)
 		figure:setScale(1)
+		figure.fullSpeed = enemy.boss == true
 
 		if enemy.hover then
 			figure.idleAnimate = true
@@ -615,6 +642,7 @@ function EnemyViews.onSpit(p, p2: number, p3: number)
 	end
 end
 
+local color35 = Color3.fromRGB(120, 180, 255)
 local function startFlash(p, time: number, flash: number, flashMix: number?) -- 6 equivalent calls inferred from this helper
 	if time < (p.flashReadyAt or -1e999) then
 		return
@@ -694,6 +722,51 @@ function EnemyViews.blueBurn(p, p2: number, p3: number)
 	if view then
 		view.blueBurnUntil = math.max(view.blueBurnUntil or 0, p.time + p3 + 0.6)
 	end
+end
+
+function EnemyViews.perkIce(p, items, p2: number)
+	for _, item in items do
+		local view = p.views[item]
+
+		if view then
+			view.perkIceUntil = p.time + p2
+		end
+	end
+end
+
+function EnemyViews.zapAt(data, p: number, p2: number)
+	local candidates = data.candidates
+	local v24 = 1936
+	local v25 = nil
+
+	for i = 1, data.hash:query(p, p2, 44, candidates) do
+		local candidate = candidates[i]
+		local v26 = (candidate.x - p) ^ 2 + (candidate.y - p2) ^ 2
+
+		if not (v26 < v24) then
+			continue
+		end
+
+		v25 = candidate
+		v24 = v26
+	end
+
+	if v25 and data.time >= (v25.zapReady or 0) then
+		local zapUntil = data.time + 0.1
+		local zapReady = data.time + 0.55
+		v25.zapUntil = zapUntil
+		v25.zapReady = zapReady
+	end
+end
+
+function EnemyViews.positionOf(p, p2: number)
+	local view = p.views[p2]
+
+	if view then
+		return view.x, view.y
+	end
+
+	return nil, nil
 end
 
 function EnemyViews:setElite(p: number, p2: string)
@@ -1171,11 +1244,11 @@ function EnemyViews:endSnapshot()
 							local v33 = v28 and self:heavyGun(view.lastHitSlot)
 
 							if v29 then
-								effects:shards(view.x, view.y - view.radius * 0.6, view.radius, color13)
+								effects:shards(view.x, view.y - view.radius * 0.6, view.radius, color14)
 								effects:snowBurst(view.x, view.y - view.radius * 0.8, view.radius * 2, 2)
 
 								if not flag then
-									effects:splat(view.x, view.y + view.radius * 0.5, view.radius * 1.2, color14)
+									effects:splat(view.x, view.y + view.radius * 0.5, view.radius * 1.2, color15)
 								end
 
 								count += 1
@@ -1186,9 +1259,9 @@ function EnemyViews:endSnapshot()
 								v32.fromScale = 1.08
 								v32.toScale = 0.1
 							elseif railTarget then
-								effects:shards(view.x, view.y - view.radius * 0.6, view.radius, color19)
+								effects:shards(view.x, view.y - view.radius * 0.6, view.radius, color20)
 								Sounds.play("Disintegrate", matchView:volumeAt(view.x, view.y))
-								view.figure:setTint(color18)
+								view.figure:setTint(color19)
 								v32.timer = 0.22
 								v32.duration = 0.22
 								v32.fromScale = 1.18
@@ -1197,10 +1270,10 @@ function EnemyViews:endSnapshot()
 								effects:ash(view.x, view.y - view.radius * 0.5, view.radius)
 
 								if not (flag or v30 or self:ashPile(view)) then
-									effects:splat(view.x, view.y + view.radius * 0.5, view.radius * 1.4, color17)
+									effects:splat(view.x, view.y + view.radius * 0.5, view.radius * 1.4, color18)
 								end
 
-								view.figure:setTint(color16)
+								view.figure:setTint(color17)
 								v32.timer = 0.4
 								v32.duration = 0.4
 								v32.fromScale = 1
@@ -1223,25 +1296,37 @@ function EnemyViews:endSnapshot()
 								local radius = view.radius
 								local flags = view.flags
 								local v34 = view.def.set == 2 or mech
+								local v35 = view.def.skin == "sand"
 								local recipe = view.figure.recipe
-								local v35
+								local v36
 
 								if recipe and recipe.pivotY then
-									v35 = recipe.pivotY
+									v36 = recipe.pivotY
 								else
-									v35 = radius * 0.5
+									v36 = radius * 0.5
 								end
 
 								local function pop(x: number, y: number)
-									effects:burst(x, y, radius * (v33 and 1.3 or 1), color3)
-									local v37
+									local fx = matchView.pixel and matchView.pixel.fx
 
-									if not flag then
-										v37 = self:pixelFx()
+									if not (v35 and fx and fx:sandPoof(x, y, radius)) then
+										effects:burst(x, y, radius * (v33 and 1.3 or 1), color3)
 									end
 
-									if v37 then
-										v37:dustPile(x, y + v35, radius)
+									if v35 and fx and fx:bandageBits(x, y, radius) then
+										v34 = false
+									elseif v35 then
+										v34 = true
+									end
+
+									local v38
+
+									if not flag then
+										v38 = self:pixelFx()
+									end
+
+									if v38 then
+										v38:dustPile(x, y + v36, radius)
 									end
 
 									if v34 and matchView.pixel and matchView.pixel.fx then
@@ -1271,41 +1356,41 @@ function EnemyViews:endSnapshot()
 									end
 								end
 
-								local v37
-
-								if matchView.juice then
-									v37 = matchView:juice()
-								end
-
 								local v38
 
-								if v37 == nil then
-									v38 = false
-								else
-									v38 = not flag and (not isStudio or Workspace:GetAttribute("KillKnockOff") ~= true)
+								if matchView.juice then
+									v38 = matchView:juice()
+								end
 
-									if v38 then
+								local v39
+
+								if v38 == nil then
+									v39 = false
+								else
+									v39 = not flag and (not isStudio or Workspace:GetAttribute("KillKnockOff") ~= true)
+
+									if v39 then
 										if view.hitDirAt == nil then
-											v38 = false
+											v39 = false
 										else
-											v38 = self.time - view.hitDirAt < 0.35
+											v39 = self.time - view.hitDirAt < 0.35
 										end
 									end
 								end
 
-								local wait = not (v37 and v28) and 0 or self:killStop(view.lastHitSlot)
-								local v40 = LowEnd.pick(24, 14, 0)
-								local v41
+								local wait = not (v38 and v28) and 0 or self:killStop(view.lastHitSlot)
+								local v41 = LowEnd.pick(24, 14, 0)
+								local v42
 
-								if v38 or wait > 0 then
-									v41 = self.flying < v40
+								if v39 or wait > 0 then
+									v42 = self.flying < v41
 								else
-									v41 = false
+									v42 = false
 								end
 
-								local v42 = not flag and self:canReactDeath(view)
+								local v43 = not flag and self:canReactDeath(view)
 
-								if v41 or v42 then
+								if v42 or v43 then
 									v32.pop = pop
 									local x = view.x
 									local y = view.y
@@ -1313,13 +1398,13 @@ function EnemyViews:endSnapshot()
 									v32.y = y
 									v32.age = 0
 
-									if v41 then
+									if v42 then
 										self.flying += 1
 										v32.counted = true
 										v32.stage = wait > 0 and "hold" or "fly"
 										v32.wait = wait
 
-										if v38 then
+										if v39 then
 											if isStudio then
 												self.layer:SetAttribute(
 													"Kill_fly",
@@ -1327,18 +1412,18 @@ function EnemyViews:endSnapshot()
 												)
 											end
 
-											local v44
+											local v45
 
 											if ZombieReact.stage() >= 1 then
-												v44 = math.clamp(ZombieReact.weightOf(view.def), 0.5, 1)
+												v45 = math.clamp(ZombieReact.weightOf(view.def), 0.5, 1)
 											else
-												v44 = math.clamp(20 / radius, 0.5, 1)
+												v45 = math.clamp(20 / radius, 0.5, 1)
 											end
 
-											local v45 = (v33 and 51 or 34) * v44
+											local v46 = (v33 and 51 or 34) * v45
 
-											local flyX = view.hitDirX * v45
-											local flyY = view.hitDirY * v45
+											local flyX = view.hitDirX * v46
+											local flyY = view.hitDirY * v46
 											v32.flyX = flyX
 											v32.flyY = flyY
 										end
@@ -1348,21 +1433,21 @@ function EnemyViews:endSnapshot()
 										v32.stage = "pop"
 									end
 
-									if v42 then
+									if v43 then
 										self.reacting += 1
 										v32.reacting = true
 										v32.checkKind = true
 										v32.radius = radius
 										v32.weight = ZombieReact.weightOf(view.def)
-										local v43
+										local v44
 
 										if self.time - view.lastHitAt < 0.35 then
-											v43 = matchView:gunOfSlot(view.lastHitSlot)
+											v44 = matchView:gunOfSlot(view.lastHitSlot)
 										else
-											v43 = false
+											v44 = false
 										end
 
-										v32.chain = v43 and v43.chains ~= nil
+										v32.chain = v44 and v44.chains ~= nil
 									end
 								else
 									pop(view.x, view.y)
@@ -1522,7 +1607,7 @@ function EnemyViews:hit(p: number, p2: number, p3: number, p4: number)
 		local v34
 
 		if v31 then
-			v34 = color33
+			v34 = color34
 		end
 
 		effects:damageNumber(x, v32, p2, v34, nil, v31)
@@ -1556,7 +1641,7 @@ function EnemyViews:hit(p: number, p2: number, p3: number, p4: number)
 		end
 
 		if self:heavyGun(lastHitSlot) then
-			matchView.effects:sparks(view.x, view.y - view.radius * 0.9, 0, color21, 4)
+			matchView.effects:sparks(view.x, view.y - view.radius * 0.9, 0, color22, 4)
 			Sounds.play("Hit", 1, 0.85)
 		else
 			Sounds.play("Hit", 0.7)
@@ -1782,7 +1867,7 @@ function EnemyViews:startReactDeath(state, stage: string, p)
 	local effects = self.matchView.effects
 
 	if stage == "shock" then
-		effects:sparks(state.x, state.y - state.radius, 0, color20, 4)
+		effects:sparks(state.x, state.y - state.radius, 0, color21, 4)
 		state.lit = nil
 	else
 		local x = state.x
@@ -2009,7 +2094,7 @@ function EnemyViews:bossBanner()
 	local hud = self.matchView.hud
 
 	if hud and hud.showBanner then
-		hud:showBanner("BOSS DOWN!", color22, 1.8)
+		hud:showBanner("BOSS DOWN!", color23, 1.8)
 	end
 end
 
@@ -2091,7 +2176,7 @@ function EnemyViews:bossBlast(data, p: number, p2: number)
 	end
 
 	if not (pixelFx and pixelFx:play(v30, v27, v28, { scale = scale })) then
-		self.matchView.effects:burst(v27, v28, radius * (v29 and 0.6 or 0.4), color23)
+		self.matchView.effects:burst(v27, v28, radius * (v29 and 0.6 or 0.4), color24)
 	end
 
 	self.matchView:shake(p2 * 4 + 3)
@@ -2158,7 +2243,7 @@ function EnemyViews:bossFinale(data)
 	end
 
 	if not v30 then
-		effects:burst(x, v27, radius * 2.2, color23)
+		effects:burst(x, v27, radius * 2.2, color24)
 		effects:ring(x, y, radius * 1.5, color4)
 	end
 
@@ -2173,12 +2258,12 @@ function EnemyViews:bossFinale(data)
 			x + (math.random() * 2 - 1) * radius,
 			v27 + (math.random() * 2 - 1) * radius * 0.6,
 			radius * (0.5 + math.random() * 0.4),
-			color24,
+			color25,
 			0.9 + math.random() * 0.5
 		)
 	end
 
-	effects:splat(x, y + radius * 0.3, radius * 2.6, color17)
+	effects:splat(x, y + radius * 0.3, radius * 2.6, color18)
 	matchView:shake(14)
 
 	Sounds.play("Explosion", 1.6, 0.75)
@@ -2263,7 +2348,7 @@ function EnemyViews:showHp(state, p: number, flag: boolean)
 
 		if state.bar.colorShare ~= 1 then
 			state.bar.colorShare = 1
-			state.bar.gradient.Color = barColors(color28, self.pixelUnit ~= nil)
+			state.bar.gradient.Color = barColors(color29, self.pixelUnit ~= nil)
 		end
 
 		state.barWidth = state.def.hpBar and 92 or math.clamp(state.radius * 1.8, 26, 64)
@@ -2312,9 +2397,9 @@ function EnemyViews:showHp(state, p: number, flag: boolean)
 		local v27
 
 		if state.hpShare > 0.5 then
-			v27 = color29:Lerp(color28, (state.hpShare - 0.5) * 2)
+			v27 = color30:Lerp(color29, (state.hpShare - 0.5) * 2)
 		else
-			v27 = color30:Lerp(color29, state.hpShare * 2)
+			v27 = color31:Lerp(color30, state.hpShare * 2)
 		end
 
 		bar.gradient.Color = barColors(v27, self.pixelUnit ~= nil)
@@ -2344,6 +2429,15 @@ function EnemyViews:heat(p: number, p2: number)
 	end
 
 	heated[p] = math.max(heated[p] or 0, p2)
+end
+
+function EnemyViews.charm(p, p2: number, p3: number?)
+	p.charmed[p2] = p3
+end
+
+function EnemyViews:isCharmed(p: number): boolean
+	local v27 = self.charmed[p]
+	return v27 ~= nil and (self.time or 0) < v27
 end
 
 function EnemyViews:update(p: number, time: number)
@@ -2544,7 +2638,18 @@ function EnemyViews:update(p: number, time: number)
 
 		local figure = view2.figure
 		figure:setFacing(view2.facing)
-		local v41 = bit32.band(view2.flags, Frozen) ~= 0
+		local v41
+
+		if bit32.band(view2.flags, Frozen) == 0 then
+			if view2.perkIceUntil == nil then
+				v41 = false
+			else
+				v41 = self.time < view2.perkIceUntil
+			end
+		else
+			v41 = true
+		end
+
 		local tint = nil
 		local mix = nil
 		local v44
@@ -2556,47 +2661,55 @@ function EnemyViews:update(p: number, time: number)
 		if v44 and math.floor(v44 * 2 * 2) % 2 == 0 then
 			tint = color5
 			mix = 0.6
-		elseif v38 then
-			tint = color4
-			mix = view2.flashMix
-		elseif bit32.band(view2.flags, Snapshot.EnemyFlag.Fuse) == 0 or math.floor(time * 12) % 2 ~= 0 then
-			if v41 then
-				tint = color7
-				mix = 0.6
-			elseif view2.poison > 0 and not fxPoisonAura then
-				tint = gas
-				mix = 0.2 + 0.06 * view2.poison
-			elseif bit32.band(view2.flags, Chilled) == 0 then
-				if tideViews and tideViews:isSoaked(k) then
-					tint = color9
-					mix = 0.32
-				else
-					local v45 = self.heated[k]
+		elseif view2.zapUntil == nil or not (self.time < view2.zapUntil) then
+			if v38 then
+				tint = color4
+				mix = view2.flashMix
+			elseif self.charmed[k] and time < self.charmed[k] then
+				tint = color12
+				mix = math.sin(time * 6 + k) * 0.12 + 0.55
+			elseif bit32.band(view2.flags, Snapshot.EnemyFlag.Fuse) == 0 or math.floor(time * 12) % 2 ~= 0 then
+				if v41 then
+					tint = color7
+					mix = 0.6
+				elseif view2.poison > 0 and not fxPoisonAura then
+					tint = gas
+					mix = 0.2 + 0.06 * view2.poison
+				elseif bit32.band(view2.flags, Chilled) == 0 then
+					if tideViews and tideViews:isSoaked(k) then
+						tint = color9
+						mix = 0.32
+					else
+						local v45 = self.heated[k]
 
-					if v45 then
-						local v46 = v45 - time
+						if v45 then
+							local v46 = v45 - time
 
-						if v46 > 0 then
-							local v47 = math.min(1, v46 / 0.2)
+							if v46 > 0 then
+								local v47 = math.min(1, v46 / 0.2)
 
-							if bit32.band(view2.flags, Blood) == 0 then
-								tint = color10
-								mix = v47 * 0.5
+								if bit32.band(view2.flags, Blood) == 0 then
+									tint = color10
+									mix = v47 * 0.5
+								else
+									tint = color11
+									mix = v47 * 0.6
+								end
 							else
-								tint = color11
-								mix = v47 * 0.6
+								self.heated[k] = nil
 							end
-						else
-							self.heated[k] = nil
 						end
 					end
+				else
+					tint = color8
+					mix = 0.3
 				end
 			else
-				tint = color8
-				mix = 0.3
+				tint = color6
 			end
 		else
-			tint = color6
+			tint = color35
+			mix = 0.75
 		end
 
 		figure:setTint(tint, mix)
@@ -2628,7 +2741,7 @@ function EnemyViews:update(p: number, time: number)
 
 			if not aura.entry.glowOn and Glow.take(aura.entry, "poisoned") then
 				local unit = sprites.unit
-				Glow.round(aura.entry, view2.radius * 3.4 / unit, color12, 0, -view2.radius * 0.9 / unit)
+				Glow.round(aura.entry, view2.radius * 3.4 / unit, color13, 0, -view2.radius * 0.9 / unit)
 			end
 
 			local v47 = v14[math.clamp(view2.poison, 1, #v14)]
@@ -2755,7 +2868,7 @@ function EnemyViews:update(p: number, time: number)
 					figure:setAction(view2.def.action)
 				end
 
-				self.matchView.effects:dust(v35, v36 + 2, view2.radius * 2.2, color32)
+				self.matchView.effects:dust(v35, v36 + 2, view2.radius * 2.2, color33)
 			elseif v55 >= 0 then
 				if not leap.jumping and figure.hasAction and figure:hasAction("jump") then
 					leap.jumping = true
@@ -2816,8 +2929,17 @@ function EnemyViews:update(p: number, time: number)
 		)
 
 		figure:setDepth(math.floor((v53 + v56) / 4) + 100000)
+		local v57
 
-		local v57 = bit32.band(view2.flags, Stunned) ~= 0
+		if bit32.band(view2.flags, Stunned) == 0 then
+			if view2.dizzyUntil == nil then
+				v57 = false
+			else
+				v57 = self.time < view2.dizzyUntil
+			end
+		else
+			v57 = true
+		end
 
 		if v57 and not view2.dizzy and self.dizzyTotal < 60 then
 			self.dizzyTotal += 1
@@ -2879,7 +3001,7 @@ function EnemyViews:update(p: number, time: number)
 						if blue then
 							imageColor = v3[1]
 						else
-							imageColor = color15
+							imageColor = color16
 						end
 
 						glow.ImageColor3 = imageColor
@@ -2998,7 +3120,7 @@ function EnemyViews.pushOut(data, p: number, p2: number, p3: number)
 		local v29 = p3 + candidate.radius
 		local v30 = v27 * v27 + v28 * v28
 
-		if not (v30 < v29 * v29 and v30 > 1e-6) then
+		if not (v30 < v29 * v29) or not (v30 > 1e-6) or candidate.def.flyerOnlyPush then
 			continue
 		end
 
@@ -3011,18 +3133,18 @@ function EnemyViews.pushOut(data, p: number, p2: number, p3: number)
 	return total, total2
 end
 
-function EnemyViews.findNear(data, p: number, p2: number, p3: number, list)
+function EnemyViews:findNear(p: number, p2: number, p3: number, list)
 	table.clear(list)
-	local candidates = data.candidates
+	local candidates = self.candidates
 	local count = 0
 
-	for i = 1, data.hash:query(p, p2, p3 + (data.maxRadius or maxValue), candidates) do
+	for i = 1, self.hash:query(p, p2, p3 + (self.maxRadius or maxValue), candidates) do
 		local candidate = candidates[i]
 		local v27 = candidate.x - p
 		local v28 = candidate.y - p2
 		local v29 = p3 + candidate.radius
 
-		if not (v27 * v27 + v28 * v28 <= v29 * v29) then
+		if not (v27 * v27 + v28 * v28 <= v29 * v29) or self:isCharmed(candidate.id) then
 			continue
 		end
 
@@ -3033,13 +3155,13 @@ function EnemyViews.findNear(data, p: number, p2: number, p3: number, list)
 	return count
 end
 
-function EnemyViews.findTouching(data, p: number, p2: number, p3: number, p4)
-	local candidates = data.candidates
+function EnemyViews:findTouching(p: number, p2: number, p3: number, p4)
+	local candidates = self.candidates
 
-	for i = 1, data.hash:query(p, p2, p3 + (data.maxRadius or maxValue), candidates) do
+	for i = 1, self.hash:query(p, p2, p3 + (self.maxRadius or maxValue), candidates) do
 		local candidate = candidates[i]
 
-		if p4[candidate] then
+		if p4[candidate] or self:isCharmed(candidate.id) then
 			continue
 		end
 
@@ -3055,16 +3177,17 @@ function EnemyViews.findTouching(data, p: number, p2: number, p3: number, p4)
 	return nil
 end
 
-function EnemyViews.findTouchingBody(data, p: number, p2: number, p3: number, p4: number, p5)
+function EnemyViews:findTouchingBody(p: number, p2: number, p3: number, p4: number, p5)
 	local v27 = math.max(PixelBody.MAX_UP, p3)
 	local v28 = math.max(PixelBody.MAX_DOWN, -p3)
-	local candidates = data.candidates
+	local candidates = self.candidates
 
-	for i = 1, data.hash:query(p, p2 + (v27 - v28) / 2, (v27 + v28) / 2 + p4 + (data.maxRadius or maxValue), candidates) do
+	for i = 1, self.hash:query(p, p2 + (v27 - v28) / 2, (v27 + v28) / 2 + p4 + (self.maxRadius or maxValue), candidates) do
 		local candidate = candidates[i]
 
 		if
 			not p5[candidate]
+			and not self:isCharmed(candidate.id)
 			and PixelBody.touches(candidate.x, candidate.y, candidate.radius, candidate.typeId, p, p2, p3, p4)
 		then
 			return candidate

@@ -2,6 +2,8 @@ local Players = game:GetService("Players")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
+local ReplicatedStorage2 = game:GetService("ReplicatedStorage")
+local Places = require(ReplicatedStorage2.Shared.Defs.Places)
 
 local flag = false
 local v = nil
@@ -30,7 +32,7 @@ local function read()
 	local result2 = {}
 
 	for _, v8 in result do
-		if not (typeof(v8) == "table" and typeof(v8.VisitorId) == "number" and v8.PlaceId == game.PlaceId) then
+		if not (typeof(v8) == "table" and typeof(v8.VisitorId) == "number" and Places.ours(v8.PlaceId)) then
 			continue
 		end
 

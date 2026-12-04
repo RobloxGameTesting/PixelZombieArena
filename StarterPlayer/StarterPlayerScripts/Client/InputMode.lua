@@ -78,10 +78,11 @@ local v2 = "mouse"
 local flag = false
 local v3 = {}
 local v4 = {}
-local v5 = { [Enum.KeyCode.Thumbstick1] = Vector2.zero, [Enum.KeyCode.Thumbstick2] = Vector2.zero }
-local v6 = {}
+local v5 = {}
+local v6 = nil
 local v7 = {}
-local v8 = { on = false, sticks = {}, held = {} }
+local v8 = {}
+local v9 = { on = false, sticks = {}, held = {} }
 
 local function deadZone(p) -- 3 equivalent calls inferred from this helper
 	local vector2 = Vector2.new(p.X, p.Y)
@@ -90,19 +91,19 @@ local function deadZone(p) -- 3 equivalent calls inferred from this helper
 		return Vector2.zero
 	end
 
-	local v9 = math.min(1, (vector2.Magnitude - 0.2) / 0.8)
-	return vector2.Unit * v9
+	local v10 = math.min(1, (vector2.Magnitude - 0.2) / 0.8)
+	return vector2.Unit * v10
 end
 
 local function setMode(p: string)
-	if v8.on and p ~= "gamepad" or p == v2 then
+	if v9.on and p ~= "gamepad" or p == v2 then
 		return
 	end
 
 	v2 = p
 
 	if p ~= "gamepad" then
-		table.clear(v6)
+		table.clear(v7)
 	end
 
 	for _, callback in table.clone(v3) do
@@ -116,6 +117,27 @@ local function emitPress(p, flag2: boolean, flag3: boolean)
 	end
 end
 
+local function letGo(p)
+	if p then
+		v5[p] = nil
+	else
+		table.clear(v5)
+	end
+
+	local v10 = {}
+
+	for k, v11 in v7 do
+		if not p or v11 == p then
+			table.insert(v10, k)
+		end
+	end
+
+	for _, v11 in v10 do
+		v7[v11] = nil
+		emitPress(v11, false, true)
+	end
+end
+
 function InputMode.get()
 	return v2
 end
@@ -125,7 +147,7 @@ function InputMode.isGamepad(): boolean
 end
 
 function InputMode.isDev()
-	return v8.on
+	return v9.on
 end
 
 function InputMode.tenFoot()
@@ -156,11 +178,12 @@ function InputMode.onPress(callback)
 end
 
 function InputMode.stick(p)
-	if v8.on and v8.sticks[p] then
-		return v8.sticks[p]
+	if v9.on and v9.sticks[p] then
+		return v9.sticks[p]
 	end
 
-	return v5[p] or Vector2.zero
+	local v10 = v6 and v5[v6]
+	return v10 and v10[p] or Vector2.zero
 end
 
 function InputMode.screenStick(p)
@@ -169,19 +192,19 @@ function InputMode.screenStick(p)
 end
 
 function InputMode.isHeld(p)
-	return v6[p] == true or v8.on and v8.held[p] == true
+	return v7[p] ~= nil or v9.on and v9.held[p] == true
 end
 
 function InputMode.image(p)
-	local v9 = v7[p]
+	local v10 = v8[p]
 
-	if v9 == nil then
+	if v10 == nil then
 		local success, imageForKeyCode = pcall(UserInputService.GetImageForKeyCode, UserInputService, p)
-		v9 = (not success or typeof(imageForKeyCode) ~= "string") and "" or imageForKeyCode
-		v7[p] = v9
+		v10 = (not success or typeof(imageForKeyCode) ~= "string") and "" or imageForKeyCode
+		v8[p] = v10
 	end
 
-	return v9
+	return v10
 end
 
 function InputMode.shortName(p)
@@ -189,27 +212,27 @@ function InputMode.shortName(p)
 end
 
 local function readDevPad(localPlayer)
-	v8.on = localPlayer:GetAttribute("DevPad") == true
-	table.clear(v8.sticks)
+	v9.on = localPlayer:GetAttribute("DevPad") == true
+	table.clear(v9.sticks)
 	local devPadStick = localPlayer:GetAttribute("DevPadStick")
 
 	if typeof(devPadStick) == "string" then
-		local v9 = {}
+		local v10 = {}
 
 		for k in string.gmatch(devPadStick, "[-%d%.]+") do
-			table.insert(v9, tonumber(k) or 0)
+			table.insert(v10, tonumber(k) or 0)
 		end
 
-		local sticks = v8.sticks
+		local sticks = v9.sticks
 		local thumbstick1 = Enum.KeyCode.Thumbstick1
-		sticks[thumbstick1] = deadZone(Vector2.new(v9[1] or 0, v9[2] or 0)) -- inferred equivalent call
-		local sticks2 = v8.sticks
+		sticks[thumbstick1] = deadZone(Vector2.new(v10[1] or 0, v10[2] or 0)) -- inferred equivalent call
+		local sticks2 = v9.sticks
 		local thumbstick2 = Enum.KeyCode.Thumbstick2
-		sticks2[thumbstick2] = deadZone(Vector2.new(v9[3] or 0, v9[4] or 0)) -- inferred equivalent call
+		sticks2[thumbstick2] = deadZone(Vector2.new(v10[3] or 0, v10[4] or 0)) -- inferred equivalent call
 	end
 
-	local held = v8.held
-	v8.held = {}
+	local held = v9.held
+	v9.held = {}
 	local devPadHold = localPlayer:GetAttribute("DevPadHold")
 
 	if typeof(devPadHold) == "string" then
@@ -219,20 +242,20 @@ local function readDevPad(localPlayer)
 			end)
 
 			if success and result then
-				v8.held[result] = true
+				v9.held[result] = true
 			end
 		end
 	end
 
-	if v8.on then
-		for k in v8.held do
+	if v9.on then
+		for k in v9.held do
 			if not held[k] then
 				emitPress(k, true, false)
 			end
 		end
 
 		for k in held do
-			if not v8.held[k] then
+			if not v9.held[k] then
 				emitPress(k, false, false)
 			end
 		end
@@ -259,7 +282,8 @@ function InputMode.start()
 
 		if set[userInputType] then
 			if not set3[input.KeyCode] then
-				v6[input.KeyCode] = true
+				v7[input.KeyCode] = userInputType
+				v6 = userInputType
 				setMode("gamepad")
 				emitPress(input.KeyCode, true, gameProcessed)
 			end
@@ -274,10 +298,23 @@ function InputMode.start()
 
 		if set[userInputType] then
 			if set3[input.KeyCode] then
-				local keyCode = input.KeyCode
-				v5[keyCode] = deadZone(input.Position) -- inferred equivalent call
+				local v10 = v5[userInputType]
 
-				if Vector2.new(input.Position.X, input.Position.Y).Magnitude > 0.5 then
+				if not v10 then
+					v10 = {}
+					v5[userInputType] = v10
+				end
+
+				local v11 = v10[input.KeyCode]
+				local v12 = deadZone(input.Position) -- inferred equivalent call
+				v10[input.KeyCode] = v12
+				local v13 = Vector2.new(input.Position.X, input.Position.Y).Magnitude > 0.5
+
+				if v6 == nil or v13 and (v11 == nil or v11.Magnitude <= 0.37499999999999994) then
+					v6 = userInputType
+				end
+
+				if v13 then
 					setMode("gamepad")
 				end
 			end
@@ -287,32 +324,48 @@ function InputMode.start()
 	end)
 	UserInputService.InputEnded:Connect(function(input, gameProcessed: boolean)
 		if set[input.UserInputType] and not set3[input.KeyCode] then
-			v6[input.KeyCode] = nil
+			v7[input.KeyCode] = nil
 			emitPress(input.KeyCode, false, gameProcessed)
 		end
 	end)
 
 	UserInputService.GamepadConnected:Connect(function()
-		table.clear(v7)
+		table.clear(v8)
+	end)
+	UserInputService.GamepadDisconnected:Connect(function(p)
+		letGo(p)
+
+		if v6 == p then
+			v6 = nil
+		end
+	end)
+	GuiService.MenuOpened:Connect(function()
+		letGo(nil)
+	end)
+	GuiService.MenuClosed:Connect(function()
+		table.clear(v5)
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		letGo(nil)
 	end)
 
 	if RunService:IsStudio() then
 		local localPlayer = Players.LocalPlayer
 		readDevPad(localPlayer)
-		local v9 = nil
+		local v10 = nil
 		localPlayer.AttributeChanged:Connect(function(p: string)
 			if p == "DevPad" or p == "DevPadStick" or p == "DevPadHold" then
 				readDevPad(localPlayer)
-			elseif p == "DevPadPress" and v8.on then
+			elseif p == "DevPadPress" and v9.on then
 				local devPadPress = localPlayer:GetAttribute("DevPadPress")
 
 				if typeof(devPadPress) == "string" then
-					local v10 = string.match(devPadPress, "^(%w+)#?%d*$")
+					local v11 = string.match(devPadPress, "^(%w+)#?%d*$")
 
-					if v10 and devPadPress ~= v9 then
-						v9 = devPadPress
+					if v11 and devPadPress ~= v10 then
+						v10 = devPadPress
 						local success, result = pcall(function()
-							return Enum.KeyCode[v10]
+							return Enum.KeyCode[v11]
 						end)
 
 						if success and result then

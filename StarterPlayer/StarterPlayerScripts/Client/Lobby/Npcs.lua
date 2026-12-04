@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local CampEvent = require(ReplicatedStorage.Shared.Defs.CampEvent)
+local Merchant = require(ReplicatedStorage.Shared.Defs.Merchant)
+local Sprites = require(script.Parent.Parent.Pixel.Sprites)
 local Plaza = require(ReplicatedStorage.Shared.Defs.Plaza)
 local Create = require(script.Parent.Parent.UI.Create)
 local Gamepad = require(script.Parent.Parent.Gamepad)
@@ -17,7 +19,18 @@ local Style = require(script.Parent.Parent.UI.Style)
 local color = Style.color
 local font = Style.font
 
+local color2 = Color3.fromRGB(60, 56, 70)
+
 local v = {
+	{ name = "camp_MerchantRug", dx = 0, dy = 5, ground = true },
+	{ name = "camp_MerchantLantern", dx = -82, dy = 24, shadow = 8 },
+	{ name = "camp_MerchantChest", dx = -58, dy = 34, shadow = 12 },
+	{ name = "camp_MerchantBundle", dx = -38, dy = 50, shadow = 12 }
+}
+
+local color3 = Color3.fromRGB(18, 15, 28)
+
+local v2 = {
 	Armory = "pistol",
 	UpgradeShop = "upgrade",
 	ClassShop = "crown",
@@ -194,20 +207,21 @@ end
 
 Npcs.createPrompt = createPrompt
 
-function Npcs.new(data, actions)
+function Npcs.new(lobbyView, actions)
 	local object = setmetatable({}, Npcs)
+	object.lobbyView = lobbyView
 	object.actions = actions
 	object.views = {}
 	object.active = nil
 	object.fallback = nil
-	local layers = data.view.layers
+	local layers = lobbyView.view.layers
 	object.Character = CharacterArt.class()
 
-	local v2 = CampEvent.state(workspace:GetServerTimeNow()) == "live"
-	local v3 = select(2, CampEvent.state(workspace:GetServerTimeNow()))
+	local v3 = CampEvent.state(workspace:GetServerTimeNow()) == "live"
+	local v4 = select(2, CampEvent.state(workspace:GetServerTimeNow()))
 
 	for k, npc in Plaza.npcs do
-		if not (not npc.event or v2 and v3 and v3.id == npc.event) then
+		if not (not npc.event or v3 and v4 and v4.id == npc.event) then
 			continue
 		end
 
@@ -233,7 +247,7 @@ function Npcs.new(data, actions)
 		prompt.Position = UDim2.fromScale(npc.x, npc.y + -66)
 		local bubble, bubbleText = createBubble(layers.Text)
 		bubble.Position = UDim2.fromScale(npc.x, npc.y + -66 - 30)
-		local v4 = {
+		local v5 = {
 			npc = npc,
 			character = character,
 			nameLabel = nameLabel,
@@ -249,30 +263,30 @@ function Npcs.new(data, actions)
 		if npc.pet then
 			local new = PetFollow.new
 			local players = layers.Players
-			local v5
+			local v6
 
 			if CharacterArt.pixel() then
-				v5 = character.sprites
+				v6 = character.sprites
 			end
 
-			v4.pet = new(players, v5)
-			v4.pet:setPet(npc.pet.id)
-			v4.petX = npc.x + npc.pet.dx
-			v4.petY = npc.y + npc.pet.dy
-			v4.pet:setDepth(math.floor(v4.petY / 4) + 1000)
-			v4.petHopAt = v4.breath % 6
+			v5.pet = new(players, v6)
+			v5.pet:setPet(npc.pet.id)
+			v5.petX = npc.x + npc.pet.dx
+			v5.petY = npc.y + npc.pet.dy
+			v5.pet:setDepth(math.floor(v5.petY / 4) + 1000)
+			v5.petHopAt = v5.breath % 6
 		end
 
 		prompt.Activated:Connect(function()
-			object:interact(v4)
+			object:interact(v5)
 		end)
-		table.insert(object.views, v4)
+		table.insert(object.views, v5)
 	end
 
 	for _, interactable in Plaza.interactables do
 		if
-			interactable.livePrompt and v2
-			or not (not interactable.event or v2 and v3 and v3.id == interactable.event)
+			interactable.livePrompt and v3
+			or not (not interactable.event or v3 and v4 and v4.id == interactable.event)
 		then
 			continue
 		end
@@ -280,14 +294,18 @@ function Npcs.new(data, actions)
 		local prompt, promptScale = createPrompt(layers.Text, interactable.prompt)
 
 		prompt.Position = UDim2.fromScale(interactable.promptX or interactable.x, interactable.promptY)
-		local v4 = { npc = interactable, object = true, prompt = prompt, promptScale = promptScale }
+		local v5 = { npc = interactable, object = true, prompt = prompt, promptScale = promptScale }
 		prompt.Activated:Connect(function()
-			object:interact(v4)
+			object:interact(v5)
 		end)
-		table.insert(object.views, v4)
+		table.insert(object.views, v5)
 	end
 
-	table.insert(data.connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if Plaza.merchant then
+		object:createMerchant(layers)
+	end
+
+	table.insert(lobbyView.connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if not gameProcessed and input.KeyCode == Enum.KeyCode.E then
 			object:press()
 		end
@@ -298,11 +316,11 @@ function Npcs.new(data, actions)
 			object:press(true)
 		end
 	end)
-	table.insert(data.connections, { Disconnect = disconnect })
+	table.insert(lobbyView.connections, { Disconnect = disconnect })
 
 	if Kit.isTouch() then
-		object:createTalkButton(data.hud.root)
-		data.hud:placeActionButton(object.talk.button)
+		object:createTalkButton(lobbyView.hud.root)
+		lobbyView.hud:placeActionButton(object.talk.button)
 	end
 
 	return object
@@ -324,11 +342,11 @@ function Npcs:createTalkButton(parent)
 			end
 		end
 
-		local size, v2 = PixelUi.size("ui_stick_base")
+		local size, v3 = PixelUi.size("ui_stick_base")
 		PixelUi.image("ui_stick_base", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(size * 6, v2 * 6),
+			Size = UDim2.fromOffset(size * 6, v3 * 6),
 			ZIndex = 0,
 			Parent = actionCircle
 		})
@@ -376,7 +394,7 @@ function Npcs:showTalkButton(p)
 	talk.button.Visible = p ~= nil or fallback ~= nil
 
 	if p then
-		Kit.setIcon(talk.icon, p.npc.icon or v[p.npc.opens] or "shop")
+		Kit.setIcon(talk.icon, p.npc.icon or v2[p.npc.opens] or "shop")
 		talk.label.Text = p.npc.prompt
 	else
 		if not fallback then
@@ -401,15 +419,15 @@ end
 
 function Npcs:press(flag: boolean?)
 	local actions = self.actions
-	local v2
+	local v3
 
 	if flag == true and actions.readyPlay ~= nil then
-		v2 = actions.readyPlay()
+		v3 = actions.readyPlay()
 	else
-		v2 = false
+		v3 = false
 	end
 
-	if not v2 then
+	if not v3 then
 		if self.active then
 			self:interact(self.active)
 			return
@@ -421,13 +439,13 @@ function Npcs:press(flag: boolean?)
 		end
 
 		if flag == true and actions.play ~= nil then
-			v2 = not actions.isBusy() and actions.play()
+			v3 = not actions.isBusy() and actions.play()
 		else
-			v2 = false
+			v3 = false
 		end
 	end
 
-	if v2 then
+	if v3 then
 		Sounds.play("UIClick")
 	end
 end
@@ -478,10 +496,15 @@ function Npcs.setDot(p, p2: string, visible: boolean)
 				})
 
 				local function place() -- 1 equivalent call inferred from this helper
-					nameDot2.Position = UDim2.new(0.5, nameLabel.TextBounds.X / 2 + 3, 0.5, 0)
+					local v3 = nameLabel.AbsoluteSize.X / nameLabel.Size.X.Offset
+
+					if v3 > 0 then
+						nameDot2.Position = UDim2.new(0.5, (nameLabel.TextBounds.X / 2 + 4) / v3, 0.5, 0)
+					end
 				end
 
 				place() -- inferred equivalent call
+				nameLabel:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 				nameLabel:GetPropertyChangedSignal("TextBounds"):Connect(place)
 				Kit.redDot(nameDot2, true, 12)
 
@@ -509,6 +532,210 @@ function Npcs:call(p: string, p2: string)
 	end
 end
 
+function Npcs:createMerchant(p)
+	local merchant = Plaza.merchant
+	local npc = Merchant.npc
+	local npc2 = {
+		id = "Merchant",
+		name = npc.name,
+		x = merchant.x,
+		y = merchant.y,
+		facing = merchant.facing,
+		range = merchant.range,
+		prompt = npc.prompt,
+		opens = "Merchant",
+		icon = Kit.hasIcon("merchant") and "merchant" or "shop",
+		greeting = npc.greetings[1]
+	}
+
+	local nameLabel = Create("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(npc2.x, npc2.y + -66),
+		Size = UDim2.fromOffset(160, 18),
+		BackgroundTransparency = 1,
+		FontFace = font.heavy,
+		Text = npc2.name,
+		TextSize = 14,
+		TextColor3 = color.buy,
+		TextStrokeTransparency = 0.4,
+		ZIndex = 1000000,
+		Visible = false,
+		Parent = p.Text
+	})
+
+	local prompt, promptScale = createPrompt(p.Text, npc2.prompt)
+	prompt.Position = UDim2.fromScale(npc2.x, npc2.y + -66)
+	local bubble, bubbleText = createBubble(p.Text)
+	bubble.Position = UDim2.fromScale(npc2.x, npc2.y + -66 - 30)
+	local merchantView = {
+		npc = npc2,
+		nameLabel = nameLabel,
+		prompt = prompt,
+		promptScale = promptScale,
+		bubble = bubble,
+		bubbleText = bubbleText,
+		bubbleTimer = 0,
+		near = false,
+		breath = 3.3,
+		merchant = true,
+		away = true,
+		greetIndex = 0
+	}
+
+	prompt.Activated:Connect(function()
+		self:interact(merchantView)
+	end)
+	table.insert(self.views, merchantView)
+	self.merchantView = merchantView
+	self.merchantLayer = p.Players
+end
+
+function Npcs:merchantPoof(p: number, p2: number, p3)
+	local lobbyView = self.lobbyView
+
+	if not (lobbyView.pixelFx and lobbyView.pixelFx:play("fx_decoy_poof", p, p2 + 14)) and lobbyView.effects then
+		lobbyView.effects:puff(p, p2 + 14 - 30, 64, color2, 0.6)
+	end
+
+	if p3 and math.abs(p3.x - p) + math.abs(p3.y - p2) < 700 then
+		Sounds.play(Sounds.has("NinjaPoof") and "NinjaPoof" or "Substitution")
+	end
+end
+
+function Npcs:buildMerchantStall(p)
+	self:clearMerchantStall()
+	local plaza = self.lobbyView.plaza
+	local pixel = plaza and plaza.pixel
+
+	if not pixel then
+		return
+	end
+
+	local layers = self.lobbyView.view.layers
+	local npc = p.npc
+	local unit = pixel.unit
+	local merchantStall = { guis = {}, animated = {}, camp = pixel }
+
+	for _, v3 in v do
+		local sprite = pixel:get(v3.name)
+		local v4 = if v3.ground then layers.Marks else layers.Players
+
+		if not (sprite and v4) then
+			continue
+		end
+
+		local v5 = npc.x + v3.dx
+		local v6 = npc.y + v3.dy
+		local v7 = v3.ground and 2 or math.floor(v6 / 4) + 1000
+		local place = pixel:place(v4, v3.name, v5, v6, v7)
+		table.insert(merchantStall.guis, place.label.Parent)
+
+		if #sprite.frames >= 2 then
+			table.insert(merchantStall.animated, { slot = place, sprite = sprite })
+		end
+
+		if not (v3.shadow and layers.Marks) then
+			continue
+		end
+
+		local merchantStallShadow = PixelUi.ellipse(layers.Marks, v3.shadow, 3, color3, color3, unit, 1, 0.6, 0.6)
+
+		merchantStallShadow.Name = "MerchantStallShadow"
+		merchantStallShadow.Position = UDim2.fromScale(pixel:gridX(v5) - v3.shadow / 2 * unit, pixel:gridY(v6) - unit)
+		table.insert(merchantStall.guis, merchantStallShadow)
+	end
+
+	if #merchantStall.guis > 0 then
+		self.merchantStall = merchantStall
+	end
+end
+
+function Npcs:clearMerchantStall()
+	local merchantStall = self.merchantStall
+
+	if not merchantStall then
+		return
+	end
+
+	self.merchantStall = nil
+
+	for _, v3 in merchantStall.guis do
+		v3:Destroy()
+	end
+end
+
+function Npcs:animateMerchantStall(p: number)
+	local merchantStall = self.merchantStall
+
+	if not merchantStall then
+		return
+	end
+
+	for _, v3 in merchantStall.animated do
+		local v4 = math.floor(p * Sprites.fps(v3.sprite, nil, 2)) + 1
+		merchantStall.camp.sprites:apply(v3.slot, v3.sprite, v4, false, 1, 0, 0)
+	end
+end
+
+function Npcs:updateMerchant(p: number, p2)
+	local merchantView = self.merchantView
+
+	if not merchantView or p < (self.merchantCheckAt or -1e999) then
+		return
+	end
+
+	self.merchantCheckAt = p + 0.5
+	local v3 = Players.LocalPlayer:GetAttribute("MerchantDev") ~= nil
+	local serverTimeNow = workspace:GetServerTimeNow()
+	local _, v4, v5 = Merchant.visit(serverTimeNow, v3)
+	local v6 = v4 and (Merchant.on() or v3)
+	local npc = merchantView.npc
+
+	if v6 and merchantView.away then
+		local clone = table.clone(Merchant.npc.look)
+		local hat
+
+		if Sprites.shared():get(`char_hat_{Merchant.npcHat}`) then
+			hat = Merchant.npcHat
+		else
+			hat = Merchant.npcHatFallback
+		end
+
+		clone.hat = hat
+		local character = self.Character.new(self.merchantLayer, clone, 76)
+		character:setFacing(npc.facing)
+		character:setPosition(UDim2.fromScale(npc.x, npc.y + 14))
+		character:setDepth(math.floor(npc.y / 4) + 1000)
+		merchantView.character = character
+		merchantView.away = false
+		merchantView.near = false
+		merchantView.saidBye = false
+		merchantView.poseAt = nil
+		merchantView.nameLabel.Visible = true
+		self:buildMerchantStall(merchantView)
+
+		if self.merchantStarted then
+			self:merchantPoof(npc.x, npc.y, p2)
+		end
+	elseif not (v6 or merchantView.away) then
+		self:merchantPoof(npc.x, npc.y, p2)
+		self:clearMerchantStall()
+		merchantView.character:destroy()
+		merchantView.character = nil
+		merchantView.away = true
+		merchantView.nameLabel.Visible = false
+		merchantView.bubble.Visible = false
+		merchantView.bubbleTimer = 0
+	end
+
+	self.merchantStarted = true
+
+	if v6 and not merchantView.away and merchantView.near and not merchantView.saidBye and v5 - serverTimeNow <= 4 then
+		merchantView.saidBye = true
+		self:say(merchantView, Merchant.npc.leaving)
+	end
+end
+
 function Npcs:interact(p)
 	if self.actions.isBusy() then
 		return
@@ -524,48 +751,60 @@ function Npcs:interact(p)
 end
 
 function Npcs:update(p: number, poseAt: number, p2)
-	local v2 = 1e999
+	self:updateMerchant(poseAt, p2)
+	self:animateMerchantStall(poseAt)
+	local v3 = 1e999
 	local active = nil
 
 	for _, view in self.views do
-		local npc = view.npc
-		local v3 = p2.x - npc.x
-		local v4 = p2.y - npc.y
-		local v5 = math.sqrt(v3 * v3 + v4 * v4)
+		if view.away then
+			continue
+		end
 
-		if v5 < (npc.range or 100) and v5 < v2 then
+		local npc = view.npc
+		local v4 = p2.x - npc.x
+		local v5 = p2.y - npc.y
+		local v6 = math.sqrt(v4 * v4 + v5 * v5)
+
+		if v6 < (npc.range or 100) and v6 < v3 then
 			active = view
-			v2 = v5
+			v3 = v6
 		end
 
 		if view.object then
 			continue
 		end
 
-		local near = v5 < 170
+		local near = v6 < 170
 
 		if near and not view.near then
-			local v6 = npc.greeting
+			local v7 = npc.greeting
+
+			if view.merchant then
+				local greetings = Merchant.npc.greetings
+				view.greetIndex += 1
+				v7 = greetings[(view.greetIndex - 1) % #greetings + 1]
+			end
 
 			if npc.id == "Gunsmith" and Players.LocalPlayer:GetAttribute("RescueGreet") then
 				Players.LocalPlayer:SetAttribute("RescueGreet", nil)
-				v6 = "Told you we'd make it! Grab some new guns from me."
+				v7 = "Told you we'd make it! Grab some new guns from me."
 			end
 
-			self:say(view, v6)
+			self:say(view, v7)
 		end
 
 		view.near = near
 		local character = view.character
-		local v6
+		local v7
 
-		if near and math.abs(v3) > 8 then
-			v6 = v3 > 0 and 1 or -1
+		if near and math.abs(v4) > 8 then
+			v7 = v4 > 0 and 1 or -1
 		else
-			v6 = npc.facing
+			v7 = npc.facing
 		end
 
-		character:setFacing(v6)
+		character:setFacing(v7)
 
 		if poseAt - (view.poseAt or -1e999) >= 1 / 15 then
 			view.poseAt = poseAt
@@ -601,7 +840,7 @@ function Npcs:update(p: number, poseAt: number, p2)
 			self.active.prompt.Visible = false
 
 			if self.active.nameLabel then
-				self.active.nameLabel.Visible = true
+				self.active.nameLabel.Visible = not self.active.away
 			end
 		end
 

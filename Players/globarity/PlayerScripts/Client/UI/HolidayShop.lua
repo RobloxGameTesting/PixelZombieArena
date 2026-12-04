@@ -135,7 +135,10 @@ end
 
 function HolidayShop:setProfile(profile)
 	self.profile = profile
-	self:refresh()
+
+	if self:isOpen() then
+		self:refresh()
+	end
 end
 
 function HolidayShop:openCrate()
@@ -195,7 +198,9 @@ function HolidayShop:onResults(p): boolean
 	if not (self.waiting or self.opening:isOpen()) then
 		local crates = self.lobbyView.menus and self.lobbyView.menus.Crates
 
-		if crates and crates.opening and crates.opening:isOpen() then
+		local series = crates and crates.opening and crates.opening:isOpen() and crates.opening.series
+
+		if series and series.id == p.series then
 			return false
 		end
 	end

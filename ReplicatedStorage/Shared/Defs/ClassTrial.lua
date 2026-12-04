@@ -509,14 +509,22 @@ ClassTrial.beats = {
 		{
 			slot = 3,
 			uses = 2,
-			card = "Send your wraiths at the crowd",
-			say = "Unleash the march!",
+			card = "Blast them with R. Those left fight for you!",
+			say = "Blast them! The ones left will fight for us!",
 			spawn = {
 				{
 					shape = "cluster",
 					distance = 450,
-					groups = { g("Walker", 20) },
-					speed = 0.6
+					groups = { g("Walker", 18) },
+					speed = 0.6,
+					survive = 1.1
+				},
+				{
+					shape = "cluster",
+					distance = 560,
+					groups = { g("Brute", 3) },
+					speed = 0.6,
+					survive = 2.5
 				}
 			}
 		}

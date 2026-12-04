@@ -31,7 +31,9 @@ Guns.rarities = {
 		upgradeBase = 2500
 	}
 }
-Guns.maxLevel = 5
+Guns.maxLevel = 7
+Guns.saveMax = 5
+Guns.abilityMax = 5
 Guns.damagePerLevel = 0.15
 Guns.dualOffset = 10
 Guns.list = {
@@ -1649,7 +1651,7 @@ Guns.list = {
 	{
 		id = "IceSkipper",
 		name = "Ice Skipper",
-		description = "Flings an ice disc that skips forward twice after it hits",
+		description = "Flings an ice disc that skips forward twice after it hits. Slows zombies a little.",
 		slot = 1,
 		rarity = "Uncommon",
 		price = 0,
@@ -1684,6 +1686,7 @@ Guns.list = {
 		bulletColor = Color3.fromRGB(200, 240, 255),
 		bulletTint = true,
 		bulletSprite = "fx_bullet_ice_disc",
+		chillTime = 1.5,
 		sparkColor = Color3.fromRGB(220, 245, 255),
 		casing = false,
 		shake = 1.2,
@@ -1696,7 +1699,7 @@ Guns.list = {
 	{
 		id = "Shatterblast",
 		name = "Shatterblast",
-		description = "Fires a heavy chunk of ice that shatters when it hits, spraying shards in every direction",
+		description = "Fires a heavy chunk of ice that shatters when it hits, spraying shards in every direction. Slows zombies a little.",
 		slot = 2,
 		rarity = "Rare",
 		price = 0,
@@ -1731,6 +1734,7 @@ Guns.list = {
 		bulletColor = Color3.fromRGB(210, 240, 255),
 		bulletTint = true,
 		bulletSprite = "fx_bullet_ice_chunk",
+		chillTime = 1.5,
 		sparkColor = Color3.fromRGB(220, 245, 255),
 		casing = false,
 		shake = 3,
@@ -1743,7 +1747,7 @@ Guns.list = {
 	{
 		id = "IcicleCrossbow",
 		name = "Icicle Crossbow",
-		description = "Heavy icicle bolts pierce three zombies and push each one back",
+		description = "Heavy icicle bolts pierce three zombies and push each one back. Slows zombies a little.",
 		slot = 3,
 		rarity = "Epic",
 		price = 0,
@@ -1773,6 +1777,7 @@ Guns.list = {
 		bulletColor = Color3.fromRGB(200, 238, 255),
 		bulletTint = true,
 		bulletSprite = "fx_bullet_ice_bolt",
+		chillTime = 1.5,
 		sparkColor = Color3.fromRGB(220, 245, 255),
 		casing = false,
 		shake = 1.8,
@@ -1785,7 +1790,7 @@ Guns.list = {
 	{
 		id = "FrostStaff",
 		name = "Frost Staff",
-		description = "An ice staff that rapid-fires ice lances. Every 8th lance is a giant one that pierces the whole line",
+		description = "An ice staff that rapid-fires ice lances. Every 8th lance is a giant one that pierces the whole line. Slows zombies a little.",
 		slot = 4,
 		rarity = "Legendary",
 		price = 0,
@@ -1821,6 +1826,7 @@ Guns.list = {
 		bulletColor = Color3.fromRGB(210, 244, 255),
 		bulletTint = true,
 		bulletSprite = "fx_bullet_ice_lance",
+		chillTime = 1.5,
 		sparkColor = Color3.fromRGB(220, 245, 255),
 		casing = false,
 		shake = 0.6,
@@ -1847,6 +1853,7 @@ Guns.boneSplinter = {
 Guns.iceShard = {
 	speed = 350,
 	range = 180,
+	chillTime = 1.5,
 	skipOrigin = true,
 	pierce = 0,
 	knockback = 30,
@@ -2006,9 +2013,88 @@ end
 
 Guns.upgradeSlotScale = { 1, 1.25, 1.5, 1.75 }
 
-Guns.upgradeLevelScale = { 1, 2, 4, 6, 9 }
+Guns.upgradeLevelScale = { 1, 2, 4, 6, 9, 13, 18 }
+function Guns.upgradeScale(p: number)
+	local upgradeLevelScale = Guns.upgradeLevelScale
+	return upgradeLevelScale[math.clamp(p + 1, 1, #upgradeLevelScale)]
+end
+
 function Guns.upgradePrice(p, p2: number)
-	return math.round(Guns.rarities[p.rarity].upgradeBase * (Guns.upgradeSlotScale[p.slot] or 1) * (Guns.upgradeLevelScale[p2 + 1] or p2 + 1) / 50) * 50
+	return math.round(Guns.rarities[p.rarity].upgradeBase * (Guns.upgradeSlotScale[p.slot] or 1) * Guns.upgradeScale(p2) / 50) * 50
+end
+
+function Guns.levelOf(p, p2: string)
+	local levels = p and p.levels
+	local v2
+
+	if typeof(levels) == "table" then
+		v2 = levels[p2]
+	end
+
+	if typeof(v2) ~= "number" or v2 ~= v2 or v2 < 1 then
+		return 0
+	end
+
+	local v3 = math.floor((math.min(v2, Guns.maxLevel)))
+
+	if v3 < Guns.saveMax then
+		return v3
+	end
+
+	local v4
+
+	if typeof(p.gunPlus) == "table" then
+		v4 = p.gunPlus[p2]
+	end
+
+	if typeof(v4) == "number" and v4 == v4 and not (v4 < 1) then
+		return (math.max(v3, (math.min(Guns.saveMax + math.floor(v4), Guns.maxLevel))))
+	end
+
+	return v3
+end
+
+function Guns.canPlus(p, p2: string): boolean
+	local gunPlus = p.gunPlus
+
+	if gunPlus == nil then
+		return true
+	end
+
+	if typeof(gunPlus) ~= "table" then
+		return false
+	end
+
+	for k in gunPlus do
+		if typeof(k) ~= "string" then
+			return false
+		end
+	end
+
+	return gunPlus[p2] == nil or typeof(gunPlus[p2]) == "number"
+end
+
+function Guns:setLevel(p: string, p2: number, flag: boolean?)
+	local v2 = math.clamp(math.floor(p2), 0, Guns.maxLevel)
+	local levels = self.levels
+	local v3
+
+	if v2 > 0 then
+		v3 = math.min(v2, Guns.saveMax)
+	end
+
+	levels[p] = v3
+	local v4 = v2 - Guns.saveMax
+
+	if v4 > 0 then
+		if self.gunPlus == nil then
+			self.gunPlus = {}
+		end
+
+		self.gunPlus[p] = v4
+	elseif flag and typeof(self.gunPlus) == "table" then
+		self.gunPlus[p] = nil
+	end
 end
 
 function Guns.levelBonus(p: number)
@@ -2021,7 +2107,7 @@ end
 
 local v2 = {}
 function Guns.at(p, value: number?)
-	local v3 = math.clamp(math.floor(value or 0), 0, Guns.maxLevel)
+	local v3 = math.clamp(math.floor(value or 0), 0, Guns.abilityMax)
 
 	if v3 == 0 or not p.upgrades then
 		return p
@@ -2083,7 +2169,7 @@ function Guns.shardReachLevel(p)
 	end
 
 	if shatterblast and v3 and p.shatterRange then
-		return (math.clamp(math.round((p.shatterRange / shatterblast.shatterRange - 1) / v3.step), 0, Guns.maxLevel))
+		return (math.clamp(math.round((p.shatterRange / shatterblast.shatterRange - 1) / v3.step), 0, Guns.abilityMax))
 	end
 
 	return 0
@@ -2109,7 +2195,7 @@ function Guns.shardReach(value: number)
 	end
 
 	local v4 = not v3 and 0 or v3.step
-	return shatterblast.shatterRange * (1 + v4 * math.clamp(value, 0, Guns.maxLevel))
+	return shatterblast.shatterRange * (1 + v4 * math.clamp(value, 0, Guns.abilityMax))
 end
 
 local object = setmetatable({}, { __mode = "k" })

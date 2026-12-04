@@ -280,6 +280,10 @@ function Music.setSpeed(playbackSpeed: number, value: number?)
 	end
 end
 
+function Music.duckScale()
+	return v7
+end
+
 function Music.setDuck(p: number, value: number?)
 	if p == v7 then
 		return

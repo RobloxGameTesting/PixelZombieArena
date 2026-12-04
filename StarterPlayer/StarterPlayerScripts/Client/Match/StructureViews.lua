@@ -866,10 +866,12 @@ function StructureViews.new(matchView)
 	object.bornAt = os.clock()
 	object.animated = {}
 	object.shaking = {}
+	object.barTimers = {}
 	object.byCell = {}
 	object.bunkers = {}
 	object.dropping = {}
 	object.handFlames = {}
+	object.ventFlames = {}
 	object.gearLevels = {}
 	object.masteryOf = {}
 	object.flameSoundPicks = {}
@@ -920,14 +922,14 @@ local function pixelRing(sprites, parent, p: number, color14: Color3, flag: bool
 	return ellipse, children2, children
 end
 
-local function setRingFill(state, p: string, items, p2: number) -- 1 equivalent call inferred from this helper
-	local v13 = math.round(p2 / 0.03) * 0.03
+local function setRingFill(p, p2: string, items, p3: number)
+	local v13 = math.round(p3 / 0.03) * 0.03
 
-	if state[p] == v13 then
+	if p[p2] == v13 then
 		return
 	end
 
-	state[p] = v13
+	p[p2] = v13
 
 	for _, item in items do
 		PixelUi.paintRun(item, nil, v13)
@@ -1199,7 +1201,10 @@ function StructureViews:showHp(state)
 	local v14 = state.hpShare < 0.999
 	local v15 = state.kind == "Bunker"
 
-	if (v14 or v15) and not state.hpBar then
+	local visible = v15
+		or v14 and (self.optOff or state.hpShare <= 0.35 or (state.hpShownUntil or 0) > (self.fxNow or 0))
+
+	if visible and not state.hpBar then
 		local hpWidth = v15 and 64 or 44
 		local v16 = not state.def.size and -30 or -state.def.size / 2 - 8
 
@@ -1240,7 +1245,17 @@ function StructureViews:showHp(state)
 	end
 
 	if state.hpBar then
-		state.hpBar.Visible = v14 or v15
+		if visible ~= state.hpBar.Visible then
+			if visible then
+				Pool.unpark(state.hpBar)
+			end
+
+			state.hpBar.Visible = visible
+
+			if not visible then
+				Pool.park(state.hpBar)
+			end
+		end
 
 		if state.hpGradient then
 			state.hpFill.Size = UDim2.fromScale(state.hpShare, 1)
@@ -1377,33 +1392,8 @@ function StructureViews:createJet(p, flag: boolean?)
 	local reach = 22 + (v16 - 22) / 0.8550440672644609
 
 	local speed = flag and 3.4 or math.min(1, 168 / (v16 - 22)) * 3.4
-	local puffs = {}
 
-	for _ = 1, math.clamp(math.round((reach - 22) / 9), 18, 48) do
-		local v17 = {
-			side = math.random() * 2 - 1,
-			size = 1,
-			last = 1,
-			shown = true
-		}
-
-		if ballSprite then
-			v17.frame = self.sprites:holder(v14, 2)
-			v17.scale = v17.frame:FindFirstChildOfClass("UIScale")
-			v17.grow = 1
-			local Sprites2 = require(script.Parent.Parent.Pixel.Sprites)
-			v17.slot = Sprites2.slot(v17.frame, 1)
-
-			if tint then
-				v17.slot.label.ImageColor3 = tint
-			end
-		else
-			v17.frame = part(v14, 0, 0, 1, 1, fire.stops[1][2], { round = true, z = 2 })
-		end
-
-		table.insert(puffs, v17)
-	end
-
+	local maxPuffs = math.clamp(math.round((reach - 22) / 9), 18, 48)
 	return {
 		root = v14,
 		glow = glow,
@@ -1414,7 +1404,10 @@ function StructureViews:createJet(p, flag: boolean?)
 		puffGrown = puffGrown,
 		puffFirst = puffFirst,
 		sideTurn = math.random(),
-		puffs = puffs,
+		puffs = {},
+		puffTint = tint,
+		maxPuffs = maxPuffs,
+		overSince = nil,
 		halfWidth = halfWidth,
 		reach = reach,
 		speed = speed,
@@ -1423,12 +1416,42 @@ function StructureViews:createJet(p, flag: boolean?)
 		stop = -1000000000,
 		emberTimer = 0,
 		visible = false,
-		puffsShown = #puffs,
+		puffsShown = 0,
 		parked = parkJet(v14) -- inferred equivalent call
 	}
 end
 
 local frozen = table.freeze({})
+
+function StructureViews:newPuff(state)
+	local puff = {
+		side = math.random() * 2 - 1,
+		size = 1,
+		last = 1,
+		shown = true
+	}
+
+	if state.ballSprite then
+		puff.frame = self.sprites:holder(state.root, 2)
+		puff.scale = puff.frame:FindFirstChildOfClass("UIScale")
+		puff.grow = 1
+		local Sprites2 = require(script.Parent.Parent.Pixel.Sprites)
+		puff.slot = Sprites2.slot(puff.frame, 1)
+
+		if state.puffTint then
+			puff.slot.label.ImageColor3 = state.puffTint
+		end
+
+		puff.alpha = 1
+		puff.slot.label.ImageTransparency = 1
+	else
+		puff.frame = part(state.root, 0, 0, 1, 1, state.fire.stops[1][2], { round = true, z = 2 })
+	end
+
+	state.puffsShown += 1
+	table.insert(state.puffs, puff)
+	return puff
+end
 
 function StructureViews:pixelBall(data, state, p, p2: number, p3: number, p4: number)
 	local sprites = self.sprites
@@ -1589,21 +1612,53 @@ function StructureViews:updateJet(data, flag: boolean, p: number, atOffsetX: num
 		local ballSprite = jet.ballSprite
 		local range = data.def.range
 		local nozzle = data.nozzle or 22
-		local v16 = jet.puffs
 		local reach = jet.reach
-		local v17 = math.min(p4, #v16)
+		local v16 = math.min(p4, jet.maxPuffs)
 
-		if v17 == 0 and jet.puffsShown == 0 then
-			v16 = frozen
+		while true do
+			local v17 = #jet.puffs
+			local v18 = if self.optOff then jet.maxPuffs else v16
+
+			if v17 < v18 then
+				self:newPuff(jet)
+			else
+				break
+			end
 		end
 
-		for k, v18 in v16 do
-			if v17 < k then
+		if v16 < #jet.puffs and not self.optOff then
+			jet.overSince = jet.overSince or p2
+
+			if p2 - jet.overSince >= 3 then
+				for i = #jet.puffs, v16 + 1, -1 do
+					local v17 = table.remove(jet.puffs, i)
+
+					if v17.shown then
+						jet.puffsShown -= 1
+					end
+
+					v17.frame:Destroy()
+				end
+
+				jet.overSince = nil
+			end
+		else
+			jet.overSince = nil
+		end
+
+		local v17 = jet.puffs
+
+		if v16 == 0 and jet.puffsShown == 0 then
+			v17 = frozen
+		end
+
+		for k, v18 in v17 do
+			if v16 < k then
 				if v18.shown then
 					setPuffShown(jet, v18, false) -- inferred equivalent call
 				end
 			else
-				local last = (p2 * speed + (k - 1) / v17) % 1
+				local last = (p2 * speed + (k - 1) / v16) % 1
 
 				if last < v18.last then
 					jet.sideTurn = (jet.sideTurn + 0.6180339887) % 1
@@ -1869,6 +1924,114 @@ function StructureViews:flameShot(p: number, def)
 	end
 end
 
+function StructureViews:flameVent(p: number, aim: number, value: number?): boolean
+	local view = self.views[p]
+
+	if not view or view.shown == false then
+		return false
+	end
+
+	local def = self.matchView:gearDefFor(view.owner, "FlameTurret") or Gear.FlameTurret
+	local v14 = self.ventFlames[p]
+
+	if v14 and v14.def ~= def then
+		v14.jet.root:Destroy()
+		v14 = nil
+	end
+
+	if not v14 then
+		v14 = {
+			def = def,
+			jet = self:createJet(def, true),
+			x = 0,
+			y = 0,
+			untilTime = 0
+		}
+		self.ventFlames[p] = v14
+	end
+
+	local v15 = math.cos(aim)
+	local v16 = math.sin(aim)
+	local v17, v18
+
+	if view.pixelPorts then
+		local pixelPorts = view.pixelPorts
+		local v19 = math.cos(aim)
+		local v20 = math.sin(aim)
+
+		local midpoint = (pixelPorts.slitY + pixelPorts.topY) / 2
+		local v21 = (pixelPorts.slitY - pixelPorts.topY) / 2
+		local v22 = math.min(pixelPorts.halfX / math.max(math.abs(v19), 0.001), v21 / math.max(math.abs(v20), 0.001))
+		local v23 = v19 * v22 - v20 * 0
+		local v24 = midpoint + v20 * v22 + v19 * 0
+
+		v17 = (view.pixelX or view.x) + v23
+		v18 = (view.pixelY or view.y) + v24
+	else
+		local v19, v20 = bunkerPort(view.def, aim, 0)
+		v17 = view.x + v19
+		v18 = view.y + v20
+	end
+
+	v14.x = v17 + v15 * -4
+	v14.y = v18 + v16 * -4
+	v14.aim = aim
+	v14.untilTime = self.matchView.time + math.max(0.4, value or 0)
+	return true
+end
+
+function StructureViews:jetDistance(p)
+	local matchView = self.matchView
+	local focusX = matchView.focusX or p.x
+	local focusY = matchView.focusY or p.y
+	return (p.x - focusX) ^ 2 + (p.y - focusY) ^ 2
+end
+
+function StructureViews:nearJetCut(jetCutAt: number, jetCutKeep: number)
+	if self.jetCutAt and jetCutAt - self.jetCutAt < 0.25 and self.jetCutKeep == jetCutKeep then
+		return self.jetCut
+	end
+
+	local v14 = {}
+
+	for _, v15 in self.animated do
+		if not (v15.jet and v15.shown and (v15.jet.visible or bit32.band(v15.flags, Firing) ~= 0)) then
+			continue
+		end
+
+		table.insert(v14, self:jetDistance(v15))
+	end
+
+	table.sort(v14)
+	local jetCut = jetCutKeep <= 0 and -1 or v14[jetCutKeep] or 1e999
+	self.jetCutAt = jetCutAt
+	self.jetCutKeep = jetCutKeep
+	self.jetCut = jetCut
+	return jetCut
+end
+
+function StructureViews:updateVentFlames(p: number, p2: number, p3: number, p4: number, flag: boolean)
+	for k, ventFlame in self.ventFlames do
+		local v14 = p < ventFlame.untilTime
+
+		if not (v14 or ventFlame.jet.visible) then
+			continue
+		end
+
+		local view = self.views[k]
+
+		if not view or view.shown == false then
+			v14 = false
+		end
+
+		local v15 = not (p4 > 0) and 0 or p3
+		p4 -= 1
+		self:updateJet(ventFlame, v14, math.deg(ventFlame.aim), 0, 0, p, p2, v15, flag)
+	end
+
+	return p4
+end
+
 function StructureViews.handJet(matchView, def)
 	local object = setmetatable({ sprites = matchView.sprites, matchView = matchView }, StructureViews)
 	return {
@@ -1999,11 +2162,17 @@ function StructureViews:setState(p: number, angle: number, hpShare: number, flag
 		end
 	end
 
-	if hpShare < view.hpShare - 0.001 then
+	local fxNow = self.fxNow or 0
+
+	if hpShare < view.hpShare - 0.001 and (self.optOff or fxNow - (view.hurtFxAt or -1e999) >= 0.3) then
+		view.hurtFxAt = fxNow
 		view.hurtTimer = 0.15
 		self.shaking[p] = view
+		view.hpShownUntil = fxNow + 4
+		self.barTimers[p] = view
 
-		if view.shown then
+		if view.shown and (self.optOff or (self.hurtFxLeft or 0) > 0) then
+			self.hurtFxLeft -= 1
 			local effects = self.matchView.effects
 			effects:gibs(view.x, view.y, debrisOf(view), 2, 0.8) -- inferred equivalent call
 
@@ -2033,6 +2202,13 @@ function StructureViews:setState(p: number, angle: number, hpShare: number, flag
 end
 
 function StructureViews:remove(p: number)
+	local ventFlame = self.ventFlames[p]
+
+	if ventFlame then
+		ventFlame.jet.root:Destroy()
+		self.ventFlames[p] = nil
+	end
+
 	local view = self.views[p]
 
 	if not view then
@@ -2104,6 +2280,12 @@ function StructureViews:remove(p: number)
 	self.views[p] = nil
 	self.animated[p] = nil
 	self.shaking[p] = nil
+	self.barTimers[p] = nil
+
+	if view.hpBar then
+		view.hpBar:Destroy()
+	end
+
 	self.bunkers[p] = nil
 
 	if Shop.onGrid(view.def) then
@@ -3461,6 +3643,11 @@ function StructureViews:updateLaser(state, p: number)
 end
 
 function StructureViews:update(p: number, p2: number)
+	self.fxNow = p2
+
+	self.optOff = RunService:IsStudio() and workspace:GetAttribute("StructOptOff") == true
+	self.hurtFxLeft = LowEnd.pick(8, 8, 3)
+
 	local view = self.matchView.view
 	local cameraX = view.cameraX
 	local cameraY = view.cameraY
@@ -3487,14 +3674,17 @@ function StructureViews:update(p: number, p2: number)
 			end
 
 			view2.shown = v17
-			view2.root.Visible = v17
 
-			if view2.ring then
-				view2.ring.Visible = v17
-			end
+			for _, v18 in { view2.root, view2.ring, view2.groundShadow } do
+				if v17 then
+					Pool.unpark(v18)
+				end
 
-			if view2.groundShadow then
-				view2.groundShadow.Visible = v17
+				v18.Visible = v17
+
+				if not (v17 or self.optOff) then
+					Pool.park(v18)
+				end
 			end
 
 			if not view2.jet or v17 then
@@ -3503,6 +3693,18 @@ function StructureViews:update(p: number, p2: number)
 
 			setJetVisible(view2.jet, false) -- inferred equivalent call
 			view2.jet.on = false
+		end
+	end
+
+	for k, barTimer in self.barTimers do
+		if not ((barTimer.hpShownUntil or 0) <= p2) then
+			continue
+		end
+
+		self.barTimers[k] = nil
+
+		if self.views[k] == barTimer then
+			self:showHp(barTimer)
 		end
 	end
 
@@ -3527,6 +3729,7 @@ function StructureViews:update(p: number, p2: number)
 	end
 
 	local count = 0
+	local count2 = 0
 
 	for _, v14 in self.animated do
 		if not (v14.jet and v14.shown and (v14.jet.visible or bit32.band(v14.flags, Firing) ~= 0)) then
@@ -3538,15 +3741,36 @@ function StructureViews:update(p: number, p2: number)
 
 	for _, handFlame in self.handFlames do
 		if p2 < handFlame.untilTime or handFlame.jet.visible then
-			count += 1
+			count2 += 1
 		end
 	end
 
-	local v14 = LowEnd.deep() and 40 or 96
-	local v15 = math.clamp(math.floor(v14 / math.max(1, count)), 6, 48)
-	local v16 = math.floor(v14 / v15)
-	local v17 = count <= 6
-	local v18 = self:updateHandFlames(p2, p, v15, v16, v17)
+	for _, ventFlame in self.ventFlames do
+		if p2 < ventFlame.untilTime or ventFlame.jet.visible then
+			count2 += 1
+		end
+	end
+
+	local v14 = count + count2
+	local v15 = LowEnd.deep() and 40 or 96
+	local v16 = LowEnd.deep() and 2 or 3
+
+	local v17 = v15 * 2
+	local v18 = math.clamp(math.floor(v15 / math.max(1, v14)), v16, 48)
+
+	if v17 < v18 * v14 then
+		v18 = math.max(1, (math.floor(v17 / v14)))
+	end
+
+	local v19 = math.min(v14, v17)
+	local v20
+
+	if v17 < v14 then
+		v20 = self:nearJetCut(p2, (math.max(0, v17 - count2)))
+	end
+
+	local v21 = v14 <= 6
+	local v22 = self:updateVentFlames(p2, p, v18, self:updateHandFlames(p2, p, v18, v19, v21), v21)
 
 	local has = Sounds.has("FlameLoop")
 
@@ -3554,31 +3778,31 @@ function StructureViews:update(p: number, p2: number)
 	self.laserLoud = 0
 	local turretLoopVolume = 0
 
-	for _, v19 in self.animated do
-		if not v19.shown then
+	for _, v23 in self.animated do
+		if not v23.shown then
 			continue
 		end
 
-		if v19.tick then
-			v19.tick(p2)
+		if v23.tick then
+			v23.tick(p2)
 		end
 
-		if v19.kind == "Laser" then
-			self:updateLaser(v19, self.matchView.time)
+		if v23.kind == "Laser" then
+			self:updateLaser(v23, self.matchView.time)
 		end
 
-		if v19.kind == "Mine" or v19.kind == "Trap" then
-			local lightOn = bit32.band(v19.flags, Snapshot.StructureFlag.Armed) ~= 0
-				and math.floor(p2 * (v19.blinkRate or 4)) % 2 == 0
+		if v23.kind == "Mine" or v23.kind == "Trap" then
+			local lightOn = bit32.band(v23.flags, Snapshot.StructureFlag.Armed) ~= 0
+				and math.floor(p2 * (v23.blinkRate or 4)) % 2 == 0
 
-			if lightOn ~= v19.lightOn then
-				v19.lightOn = lightOn
+			if lightOn ~= v23.lightOn then
+				v23.lightOn = lightOn
 
-				if v19.setLight then
-					v19.setLight(lightOn)
+				if v23.setLight then
+					v23.setLight(lightOn)
 				else
-					local lightColors = v19.lightColors or { v.lightOn, v.lightOff }
-					local light = v19.light
+					local lightColors = v23.lightColors or { v.lightOn, v.lightOff }
+					local light = v23.light
 					local backgroundColor
 
 					if lightOn then
@@ -3591,18 +3815,18 @@ function StructureViews:update(p: number, p2: number)
 				end
 			end
 		else
-			self:updateOverclock(v19, p2)
+			self:updateOverclock(v23, p2)
 
-			if v19.kind == "Tesla" then
-				local orbOn = bit32.band(v19.flags, Firing) ~= 0
+			if v23.kind == "Tesla" then
+				local orbOn = bit32.band(v23.flags, Firing) ~= 0
 
-				if orbOn ~= v19.orbOn then
-					v19.orbOn = orbOn
+				if orbOn ~= v23.orbOn then
+					v23.orbOn = orbOn
 
-					if v19.setFiring then
-						v19.setFiring(orbOn)
+					if v23.setFiring then
+						v23.setFiring(orbOn)
 					else
-						local orb = v19.orb
+						local orb = v23.orb
 						local backgroundColor
 
 						if orbOn then
@@ -3614,17 +3838,17 @@ function StructureViews:update(p: number, p2: number)
 						orb.BackgroundColor3 = backgroundColor
 					end
 				end
-			elseif v19.kind == "Medic" then
-				local lightOn = bit32.band(v19.flags, Firing) ~= 0
-				local v20 = self:updateMedicRing(v19, p2)
+			elseif v23.kind == "Medic" then
+				local lightOn = bit32.band(v23.flags, Firing) ~= 0
+				local v24 = self:updateMedicRing(v23, p2)
 
-				if lightOn ~= v19.lightOn then
-					v19.lightOn = lightOn
+				if lightOn ~= v23.lightOn then
+					v23.lightOn = lightOn
 
-					if v19.setFiring then
-						v19.setFiring(lightOn)
+					if v23.setFiring then
+						v23.setFiring(lightOn)
 					else
-						local light = v19.light
+						local light = v23.light
 						local backgroundColor
 
 						if lightOn then
@@ -3636,53 +3860,53 @@ function StructureViews:update(p: number, p2: number)
 						light.BackgroundColor3 = backgroundColor
 					end
 
-					if not lightOn and v20 then
-						if v19.ringFills then
-							local ringFills = v19.ringFills
+					if not lightOn and v24 then
+						if v23.ringFills then
+							local ringFills = v23.ringFills
 
-							if v19.ringAlpha ~= 0.8999999999999999 then
-								v19.ringAlpha = 0.8999999999999999
+							if v23.ringAlpha ~= 0.8999999999999999 then
+								v23.ringAlpha = 0.8999999999999999
 
 								for _, ringFill in ringFills do
 									PixelUi.paintRun(ringFill, nil, 0.8999999999999999)
 								end
 							end
 						else
-							v19.ring.BackgroundTransparency = 0.9
+							v23.ring.BackgroundTransparency = 0.9
 						end
 					end
 				end
 
-				if lightOn and v20 then
-					local backgroundTransparency = 0.8400000000000001 - math.sin(p2 * 6 + v19.id) * 0.05
+				if lightOn and v24 then
+					local backgroundTransparency = 0.8400000000000001 - math.sin(p2 * 6 + v23.id) * 0.05
 
-					if v19.ringFills then
-						setRingFill(v19, "ringAlpha", v19.ringFills, backgroundTransparency) -- inferred equivalent call
+					if v23.ringFills then
+						setRingFill(v23, "ringAlpha", v23.ringFills, backgroundTransparency)
 					else
-						v19.ring.BackgroundTransparency = backgroundTransparency
+						v23.ring.BackgroundTransparency = backgroundTransparency
 					end
 				end
-			elseif v19.kind == "Vent" then
+			elseif v23.kind == "Vent" then
 				local ventState = "idle"
 
-				if bit32.band(v19.flags, Firing) == 0 then
-					if v19.puffAt then
-						local v20 = v19.puffAt + v19.puffEvery
-						ventState = v20 - 0.3 <= p2 and p2 < v20 + 0.25 and "charge" or ventState
+				if bit32.band(v23.flags, Firing) == 0 then
+					if v23.puffAt then
+						local v24 = v23.puffAt + v23.puffEvery
+						ventState = v24 - 0.3 <= p2 and p2 < v24 + 0.25 and "charge" or ventState
 					end
 				else
 					ventState = "firing"
 				end
 
-				if ventState ~= v19.ventState then
-					v19.ventState = ventState
+				if ventState ~= v23.ventState then
+					v23.ventState = ventState
 
-					if ventState == "charge" and v19.setCharge then
-						v19.setCharge()
-					elseif v19.setFiring then
-						v19.setFiring(ventState ~= "idle")
+					if ventState == "charge" and v23.setCharge then
+						v23.setCharge()
+					elseif v23.setFiring then
+						v23.setFiring(ventState ~= "idle")
 					else
-						local light = v19.light
+						local light = v23.light
 						local backgroundColor
 
 						if ventState == "idle" then
@@ -3694,97 +3918,104 @@ function StructureViews:update(p: number, p2: number)
 						light.BackgroundColor3 = backgroundColor
 					end
 
-					if ventState == "charge" and v19.shown ~= false then
-						self:ventMotes(v19)
+					if ventState == "charge" and v23.shown ~= false then
+						self:ventMotes(v23)
 					end
 				end
 
-				if v19.ventGlow and Glow.enabled() then
-					local v20 = not v19.glowPuffAt and 0 or math.max(0, 1 - (p2 - v19.glowPuffAt) / 0.6)
+				if v23.ventGlow and Glow.enabled() then
+					local v24 = not v23.glowPuffAt and 0 or math.max(0, 1 - (p2 - v23.glowPuffAt) / 0.6)
 
 					if ventState == "charge" then
-						v20 = math.max(v20, 0.35)
+						v24 = math.max(v24, 0.35)
 					end
 
-					local ventGlowStep = math.round(v20 * 20)
+					local ventGlowStep = math.round(v24 * 20)
 
-					if ventGlowStep ~= v19.ventGlowStep then
-						v19.ventGlowStep = ventGlowStep
-						local v21 = ventGlowStep / 20
-						local v22 = v19.ventGlowSize * (v21 * 0.35 + 1)
-						v19.ventGlow.ImageTransparency = Glow.KINDS.lantern.alpha - v21 * 0.3
-						v19.ventGlow.Size = UDim2.fromOffset(v22, v22)
+					if ventGlowStep ~= v23.ventGlowStep then
+						v23.ventGlowStep = ventGlowStep
+						local v25 = ventGlowStep / 20
+						local v26 = v23.ventGlowSize * (v25 * 0.35 + 1)
+						v23.ventGlow.ImageTransparency = Glow.KINDS.lantern.alpha - v25 * 0.3
+						v23.ventGlow.Size = UDim2.fromOffset(v26, v26)
 
-						if v19.ventGlass then
-							v19.ventGlass.ImageTransparency = Glow.KINDS.lanternGlass.alpha - v21 * 0.35
+						if v23.ventGlass then
+							v23.ventGlass.ImageTransparency = Glow.KINDS.lanternGlass.alpha - v25 * 0.35
 						end
 					end
 				end
-			elseif v19.kind == "Cryo" then
-				if bit32.band(v19.flags, Firing) ~= 0 and p2 - (v19.hissAt or -1e999) >= 1.3 then
-					v19.hissAt = p2
-					Sounds.play("CryoHiss", self.matchView:volumeAt(v19.x, v19.y))
+			elseif v23.kind == "Cryo" then
+				if bit32.band(v23.flags, Firing) ~= 0 and p2 - (v23.hissAt or -1e999) >= 1.3 then
+					v23.hissAt = p2
+					Sounds.play("CryoHiss", self.matchView:volumeAt(v23.x, v23.y))
 
-					if v19.shown and v19.def.mastery and v19.def.mastery.glacierPylon then
-						self.matchView.effects:ring(v19.x, v19.y, v19.def.range * 0.6, color4)
+					if v23.shown and v23.def.mastery and v23.def.mastery.glacierPylon then
+						self.matchView.effects:ring(v23.x, v23.y, v23.def.range * 0.6, color4)
 					end
 				end
 
-				local v20 = math.sin(p2 * 2.4 + v19.id) * 2.5
+				local v24 = math.sin(p2 * 2.4 + v23.id) * 2.5
 
-				if v19.setBob then
-					v19.setBob(v20, p2, bit32.band(v19.flags, Firing) ~= 0 and p2 - (v19.hissAt or -1e999) < 0.22)
+				if v23.setBob then
+					v23.setBob(v24, p2, bit32.band(v23.flags, Firing) ~= 0 and p2 - (v23.hissAt or -1e999) < 0.22)
 				else
-					v19.crystal.Position = UDim2.fromOffset(0, v20 + -30)
+					v23.crystal.Position = UDim2.fromOffset(0, v24 + -30)
 				end
 
-				if (v19.snowAt or 0) <= p2 then
-					v19.snowAt = p2 + 0.22 * (0.7 + math.random() * 0.6)
-					local v21 = math.random() * 3.141592653589793 * 2
-					local v22 = math.sqrt((math.random())) * v19.def.range * 0.9
-					self.matchView.effects:snowDrift(v19.x + math.cos(v21) * v22, v19.y + math.sin(v21) * v22 - 24)
+				if (v23.snowAt or 0) <= p2 then
+					v23.snowAt = p2 + 0.22 * (0.7 + math.random() * 0.6)
+					local v25 = math.random() * 3.141592653589793 * 2
+					local v26 = math.sqrt((math.random())) * v23.def.range * 0.9
+					self.matchView.effects:snowDrift(v23.x + math.cos(v25) * v26, v23.y + math.sin(v25) * v26 - 24)
 				end
 			end
 
-			local v20 = (v19.angle - v19.shownAngle + 3.141592653589793) % 6.283185307179586 - 3.141592653589793
+			local v24 = (v23.angle - v23.shownAngle + 3.141592653589793) % 6.283185307179586 - 3.141592653589793
 
-			if v19.head and math.abs(v20) > 0.001 then
-				v19.shownAngle += v20 * math.min(1, p * 16)
-				v19.head.Rotation = math.deg(v19.shownAngle)
+			if v23.head and math.abs(v24) > 0.001 then
+				v23.shownAngle += v24 * math.min(1, p * 16)
+				v23.head.Rotation = math.deg(v23.shownAngle)
 			end
 
-			if v19.kind == "Turret" then
-				if v19.recoilTimer > 0 then
-					v19.recoilTimer -= p
-					local v21 = math.max(0, v19.recoilTimer / 0.07) * 5
-					v19.barrel.Position = UDim2.fromOffset(-v21, 0)
+			if v23.kind == "Turret" then
+				if v23.recoilTimer > 0 then
+					v23.recoilTimer -= p
+					local v25 = math.max(0, v23.recoilTimer / 0.07) * 5
+					v23.barrel.Position = UDim2.fromOffset(-v25, 0)
 				end
-			elseif v19.kind == "Flame" then
-				local pilotOn = bit32.band(v19.flags, Firing) ~= 0
+			elseif v23.kind == "Flame" then
+				local pilotOn = bit32.band(v23.flags, Firing) ~= 0
 
-				if pilotOn ~= v19.pilotOn then
-					v19.pilotOn = pilotOn
-					v19.pilot.BackgroundTransparency = pilotOn and 0 or 0.45
+				if pilotOn ~= v23.pilotOn then
+					v23.pilotOn = pilotOn
+					v23.pilot.BackgroundTransparency = pilotOn and 0 or 0.45
 				end
 
 				if has then
-					if pilotOn or v19.jet.visible then
-						local volumeAt = self.matchView:volumeAt(v19.x, v19.y)
+					if pilotOn or v23.jet.visible then
+						local volumeAt = self.matchView:volumeAt(v23.x, v23.y)
 
 						if turretLoopVolume < volumeAt then
 							turretLoopVolume = volumeAt
 						end
 					end
-				elseif pilotOn and p2 - (v19.flameSoundAt or -1e999) >= 1 then
-					v19.flameSoundAt = p2
-					Sounds.play("FlameJet", self.matchView:volumeAt(v19.x, v19.y))
+				elseif pilotOn and p2 - (v23.flameSoundAt or -1e999) >= 1 then
+					v23.flameSoundAt = p2
+					Sounds.play("FlameJet", self.matchView:volumeAt(v23.x, v23.y))
 				end
 
-				if pilotOn or v19.jet.visible then
-					local jetDegrees = v19.jetDegrees or math.deg(v19.shownAngle)
-					local v21 = not (v18 > 0) and 0 or v15
-					v18 -= 1
-					self:updateJet(v19, pilotOn, jetDegrees, v19.offsetX, v19.offsetY, p2, p, v21, v17)
+				if pilotOn or v23.jet.visible then
+					local jetDegrees = v23.jetDegrees or math.deg(v23.shownAngle)
+					local v25
+
+					if v22 > 0 and (not v20 or self:jetDistance(v23) <= v20) then
+						v22 -= 1
+						v25 = v18
+					else
+						v25 = 0
+					end
+
+					self:updateJet(v23, pilotOn, jetDegrees, v23.offsetX, v23.offsetY, p2, p, v25, v21)
 				end
 			end
 		end

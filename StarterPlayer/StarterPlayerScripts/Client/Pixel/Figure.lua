@@ -1,10 +1,11 @@
+local LowEnd = require(script.Parent.Parent.LowEnd)
 local Pool = require(script.Parent.Parent.Util.Pool)
 
 local Figure = {}
 Figure.held = 0
 Figure.heldAt = nil
 
-local function clock() -- 5 equivalent calls inferred from this helper
+local function clock() -- 6 equivalent calls inferred from this helper
 	local heldAt = Figure.heldAt
 
 	if heldAt then
@@ -30,7 +31,37 @@ local v = {
 	{ 0, 1 },
 	{ 0, -1 }
 }
-local v2 = { 0.45, 0.7 }
+
+local v2 = false
+local v3 = -1e999
+local RunService = game:GetService("RunService")
+local isStudio = RunService:IsStudio()
+local function walkSpeed(p: number): number -- 1 equivalent call inferred from this helper
+	if p - v3 >= 0.5 then
+		v3 = p
+		local v4 = LowEnd.deep()
+
+		if v4 then
+			v4 = not isStudio or workspace:GetAttribute("LowWalkOff") ~= true
+		end
+
+		v2 = v4
+	end
+
+	return if v2 then 0.5 else 1
+end
+
+local udim = UDim2.fromOffset(-100000, -100000)
+local function stowFlash(flash) -- 3 equivalent calls inferred from this helper
+	flash.sprite = nil
+	local label = flash.label
+	label.ImageTransparency = 1
+
+	if label.Position ~= udim then
+		label.Position = udim
+	end
+end
+local v4 = { 0.45, 0.7 }
 
 function Figure.new(sprites, p, recipe, names)
 	local object = setmetatable({}, Figure)
@@ -53,17 +84,19 @@ function Figure.new(sprites, p, recipe, names)
 	object.showingAttack = false
 
 	object.root = sprites:holder(p)
-	local v3 = names.shadow and sprites:get(names.shadow)
+	local v5 = names.shadow and sprites:get(names.shadow)
 
-	if v3 then
+	if v5 then
 		local slot = sprites.slot(object.root, 1)
 		slot.label.ImageTransparency = 0.6
-		sprites:apply(slot, v3, 1, false, 1, 0, sprites:px(recipe.shadow and recipe.shadow.y or 0))
+		sprites:apply(slot, v5, 1, false, 1, 0, sprites:px(recipe.shadow and recipe.shadow.y or 0))
 	end
 
 	object.body = sprites.slot(object.root, 2)
 	object.flash = sprites.slot(object.root, 3)
-	object.flash.label.ImageTransparency = 1
+
+	object.flash.label.Visible = true
+	stowFlash(object.flash) -- inferred equivalent call
 	object:setPalette(nil)
 	object:paint()
 	return object
@@ -71,84 +104,84 @@ end
 
 function Figure:paint()
 	local sprites = self.sprites
-	local v3 = self.facing == -1
-	local v4 = self.scaleValue * (self.baseScale or 1)
-	local v5
+	local v5 = self.facing == -1
+	local v6 = self.scaleValue * (self.baseScale or 1)
+	local v7
 
 	if self.scaleAtFeet then
-		v5 = self.feet
+		v7 = self.feet
 	else
-		v5 = math.round(self.feet * v4)
+		v7 = math.round(self.feet * v6)
 	end
 
-	local v6 = v5 - (self.liftPx or 0)
-	local v7 = self.sprite
-	local v8 = self.flashSprite
+	local v8 = v7 - (self.liftPx or 0)
+	local v9 = self.sprite
+	local v10 = self.flashSprite
 
 	if self.showingAttack then
-		v7 = self:attackSprite() or v7
-		local v9 = not self.clip and self:actionAttack()
-		local v10
+		v9 = self:attackSprite() or v9
+		local v11 = not self.clip and self:actionAttack()
+		local v12
 
 		if self.clip then
-			v10 = `{self.names.normal}_{self.clip}_flash`
-		elseif v9 then
-			v10 = `{v9}_flash`
+			v12 = `{self.names.normal}_{self.clip}_flash`
+		elseif v11 then
+			v12 = `{v11}_flash`
 		else
-			v10 = self.names.attackFlash
+			v12 = self.names.attackFlash
 		end
 
-		v8 = v10 and sprites:get(v10)
+		v10 = v12 and sprites:get(v12)
 	end
 
-	sprites:apply(self.body, v7, self.frame, v3, v4, 0, v6)
+	sprites:apply(self.body, v9, self.frame, v5, v6, 0, v8)
 	self:squashLabel(self.body.label)
 
 	if self.glowSlots then
-		local v9
+		local v11
 
 		if self.eliteGlow then
-			v9 = v8
+			v11 = v10
 		end
 
 		for k, glowSlot in self.glowSlots do
-			local v10 = v[k]
-			sprites:apply(glowSlot, v9, self.frame, v3, v4, v10[1], v6 + v10[2])
+			local v12 = v[k]
+			sprites:apply(glowSlot, v11, self.frame, v5, v6, v12[1], v8 + v12[2])
 		end
 
 		local trail = self.trail
 
 		for k, trailSlot in self.trailSlots do
-			local v10 = trail and trail[k]
-			local v11
+			local v12 = trail and trail[k]
+			local v13
 
-			if v10 then
-				v11 = v9
+			if v12 then
+				v13 = v11
 			end
 
-			sprites:apply(trailSlot, v11, self.frame, v3, v4, not v10 and 0 or v10[1], v6 + (not v10 and 0 or v10[2]))
+			sprites:apply(trailSlot, v13, self.frame, v5, v6, not v12 and 0 or v12[1], v8 + (not v12 and 0 or v12[2]))
 		end
 	end
 
 	local eliteParts = self.eliteParts
 
 	if eliteParts then
-		local v9 = sprites:get(self.names.normal)
-		local points = v9 and v9.points
-		local v10 = not v9 and 0 or math.round(v9.anchor[1])
-		local v11 = not v9 and 0 or math.round(v9.anchor[2])
-		local v12 = v3 and -1 or 1
+		local v11 = sprites:get(self.names.normal)
+		local points = v11 and v11.points
+		local v12 = not v11 and 0 or math.round(v11.anchor[1])
+		local v13 = not v11 and 0 or math.round(v11.anchor[2])
+		local v14 = v5 and -1 or 1
 
 		for k, elitePart in eliteParts do
 			local partSlot = self.partSlots[k]
-			local v13 = points and points[elitePart.x]
-			local v14 = points and points[elitePart.y]
-			local v15 = v13 and v14 and sprites:get(elitePart.name)
+			local v15 = points and points[elitePart.x]
+			local v16 = points and points[elitePart.y]
+			local v17 = v15 and v16 and sprites:get(elitePart.name)
 
-			if v15 then
-				local v16 = math.round((v13[1] + (elitePart.dx or 0) - v10) * v4) * v12
-				local v17 = v6 + math.round((v14[2] + (elitePart.dy or 0) - v11) * v4)
-				sprites:apply(partSlot, v15, 1, v3, v4 * (self.partScale or 1), v16, v17)
+			if v17 then
+				local v18 = math.round((v15[1] + (elitePart.dx or 0) - v12) * v6) * v14
+				local v19 = v8 + math.round((v16[2] + (elitePart.dy or 0) - v13) * v6)
+				sprites:apply(partSlot, v17, 1, v5, v6 * (self.partScale or 1), v18, v19)
 			else
 				sprites:apply(partSlot, nil, 1)
 			end
@@ -158,21 +191,19 @@ function Figure:paint()
 	local overlays = self.overlays
 
 	if overlays then
-		local v9 = self.bodyNames[v7] or self.clip and `{self.names.normal}_{self.clip}`
+		local v11 = self.bodyNames[v9] or self.clip and `{self.names.normal}_{self.clip}`
 
 		for k, overlay in overlays do
-			sprites:apply(overlay, v9 and sprites:get(`{v9}_{k}`), self.frame, v3, v4, 0, v6)
+			sprites:apply(overlay, v11 and sprites:get(`{v11}_{k}`), self.frame, v5, v6, 0, v8)
 		end
 	end
 
-	if self.tint then
-		if v8 then
-			sprites:apply(self.flash, v8, self.frame, v3, v4, 0, v6)
-			self.flash.label.ImageTransparency = 1 - (self.tintMix or 1)
-			self:squashLabel(self.flash.label)
-		else
-			self.flash.label.ImageTransparency = 1
-		end
+	if self.tint and v10 then
+		sprites:apply(self.flash, v10, self.frame, v5, v6, 0, v8)
+		self.flash.label.ImageTransparency = 1 - (self.tintMix or 1)
+		self:squashLabel(self.flash.label)
+	elseif self.flash.sprite then
+		stowFlash(self.flash) -- inferred equivalent call
 	end
 end
 
@@ -193,15 +224,15 @@ function Figure:attackSprite()
 			return nil
 		end
 
-		local v3
+		local v5
 
 		if self.palette == "blood" then
-			v3 = names.attackBlood
+			v5 = names.attackBlood
 		elseif self.palette == "ghoul" then
-			v3 = names.attackGhoul
+			v5 = names.attackGhoul
 		end
 
-		return v3 and sprites:get(v3) or self:variantSprite(names.attack)
+		return v5 and sprites:get(v5) or self:variantSprite(names.attack)
 	end
 end
 
@@ -325,6 +356,41 @@ function Figure:playAttack(flag: boolean?, flag2: boolean?): boolean
 	return true
 end
 
+function Figure:holdAttackFrame(value: number): boolean
+	self.clip = nil
+	local attackSprite = self:attackSprite()
+
+	if not attackSprite then
+		return false
+	end
+
+	local v5 = math.clamp(value, 1, #attackSprite.frames)
+	self.clipFps = nil
+	self.attackSequence = nil
+	self.attackAt = clock() -- inferred equivalent call
+	self.attackFrom = v5
+	self.attackHold = v5
+	self.frame = 0
+	return true
+end
+
+function Figure.setOverlayAlpha(p, p2: string, value: number)
+	local v5 = p.overlays and p.overlays[p2]
+
+	if v5 then
+		v5.label.ImageTransparency = 1 - math.clamp(value, 0, 1)
+	end
+end
+
+function Figure:releaseHold()
+	if self.attackAt and self.attackHold then
+		self.attackAt = nil
+		self.attackHold = nil
+		self.showingAttack = false
+		self.frame = 0
+	end
+end
+
 function Figure.isAttacking(p): boolean
 	return p.attackAt ~= nil
 end
@@ -357,25 +423,25 @@ function Figure:spritePoint(p: string, p2: string?, p3: number?)
 end
 
 function Figure:pointIn(p, p2: string, p3: number?)
-	local v3 = p and p.points and p.points[p2]
+	local v5 = p and p.points and p.points[p2]
 
-	if not v3 then
+	if not v5 then
 		return nil, nil
 	end
 
 	local scaleValue = self.scaleValue
 	local unit = self.sprites.unit
-	local v4
+	local v6
 
 	if self.scaleAtFeet then
-		v4 = self.feet
+		v6 = self.feet
 	else
-		v4 = math.round(self.feet * scaleValue)
+		v6 = math.round(self.feet * scaleValue)
 	end
 
-	local v5 = (v3[1] - math.round(p.anchor[1])) * scaleValue
-	local v6 = (v3[2] - math.round(p.anchor[2])) * scaleValue
-	return v5 * (p3 or self.facing) * unit, (v6 + v4) * unit
+	local v7 = (v5[1] - math.round(p.anchor[1])) * scaleValue
+	local v8 = (v5[2] - math.round(p.anchor[2])) * scaleValue
+	return v7 * (p3 or self.facing) * unit, (v8 + v6) * unit
 end
 
 function Figure:setPosition(lastX: number, lastY: number)
@@ -395,14 +461,14 @@ function Figure:setPosition(lastX: number, lastY: number)
 		local attackSequence = self.attackSequence
 
 		if attackSprite and lastX > -100000 and attackSequence and self.clip then
-			local v3 = clock() - self.attackAt -- inferred equivalent call
-			local v4 = #attackSequence.first / attackSequence.firstFps
+			local v5 = clock() - self.attackAt -- inferred equivalent call
+			local v6 = #attackSequence.first / attackSequence.firstFps
 
-			if v3 < v4 then
-				frame = attackSequence.first[math.floor(v3 * attackSequence.firstFps) + 1] or 1
+			if v5 < v6 then
+				frame = attackSequence.first[math.floor(v5 * attackSequence.firstFps) + 1] or 1
 			else
 				local loop = attackSequence.loop
-				frame = loop[math.floor((v3 - v4) * attackSequence.loopFps) % #loop + 1]
+				frame = loop[math.floor((v5 - v6) * attackSequence.loopFps) % #loop + 1]
 			end
 		elseif attackSprite and lastX > -100000 then
 			local clipFps = self.clipFps or typeof(attackSprite.fps) ~= "number" and 10 or attackSprite.fps
@@ -434,12 +500,12 @@ function Figure:setPosition(lastX: number, lastY: number)
 		self.frame = 0
 	end
 
-	local v3
+	local v5
 
 	if self.lastX == nil then
-		v3 = false
+		v5 = false
 	else
-		v3 = math.abs(lastX - self.lastX) + math.abs(lastY - self.lastY) > 0.05
+		v5 = math.abs(lastX - self.lastX) + math.abs(lastY - self.lastY) > 0.05
 	end
 
 	self.lastX = lastX
@@ -447,8 +513,18 @@ function Figure:setPosition(lastX: number, lastY: number)
 	local sprite = self.sprite
 	local frame = self.stillFrame or 1
 
-	if not self.stillFrame and (v3 or self.idleAnimate) and sprite and #sprite.frames > 1 then
-		frame = math.floor((clock() + self.phase) * (typeof(sprite.fps) ~= "number" and 8 or sprite.fps)) % #sprite.frames + 1 -- inferred equivalent call
+	if not self.stillFrame and (v5 or self.idleAnimate) and sprite and #sprite.frames > 1 then
+		local v6 = clock() -- inferred equivalent call
+		local v7
+
+		if self.idleAnimate or self.fullSpeed then
+			v7 = 1
+		else
+			v7 = walkSpeed(v6) -- inferred equivalent call
+		end
+
+		local v8 = (typeof(sprite.fps) ~= "number" and 8 or sprite.fps) * v7
+		frame = math.floor((v6 + self.phase) * v8) % #sprite.frames + 1
 	end
 
 	if frame ~= self.frame then
@@ -493,11 +569,11 @@ function Figure:squashLabel(state)
 		return
 	end
 
-	local v3 = squashPx * self.scaleValue
+	local v5 = squashPx * self.scaleValue
 	local size = state.Size
 	local position = state.Position
-	state.Size = UDim2.fromOffset(size.X.Offset, (math.max(1, size.Y.Offset - v3)))
-	state.Position = UDim2.fromOffset(position.X.Offset, position.Y.Offset + v3)
+	state.Size = UDim2.fromOffset(size.X.Offset, (math.max(1, size.Y.Offset - v5)))
+	state.Position = UDim2.fromOffset(position.X.Offset, position.Y.Offset + v5)
 end
 
 function Figure.hasAction(p, p2: string): boolean
@@ -528,9 +604,9 @@ function Figure:heightAt(p: number)
 		return 0
 	end
 
-	local v3 = self.scaleValue * (self.baseScale or 1)
+	local v5 = self.scaleValue * (self.baseScale or 1)
 
-	return (math.round(sprite.head or sprite.anchor[2]) * p * v3 - math.round(self.feet * v3) + (self.liftPx or 0)) * self.sprites.unit
+	return (math.round(sprite.head or sprite.anchor[2]) * p * v5 - math.round(self.feet * v5) + (self.liftPx or 0)) * self.sprites.unit
 end
 
 function Figure:setTint(color: Color3?, tintMix: number?)
@@ -545,8 +621,8 @@ function Figure:setTint(color: Color3?, tintMix: number?)
 	if color and self.flashSprite then
 		label.ImageColor3 = color
 		self:paint()
-	else
-		label.ImageTransparency = 1
+	elseif self.flash.sprite then
+		stowFlash(self.flash) -- inferred equivalent call
 	end
 end
 
@@ -568,39 +644,39 @@ function Figure:setPalette(paletteRecipe)
 		or paletteRecipe.palette
 
 	self.palette = palette
-	local v3
+	local v5
 
 	if self.action then
-		v3 = `{names.normal}_{self.action}`
+		v5 = `{names.normal}_{self.action}`
 	else
-		v3 = names.normal
+		v5 = names.normal
 	end
 
 	local tint = names.tint
-	local v4
+	local v6
 
 	if palette == "blood" then
-		v4 = sprites:get(`{v3}_blood`) or sprites:get(names.blood)
+		v6 = sprites:get(`{v5}_blood`) or sprites:get(names.blood)
 	elseif palette == "ghoul" then
-		v4 = sprites:get(names.ghoul)
+		v6 = sprites:get(names.ghoul)
 	else
 		local variant = self.variant
-		v4 = variant and sprites:get(`{v3}_{variant}`)
+		v6 = variant and sprites:get(`{v5}_{variant}`)
 
-		if not v4 then
-			v4 = sprites:get(v3)
-			local v5
+		if not v6 then
+			v6 = sprites:get(v5)
+			local v7
 
 			if variant then
-				v5 = self.placeholder
+				v7 = self.placeholder
 			end
 
-			tint = multiply(tint, v5) -- inferred equivalent call
+			tint = multiply(tint, v7) -- inferred equivalent call
 		end
 	end
 
-	local sprite = v4 or sprites:get(names.normal)
-	self.flashSprite = sprites:get(`{v3}_flash`) or sprites:get(names.flash)
+	local sprite = v6 or sprites:get(names.normal)
+	self.flashSprite = sprites:get(`{v5}_flash`) or sprites:get(names.flash)
 	local imageColor = tint or color
 
 	if self.body.label.ImageColor3 ~= imageColor then
@@ -633,25 +709,25 @@ function Figure:setOverlay(p: string, flag: boolean)
 		self.bodyNames = {}
 		local normal = self.names.normal
 
-		for _, v3 in { normal, `{normal}_smash` } do
-			local v4 = self.sprites:get(v3)
+		for _, v5 in { normal, `{normal}_smash` } do
+			local v6 = self.sprites:get(v5)
 
-			if v4 then
-				self.bodyNames[v4] = v3
+			if v6 then
+				self.bodyNames[v6] = v5
 			end
 		end
 	end
 
-	local v3 = overlays[p]
+	local v5 = overlays[p]
 
-	if flag == (v3 ~= nil) then
+	if flag == (v5 ~= nil) then
 		return
 	end
 
 	if flag then
 		overlays[p] = self.sprites.slot(self.root, 4)
 	else
-		v3.label:Destroy()
+		v5.label:Destroy()
 		overlays[p] = nil
 	end
 
@@ -676,7 +752,7 @@ function Figure:setElite(eliteGlow: Color3?, eliteParts, value: number?)
 			self.glowSlots[i] = sprites.slot(self.root, 1)
 		end
 
-		for k, imageTransparency in v2 do
+		for k, imageTransparency in v4 do
 			local slot = sprites.slot(self.root, 1)
 			slot.label.ImageTransparency = imageTransparency
 			self.trailSlots[k] = slot

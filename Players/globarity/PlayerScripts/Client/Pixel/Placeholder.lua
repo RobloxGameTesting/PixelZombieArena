@@ -22,7 +22,7 @@ local function shade(list, p: number)
 	}
 end
 
-local function px(p: number, value: number?) -- 58 equivalent calls inferred from this helper
+local function px(p: number, value: number?) -- 31 equivalent calls inferred from this helper
 	return (math.max(value or 1, (math.round(p / unit))))
 end
 
@@ -97,15 +97,20 @@ function class:ellipse(p: number, p2: number, p3: number, p4: number, p5)
 end
 
 function class:outline(p)
+	local w = self.w
+	local h = self.h
+	local data = self.data
 	local v3 = {}
 
-	for i = 0, self.h - 1 do
-		for j = 0, self.w - 1 do
-			if self:opaque(j, i) then
+	for i = 0, h - 1 do
+		for j = 0, w - 1 do
+			local v4 = (i * w + j) * 4 + 3
+
+			if buffer.readu8(data, v4) ~= 0 then
 				continue
 			end
 
-			if not (self:opaque(j - 1, i) or self:opaque(j + 1, i) or self:opaque(j, i - 1) or self:opaque(j, i + 1)) then
+			if not (j > 0 and buffer.readu8(data, v4 - 4) > 0 or j < w - 1 and buffer.readu8(data, v4 + 4) > 0 or i > 0 and buffer.readu8(data, v4 - w * 4) > 0 or i < h - 1 and buffer.readu8(data, v4 + w * 4) > 0) then
 				continue
 			end
 
@@ -150,19 +155,22 @@ function class:silhouette()
 	return v3
 end
 
-function class:blit(object, p: number, p2: number)
-	for i = 0, object.h - 1 do
-		for j = 0, object.w - 1 do
-			if not object:opaque(j, i) then
+function class:blit(data, p: number, p2: number)
+	for i = 0, data.h - 1 do
+		for j = 0, data.w - 1 do
+			local v3 = (i * data.w + j) * 4
+			local v4 = j + p
+			local v5 = i + p2
+
+			if not (buffer.readu8(data.data, v3 + 3) > 0 and v4 >= 0 and v5 >= 0 and v4 < self.w) then
 				continue
 			end
 
-			local v3 = (i * object.w + j) * 4
-			self:set(j + p, i + p2, {
-				buffer.readu8(object.data, v3),
-				buffer.readu8(object.data, v3 + 1),
-				(buffer.readu8(object.data, v3 + 2))
-			})
+			if not (v5 < self.h) then
+				continue
+			end
+
+			buffer.writeu32(self.data, (v5 * self.w + v4) * 4, (buffer.readu32(data.data, v3)))
 		end
 	end
 end
@@ -192,8 +200,10 @@ end
 local class2 = {}
 class2.__index = class2
 
-function class2.new()
+function class2.new(skip)
 	return (setmetatable({
+		skip = skip,
+		skipped = 0,
 		sheets = {},
 		sprites = {},
 		current = nil,
@@ -206,7 +216,7 @@ end
 function class2:newSheet()
 	local formatted = `placeholder{#self.sheets + 1}`
 	local canvas = class.new(1024, 1024)
-	table.insert(self.sheets, { name = formatted, canvas = canvas })
+	table.insert(self.sheets, { name = formatted, canvas = canvas, usedH = 0 })
 	self.current = self.sheets[#self.sheets]
 	self.cursorX = 0
 	self.cursorY = 0
@@ -231,33 +241,50 @@ function class2:place(p)
 	local cursorX = self.cursorX
 	local cursorY = self.cursorY
 	self.current.canvas:blit(p, cursorX, cursorY)
+	self.current.usedH = math.max(self.current.usedH, cursorY + p.h)
 	self.cursorX += p.w + 2
 	self.rowHeight = math.max(self.rowHeight, p.h)
 	return self.current.name, { cursorX, cursorY, p.w, p.h }
 end
 
-function class2:add(p: string, list, anchor, options)
-	local result = { frames = {}, anchor = anchor }
-	local item = list[1]
-	local v3 = math.ceil(#list * (item.w + 2) / 1024) + 1
+function class2:wants(p: string): boolean
+	return not (self.skip and self.skip[p])
+end
 
-	if self.current and self.cursorY + v3 * (item.h + 2) > 1024 then
+function class2:add(p: string, callback, anchor, options)
+	local result = { frames = {}, anchor = anchor }
+
+	if not self:wants(p) then
+		self.skipped += 1
+		return result
+	end
+
+	if type(callback) == "function" then
+		local v3
+		callback, v3 = callback()
+		result.anchor = v3 or anchor
+	end
+
+	local v3 = callback[1]
+	local v4 = math.ceil(#callback * (v3.w + 2) / 1024) + 1
+
+	if self.current and self.cursorY + v4 * (v3.h + 2) > 1024 then
 		self:newSheet()
 	end
 
-	for _, item2 in list do
-		local place, v4 = self:place(item2)
+	for _, v5 in callback do
+		local place, v6 = self:place(v5)
 
 		if result.sheet and result.sheet ~= place then
 			warn(`[Pixel] placeholder {p} spans two sheets`)
 		end
 
 		result.sheet = place
-		table.insert(result.frames, v4)
+		table.insert(result.frames, v6)
 	end
 
-	for k, v4 in options or {} do
-		result[k] = v4
+	for k, v5 in options or {} do
+		result[k] = v5
 	end
 
 	self.sprites[p] = result
@@ -268,22 +295,31 @@ function class2:finish(palettes)
 	local sheets = {}
 
 	for _, sheet in self.sheets do
-		local canvas = sheet.canvas
-		local vector2 = Vector2.new(canvas.w, canvas.h)
-		local editable, v3 = PixelArt.newEditable(vector2, "Sheets")
+		local v3 = sheet.canvas
 
-		if not editable then
-			for _, v4 in sheets do
-				v4.editable:Destroy()
-			end
+		local v4 = math.clamp(sheet.usedH, 1, v3.h)
 
-			error(v3, 0)
+		if v4 < v3.h then
+			local v5 = class.new(v3.w, v4)
+			buffer.copy(v5.data, 0, v3.data, 0, v3.w * v4 * 4)
+			v3 = v5
 		end
 
-		editable:WritePixelsBuffer(Vector2.zero, vector2, canvas.data)
+		local vector2 = Vector2.new(v3.w, v3.h)
+		local editable, v5 = PixelArt.newEditable(vector2, "Sheets")
+
+		if not editable then
+			for _, v6 in sheets do
+				v6.editable:Destroy()
+			end
+
+			error(v5, 0)
+		end
+
+		editable:WritePixelsBuffer(Vector2.zero, vector2, v3.data)
 		sheets[sheet.name] = {
 			editable = editable,
-			size = { canvas.w, canvas.h },
+			size = { v3.w, v3.h },
 			unit = unit
 		}
 	end
@@ -291,7 +327,7 @@ function class2:finish(palettes)
 	return { sheets = sheets, sprites = self.sprites, palettes = palettes, placeholder = true }
 end
 
-local function zombieFrames(p, flag: boolean)
+local function zombieLayout(p)
 	local minValue = 1e999
 	local maxValue = -1e999
 	local minValue2 = 1e999
@@ -309,39 +345,44 @@ local function zombieFrames(p, flag: boolean)
 	local v5 = v3 + v3 % 2
 	local v6 = math.floor(v5 / 2)
 	local v7 = math.round(-minValue2 / unit) + 2 + 1
+	return v5, v4, v6, v7, { v6, v7 + math.round(p.pivotY / unit) }
+end
+
+local function zombieFrames(p, flag: boolean)
+	local v3, v4, v5, v6 = zombieLayout(p)
 	local result = {}
 
 	for i = 1, 4 do
-		local v8 = class.new(v5, v4)
-		local v9 = i == 2 and 1 or i == 4 and -1 or 0
-		local v10 = v9 == 0 and 0 or -1
+		local v7 = class.new(v3, v4)
+		local v8 = i == 2 and 1 or i == 4 and -1 or 0
+		local v9 = v8 == 0 and 0 or -1
 
 		for _, part in p.parts do
-			local v11 = part.walk and v9 ~= 0 and (part.walk == v9 and -2 or 0) or v10
+			local v10 = part.walk and v8 ~= 0 and (part.walk == v8 and -2 or 0) or v9
 
-			local v12 = v6 + math.round((part.x - part.w / 2) / unit)
-			local v13 = v7 + math.round((part.y - part.h / 2) / unit) + v11
-			local v14 = math.max(1, (math.round(part.w / unit)))
-			local v15 = math.max(1, (math.round(part.h / unit)))
-			local v16 = rgb(part.color) -- inferred equivalent call
+			local v11 = v5 + math.round((part.x - part.w / 2) / unit)
+			local v12 = v6 + math.round((part.y - part.h / 2) / unit) + v10
+			local v13 = math.max(1, (math.round(part.w / unit)))
+			local v14 = math.max(1, (math.round(part.h / unit)))
+			local v15 = rgb(part.color) -- inferred equivalent call
 
 			if part.round then
-				v8:ellipse(v12 + v14 / 2, v13 + v15 / 2, v14 / 2, v15 / 2, v16)
+				v7:ellipse(v11 + v13 / 2, v12 + v14 / 2, v13 / 2, v14 / 2, v15)
 			else
-				v8:rect(v12, v13, v14, v15, v16)
+				v7:rect(v11, v12, v13, v14, v15)
 			end
 		end
 
-		v8:outline(v)
+		v7:outline(v)
 
 		if flag then
-			v8 = v8:silhouette()
+			v7 = v7:silhouette()
 		end
 
-		table.insert(result, v8)
+		table.insert(result, v7)
 	end
 
-	return result, { v6, v7 + math.round(p.pivotY / unit) }
+	return result
 end
 
 local function addZombies(object)
@@ -350,17 +391,29 @@ local function addZombies(object)
 			continue
 		end
 
-		local v3, v4 = zombieFrames(Figures.get(k), false)
-		object:add(`zombie_{k}`, v3, v4, { fps = 8 })
-		object:add(`zombie_{k}_flash`, zombieFrames(Figures.get(k), true), v4, { fps = 8 })
-		object:add(`zombie_{k}_blood`, zombieFrames(Figures.blood(k), false), v4, { fps = 8 })
-		object:add(`zombie_{k}_ghoul`, zombieFrames(Figures.ghoul(k), false), v4, { fps = 8 })
+		local _, _, _, _, v3 = zombieLayout(Figures.get(k))
+		object:add(`zombie_{k}`, function()
+			return zombieFrames(Figures.get(k), false)
+		end, v3, { fps = 8 })
+
+		if object:wants(`zombie_{k}_flash`) then
+			object:add(`zombie_{k}_flash`, zombieFrames(Figures.get(k), true), v3, { fps = 8 })
+		end
+
+		if object:wants(`zombie_{k}_blood`) then
+			object:add(`zombie_{k}_blood`, zombieFrames(Figures.blood(k), false), v3, { fps = 8 })
+		end
+
+		if object:wants(`zombie_{k}_ghoul`) then
+			object:add(`zombie_{k}_ghoul`, zombieFrames(Figures.ghoul(k), false), v3, { fps = 8 })
+		end
 
 		local shadow = Figures.get(k).shadow
-		local v5 = math.max(4, (math.round(shadow.w / unit)))
-		local v6 = math.max(2, (math.round(shadow.h / unit)))
-		local ellipse = class.new(v5, v6):ellipse(v5 / 2, v6 / 2, v5 / 2, v6 / 2, { 0, 0, 0 })
-		object:add(`zombie_{k}_shadow`, { ellipse }, { math.floor(v5 / 2), (math.floor(v6 / 2)) })
+		local v4 = math.max(4, (math.round(shadow.w / unit)))
+		local v5 = math.max(2, (math.round(shadow.h / unit)))
+		object:add(`zombie_{k}_shadow`, function()
+			return { class.new(v4, v5):ellipse(v4 / 2, v5 / 2, v4 / 2, v5 / 2, { 0, 0, 0 }) }
+		end, { math.floor(v4 / 2), (math.floor(v5 / 2)) })
 	end
 end
 
@@ -840,9 +893,10 @@ local function addTiles(object)
 		end
 
 		object:add(`tile_roof{k}_floor`, { rect }, { 0, 0 })
-		local v16 = px(6, 2) -- inferred equivalent call
+		local v16 = math.max(2, (math.round(6 / unit)))
 		local v17 = px(4) -- inferred equivalent call
-		local v18 = px(8, 2) -- inferred equivalent call
+		local v18 = math.max(2, (math.round(8 / unit)))
+
 		object:add(
 			`tile_roof{k}_lip_n`,
 			{ class.new(v14, v16 + v17):rect(0, 0, v14, v16, v15.lip):rect(0, v16, v14, v17, shade(v15.lip, 0.66)) },
@@ -881,7 +935,7 @@ local function addTiles(object)
 
 	local rect = class.new(v14, v14):rect(0, 0, v14, v14, { 132, 100, 66 })
 
-	for i = 0, v14 - 1, px(14, 3) do -- inferred equivalent call
+	for i = 0, v14 - 1, math.max(3, (math.round(14 / unit))) do
 		rect:rect(i, 0, 1, v14, { 86, 62, 40 })
 	end
 
@@ -895,51 +949,85 @@ local function addTiles(object)
 	object:add("tile_void_lit", { rect3 }, { 0, 0 })
 
 	local v15, v16 = box(72, 96, 28, { 150, 144, 132 }, { 110, 106, 98 })
-	v15:rect(px(26), px(60), px(20), px(36), { 70, 56, 50 }):set(px(36), px(54), { 240, 70, 50 }) -- inferred equivalent call
+	v15:rect(
+		math.max(1, (math.round(26 / unit))),
+		math.max(1, (math.round(60 / unit))),
+		math.max(1, (math.round(20 / unit))),
+		math.max(1, (math.round(36 / unit))),
+		{ 70, 56, 50 }
+	):set(
+		math.max(1, (math.round(36 / unit))),
+		math.max(1, (math.round(54 / unit))),
+		{ 240, 70, 50 }
+	)
 	object:add("prop_StairHut_S", { v15 }, v16)
 	local v17, v18 = box(72, 96, 28, { 150, 144, 132 }, { 110, 106, 98 })
-	v17:rect(px(60), px(52), px(10), px(36), { 70, 56, 50 }):set(px(64), px(46), { 240, 70, 50 }) -- inferred equivalent call
+	v17:rect(
+		math.max(1, (math.round(60 / unit))),
+		math.max(1, (math.round(52 / unit))),
+		math.max(1, (math.round(10 / unit))),
+		math.max(1, (math.round(36 / unit))),
+		{ 70, 56, 50 }
+	):set(
+		math.max(1, (math.round(64 / unit))),
+		math.max(1, (math.round(46 / unit))),
+		{ 240, 70, 50 }
+	)
 	object:add("prop_StairHut_E", { v17 }, v18)
-	local v19, v20 = box(192, 254, 80, { 196, 186, 168 }, { 84, 128, 92 })
-	v19:rect(px(80), px(200), px(32), px(54), { 70, 56, 50 }) -- inferred equivalent call
-	v19:rect(px(24), px(120), px(36), px(28), { 34, 40, 52 }):rect(px(132), px(120), px(36), px(28), { 34, 40, 52 }) -- inferred equivalent call
-	v19:rect(px(120), px(12), px(36), px(36), { 70, 110, 160 }) -- inferred equivalent call
-	object:add("prop_Penthouse_S", { v19 }, v20)
-	local v21, v22 = box(72, 63, 24, { 176, 180, 184 }, { 140, 144, 150 })
-	object:add("prop_AirCon_Low", { v21 }, v22)
-	local v23, v24 = box(72, 89, 44, { 176, 180, 184 }, { 140, 144, 150 })
-	v23:ellipse(px(38), px(24), px(16), px(16), { 50, 54, 60 }) -- inferred equivalent call
-	object:add("prop_AirCon_Fan", { v23 }, v24)
-	local v25, v26 = box(72, 70, 20, { 146, 108, 66 }, { 176, 134, 86 })
-	v25:rect(1, px(44), px(72), 1, { 98, 70, 42 }) -- inferred equivalent call
-	object:add("prop_Crates", { v25 }, v26)
-	local v27 = px(24, 3) -- inferred equivalent call
-	local v28 = px(16, 2) -- inferred equivalent call
-	local v29 = class.new(px(172) + 2, px(28) + 2) -- inferred equivalent call
+	object:add("prop_Penthouse_S", function()
+		local v19, v20 = box(192, 254, 80, { 196, 186, 168 }, { 84, 128, 92 })
+		v19:rect(px(80), px(200), px(32), px(54), { 70, 56, 50 }) -- inferred equivalent call
+		v19:rect(px(24), px(120), px(36), px(28), { 34, 40, 52 }) -- inferred equivalent call
+		v19:rect(px(132), px(120), px(36), px(28), { 34, 40, 52 }) -- inferred equivalent call
+		v19:rect(px(120), px(12), px(36), math.max(1, (math.round(36 / unit))), { 70, 110, 160 }) -- inferred equivalent call
+		return { v19 }, v20
+	end)
 
-	for i = 1, v29.w - v27, v27 do
-		v29:ellipse(i + v27 / 2, v29.h - v28 / 2 - 1, v27 / 2, v28 / 2, { 178, 158, 114 })
+	local v19, v20 = box(72, 63, 24, { 176, 180, 184 }, { 140, 144, 150 })
+	object:add("prop_AirCon_Low", { v19 }, v20)
+	local v21, v22 = box(72, 89, 44, { 176, 180, 184 }, { 140, 144, 150 })
+	v21:ellipse(
+		math.max(1, (math.round(38 / unit))),
+		math.max(1, (math.round(24 / unit))),
+		math.max(1, (math.round(16 / unit))),
+		math.max(1, (math.round(16 / unit))),
+		{ 50, 54, 60 }
+	)
+	object:add("prop_AirCon_Fan", { v21 }, v22)
+	local v23, v24 = box(72, 70, 20, { 146, 108, 66 }, { 176, 134, 86 })
+	v23:rect(1, math.max(1, (math.round(44 / unit))), math.max(1, (math.round(72 / unit))), 1, { 98, 70, 42 })
+	object:add("prop_Crates", { v23 }, v24)
+	local v25 = math.max(3, (math.round(24 / unit)))
+	local v26 = math.max(2, (math.round(16 / unit)))
+	local v27 = class.new(math.max(1, (math.round(172 / unit))) + 2, math.max(1, (math.round(28 / unit))) + 2)
+
+	for i = 1, v27.w - v25, v25 do
+		v27:ellipse(i + v25 / 2, v27.h - v26 / 2 - 1, v25 / 2, v26 / 2, { 178, 158, 114 })
 	end
 
-	for i = v27 / 2 + 1, v29.w - v27 * 1.5, v27 do
-		v29:ellipse(i + v27 / 2, v29.h - v28 - 1, v27 / 2, v28 / 2, { 204, 186, 142 })
+	for i = v25 / 2 + 1, v27.w - v25 * 1.5, v25 do
+		v27:ellipse(i + v25 / 2, v27.h - v26 - 1, v25 / 2, v26 / 2, { 204, 186, 142 })
 	end
 
-	v29:outline(v)
-	object:add("prop_Sandbags", { v29 }, { 1, v29.h - 1 })
-	local v30 = px(170) -- inferred equivalent call
-	local v31 = class.new(v30 * 2, v30 * 2)
-	v31:ellipse(v30, v30, v30, v30, { 78, 80, 84 })
-	v31:ellipse(v30, v30, v30 * 0.86, v30 * 0.86, { 232, 232, 224 }):ellipse(v30, v30, v30 * 0.83, v30 * 0.83, {
-		78,
-		80,
-		84
-	})
-	local v32 = math.max(2, (math.round(v30 * 0.13)))
-	v31:rect(math.round(v30 * 0.66), math.round(v30 * 0.56), v32, math.round(v30 * 0.88), { 232, 232, 224 })
-	v31:rect(math.round(v30 * 1.2), math.round(v30 * 0.56), v32, math.round(v30 * 0.88), { 232, 232, 224 })
-	v31:rect(math.round(v30 * 0.66), math.round(v30 * 0.93), math.round(v30 * 0.6), v32, { 232, 232, 224 })
-	object:add("decor_Helipad", { v31 }, { v30, v30 })
+	v27:outline(v)
+	object:add("prop_Sandbags", { v27 }, { 1, v27.h - 1 })
+
+	object:add("decor_Helipad", function()
+		local v28 = math.max(1, (math.round(170 / unit)))
+
+		local v29 = class.new(v28 * 2, v28 * 2)
+		v29:ellipse(v28, v28, v28, v28, { 78, 80, 84 })
+		v29:ellipse(v28, v28, v28 * 0.86, v28 * 0.86, { 232, 232, 224 }):ellipse(v28, v28, v28 * 0.83, v28 * 0.83, {
+			78,
+			80,
+			84
+		})
+		local v30 = math.max(2, (math.round(v28 * 0.13)))
+		v29:rect(math.round(v28 * 0.66), math.round(v28 * 0.56), v30, math.round(v28 * 0.88), { 232, 232, 224 })
+		v29:rect(math.round(v28 * 1.2), math.round(v28 * 0.56), v30, math.round(v28 * 0.88), { 232, 232, 224 })
+		v29:rect(math.round(v28 * 0.66), math.round(v28 * 0.93), math.round(v28 * 0.6), v30, { 232, 232, 224 })
+		return { v29 }, { v28, v28 }
+	end)
 end
 
 local function addEffects(object)
@@ -1084,49 +1172,56 @@ local function frostCrystal(object, p: number, p2: number, p3: number, p4: numbe
 	end
 end
 
-local function addFrostFx(object)
-	local v14 = { 24, 36, 84 }
+local v14 = { 24, 36, 84 }
 
+local function drawGlacier()
 	local v15 = class.new(52, 76)
 	frostCrystal(v15, 26, 75, 74, 23, 0.45)
 	frostCrystal(v15, 9, 75, 40.7, 7, 0.5)
 	frostCrystal(v15, 43, 75, 44.4, 7, 0.5)
 	v15:outline(v14)
-	object:add("fx_glacier", { v15 }, { 26, 75 })
+	return { v15 }, { 26, 75 }
+end
 
-	local v16 = { 176, 226, 252 }
-	local v17 = { 86, 160, 232 }
-	local v18 = { 238, 250, 255 }
+local function drawWyrm()
+	local v15 = { 176, 226, 252 }
+	local v16 = { 86, 160, 232 }
+	local v17 = { 238, 250, 255 }
 
-	local v19 = {}
+	local result = {}
 
-	for _, v20 in { 3, 12, 24, 12 } do
-		local v21 = class.new(78, 44)
+	for _, v18 in { 3, 12, 24, 12 } do
+		local v19 = class.new(78, 44)
 
 		for i = 0, 9 do
-			local v22 = i / 9
+			local v20 = i / 9
 
-			local v23 = math.sin(v22 * 3.141592653589793 * 1.6) * 4 + 24
-			local v24 = v22 * 6 + 2
-			local v25 = if i % 2 == 0 then v17 else v16
-			v21:ellipse(v22 * 54 + 4, v23, v24, v24 * 0.8, v25)
+			local v21 = math.sin(v20 * 3.141592653589793 * 1.6) * 4 + 24
+			local v22 = v20 * 6 + 2
+			local v23 = if i % 2 == 0 then v16 else v15
+			v19:ellipse(v20 * 54 + 4, v21, v22, v22 * 0.8, v23)
 		end
 
-		v21:line(34, 20, 44, v20, 5, v17)
-		v21:line(44, v20, 54, 20, 3, v16)
-		v21:line(30, 21, 44, v20 + 2, 2, v16)
-		v21:ellipse(64, 20, 9, 7, v16)
-		v21:rect(68, 21, 8, 4, v16)
-		v21:rect(66, 25, 9, 2, v18)
-		v21:rect(64, 13, 2, 3, v18)
-		v21:rect(60, 12, 2, 3, v18)
-		v21:set(66, 18, { 120, 255, 255 })
-		v21:set(67, 18, { 120, 255, 255 })
-		v21:outline(v14)
-		table.insert(v19, v21)
+		v19:line(34, 20, 44, v18, 5, v16)
+		v19:line(44, v18, 54, 20, 3, v15)
+		v19:line(30, 21, 44, v18 + 2, 2, v15)
+		v19:ellipse(64, 20, 9, 7, v15)
+		v19:rect(68, 21, 8, 4, v15)
+		v19:rect(66, 25, 9, 2, v17)
+		v19:rect(64, 13, 2, 3, v17)
+		v19:rect(60, 12, 2, 3, v17)
+		v19:set(66, 18, { 120, 255, 255 })
+		v19:set(67, 18, { 120, 255, 255 })
+		v19:outline(v14)
+		table.insert(result, v19)
 	end
 
-	object:add("fx_frost_wyrm", v19, { 39, 24 }, {
+	return result, { 39, 24 }
+end
+
+local function addFrostFx(object)
+	object:add("fx_glacier", drawGlacier)
+	object:add("fx_frost_wyrm", drawWyrm, nil, {
 		fps = 10,
 		points = {
 			mouth = { 76, 24 },
@@ -1136,19 +1231,19 @@ local function addFrostFx(object)
 end
 
 local function addExtrasFx(object)
-	local v14 = { 255, 255, 255 }
-	local v15 = {
+	local v15 = { 255, 255, 255 }
+	local v16 = {
 		L = { 190, 130, 255 },
-		W = v14
+		W = v15
 	}
-	local v16 = gridCanvas({ ".....", ".....", "..L..", ".....", "....." }, v15)
-	local v17 = gridCanvas({ ".....", "..L..", ".LWL.", "..L..", "....." }, v15)
+	local v17 = gridCanvas({ ".....", ".....", "..L..", ".....", "....." }, v16)
+	local v18 = gridCanvas({ ".....", "..L..", ".LWL.", "..L..", "....." }, v16)
 	object:add("fx_extra_sparkle", {
-		v16,
 		v17,
-		gridCanvas({ "..L..", "..W..", "LWWWL", "..W..", "..L.." }, v15),
-		v17,
-		v16
+		v18,
+		gridCanvas({ "..L..", "..W..", "LWWWL", "..W..", "..L.." }, v16),
+		v18,
+		v17
 	}, { 2, 2 })
 	object:add("fx_extra_heart", { gridCanvas({ ".P.P.", "PHPPP", "PPPPP", ".PPP.", "..P.." }, {
 			P = { 255, 92, 160 },
@@ -1156,21 +1251,21 @@ local function addExtrasFx(object)
 		}, { 110, 30, 72 }) }, { 3, 3 })
 	object:add("fx_extra_snow", { gridCanvas({ "..S..", "S.S.S", ".SWS.", "S.S.S", "..S.." }, {
 			S = { 196, 226, 255 },
-			W = v14
+			W = v15
 		}, { 48, 70, 118 }) }, { 3, 3 })
 
-	local v18 = {
+	local v19 = {
 		M = { 168, 188, 255 },
-		W = v14
+		W = v15
 	}
-	local v19 = gridCanvas({ ".....", ".....", "..M..", ".....", "....." }, v18)
-	local v20 = gridCanvas({ ".....", "..M..", ".MWM.", "..M..", "....." }, v18)
+	local v20 = gridCanvas({ ".....", ".....", "..M..", ".....", "....." }, v19)
+	local v21 = gridCanvas({ ".....", "..M..", ".MWM.", "..M..", "....." }, v19)
 	object:add("fx_extra_moonstar", {
-		v19,
 		v20,
-		gridCanvas({ "..M..", "..W..", "MWWWM", "..W..", "..M.." }, v18),
-		v20,
-		v19
+		v21,
+		gridCanvas({ "..M..", "..W..", "MWWWM", "..W..", "..M.." }, v19),
+		v21,
+		v20
 	}, { 2, 2 })
 	object:add("fx_extra_moon", { gridCanvas({
 			"..MMM.",
@@ -1218,48 +1313,48 @@ end
 local function rotatedFrames(object, p: number, p2: number)
 	local maxValue = 0
 
-	for _, v14 in {
+	for _, v15 in {
 		{ 0, 0 },
 		{ object.w, 0 },
 		{ 0, object.h },
 		{ object.w, object.h }
 	} do
-		maxValue = math.max(maxValue, (math.sqrt((v14[1] - p) ^ 2 + (v14[2] - p2) ^ 2)))
+		maxValue = math.max(maxValue, (math.sqrt((v15[1] - p) ^ 2 + (v15[2] - p2) ^ 2)))
 	end
 
-	local v14 = math.ceil(maxValue) + 1
-	local v15 = v14 * 2
+	local v15 = math.ceil(maxValue) + 1
+	local v16 = v15 * 2
 	local result = {}
 
 	for i = 0, 15 do
-		local v16 = math.rad(i * 22.5)
-		local v17 = math.cos(v16)
-		local v18 = math.sin(v16)
-		local v19 = class.new(v15, v15)
+		local v17 = math.rad(i * 22.5)
+		local v18 = math.cos(v17)
+		local v19 = math.sin(v17)
+		local v20 = class.new(v16, v16)
 
-		for j = 0, v15 - 1 do
-			for k = 0, v15 - 1 do
-				local v20 = k + 0.5 - v14
-				local v21 = j + 0.5 - v14
-				local v22 = object:get(math.floor(p + v20 * v17 + v21 * v18), (math.floor(p2 - v20 * v18 + v21 * v17)))
+		for j = 0, v16 - 1 do
+			for k = 0, v16 - 1 do
+				local v21 = k + 0.5 - v15
+				local v22 = j + 0.5 - v15
+				local v23 = object:get(math.floor(p + v21 * v18 + v22 * v19), (math.floor(p2 - v21 * v19 + v22 * v18)))
 
-				if v22 then
-					v19:set(k, j, v22)
+				if v23 then
+					v20:set(k, j, v23)
 				end
 			end
 		end
 
-		result[i + 1] = v19
+		result[i + 1] = v20
 	end
 
-	return result, { v14, v14 }
+	return result, { v15, v15 }
 end
 
 local function withLegend(legend, legend2) -- 3 equivalent calls inferred from this helper
 	local clone = table.clone(legend)
 
-	for k, v14 in legend2 or {} do
-		clone[k] = v14
+	for k, v15 in legend2 or {} do
+		clone[k] = v15
 	end
 
 	return clone
@@ -1270,81 +1365,81 @@ local function addDojo(object)
 
 	for k, weapon in DojoArt.weapons do
 		local clone = withLegend(DojoArt.legend, weapon.legend) -- inferred equivalent call
-		local v14 = gridCanvas(weapon.rows, clone)
-		object:add(`gun_{k}`, { v14 }, weapon.grip, {
+		local v15 = gridCanvas(weapon.rows, clone)
+		object:add(`gun_{k}`, { v15 }, weapon.grip, {
 			points = { grip = weapon.grip, muzzle = weapon.muzzle, support = weapon.support },
 			hands = weapon.hands,
 			flash = "s"
 		})
 
-		object:add(`icon_{k}`, { gridCanvas(weapon.rows, clone) }, { math.floor(v14.w / 2), (math.floor(v14.h / 2)) }, {
+		object:add(`icon_{k}`, { gridCanvas(weapon.rows, clone) }, { math.floor(v15.w / 2), (math.floor(v15.h / 2)) }, {
 			scale = 3
 		})
 	end
 
 	for k, projectile in DojoArt.projectiles do
-		local clone = withLegend(DojoArt.legend, projectile.legend) -- inferred equivalent call
-		local v14 = {}
+		object:add(k, function()
+			local clone = withLegend(DojoArt.legend, projectile.legend) -- inferred equivalent call
+			local result = {}
 
-		for _, frame in projectile.frames do
-			table.insert(v14, gridCanvas(frame, clone))
-		end
+			for _, frame in projectile.frames do
+				table.insert(result, gridCanvas(frame, clone))
+			end
 
-		local v15 = projectile.anchor
+			if projectile.rotate then
+				return rotatedFrames(result[1], projectile.anchor[1], projectile.anchor[2])
+			end
 
-		if projectile.rotate then
-			v14, v15 = rotatedFrames(v14[1], v15[1], v15[2])
-		end
-
-		object:add(k, v14, v15, { fps = projectile.fps })
+			return result
+		end, projectile.anchor, { fps = projectile.fps })
 	end
 
 	local NinjaArt = require(script.Parent.NinjaArt)
 
 	for k, icon in NinjaArt.icons do
-		local v14 = gridCanvas(icon, NinjaArt.legend)
-		object:add(`icon_{k}`, { v14 }, { math.floor(v14.w / 2), (math.floor(v14.h / 2)) }, {
+		local v15 = gridCanvas(icon, NinjaArt.legend)
+		object:add(`icon_{k}`, { v15 }, { math.floor(v15.w / 2), (math.floor(v15.h / 2)) }, {
 			scale = 3
 		})
 	end
 
-	local v14 = gridCanvas(NinjaArt.icons.shurikenStorm, NinjaArt.legend)
-	object:add("icon_classNinja", { v14 }, { math.floor(v14.w / 2), (math.floor(v14.h / 2)) }, {
+	local v15 = gridCanvas(NinjaArt.icons.shurikenStorm, NinjaArt.legend)
+	object:add("icon_classNinja", { v15 }, { math.floor(v15.w / 2), (math.floor(v15.h / 2)) }, {
 		scale = 3
 	})
 
-	for k, v15 in NinjaArt.fx do
-		local v16 = {}
+	for k, v16 in NinjaArt.fx do
+		local v17 = {}
 
-		for _, frame in v15.frames do
-			table.insert(v16, gridCanvas(frame, NinjaArt.legend))
+		for _, frame in v16.frames do
+			table.insert(v17, gridCanvas(frame, NinjaArt.legend))
 		end
 
-		object:add(k, v16, v15.anchor, { fps = v15.fps })
+		object:add(k, v17, v16.anchor, { fps = v16.fps })
 	end
 
 	local crateIcon = DojoArt.crateIcon
-	local v15 = gridCanvas(crateIcon.rows, withLegend(DojoArt.legend, crateIcon.legend)) -- inferred equivalent call
-	object:add("icon_dojoCrate", { v15 }, { math.floor(v15.w / 2), (math.floor(v15.h / 2)) }, {
+	local v16 = gridCanvas(crateIcon.rows, withLegend(DojoArt.legend, crateIcon.legend)) -- inferred equivalent call
+	object:add("icon_dojoCrate", { v16 }, { math.floor(v16.w / 2), (math.floor(v16.h / 2)) }, {
 		scale = 3
 	})
 end
 
 local function addHud(object)
-	local v14 = class.new(9, 8)
-	v14:rect(1, 0, 3, 1, { 228, 59, 68 }):rect(5, 0, 3, 1, { 228, 59, 68 }):rect(0, 1, 9, 3, { 228, 59, 68 })
-	v14:rect(1, 4, 7, 1, { 228, 59, 68 }):rect(2, 5, 5, 1, { 228, 59, 68 }):rect(3, 6, 3, 1, { 228, 59, 68 })
-	v14:set(4, 7, { 162, 38, 51 }):rect(1, 1, 2, 1, { 255, 160, 160 })
-	object:add("hud_heart", { v14 }, { 0, 0 })
-	local v15 = class.new(9, 9)
+	local v15 = class.new(9, 8)
+	v15:rect(1, 0, 3, 1, { 228, 59, 68 }):rect(5, 0, 3, 1, { 228, 59, 68 }):rect(0, 1, 9, 3, { 228, 59, 68 })
+	v15:rect(1, 4, 7, 1, { 228, 59, 68 }):rect(2, 5, 5, 1, { 228, 59, 68 }):rect(3, 6, 3, 1, { 228, 59, 68 })
+	v15:set(4, 7, { 162, 38, 51 }):rect(1, 1, 2, 1, { 255, 160, 160 })
+	object:add("hud_heart", { v15 }, { 0, 0 })
+	local v16 = class.new(9, 9)
 
 	for i = 0, 8 do
-		local v16 = 4 - math.abs(i - 4)
-		v15:rect(4 - v16, i, v16 * 2 + 1, 1, i < 4 and { 100, 230, 255 } or { 0, 153, 219 })
+		local v17 = 4 - math.abs(i - 4)
+		v16:rect(4 - v17, i, v17 * 2 + 1, 1, i < 4 and { 100, 230, 255 } or { 0, 153, 219 })
 	end
 
-	v15:set(3, 2, v2)
-	object:add("hud_diamond", { v15 }, { 0, 0 })
+	v16:set(3, 2, v2)
+	object:add("hud_diamond", { v16 }, { 0, 0 })
 
 	local rect = class.new(12, 12):rect(0, 0, 12, 12, v):rect(1, 1, 10, 10, { 58, 68, 102 }):rect(2, 2, 8, 8, {
 		38,
@@ -1360,56 +1455,68 @@ local function addHud(object)
 	})
 end
 
-local function addStructures(object)
-	local v14 = px(44) -- inferred equivalent call
-	local v15 = math.round(v14 * 0.42)
-	local v16 = class.new(v14 + 2, v14 + 1)
-	v16:rect(1, 1, v14, v15, { 150, 112, 70 }):rect(1, v15 + 1, v14, v14 - v15 - 1, { 118, 86, 54 })
+local function drawWall()
+	local v15 = px(44) -- inferred equivalent call
+	local v16 = math.round(v15 * 0.42)
+	local v17 = class.new(v15 + 2, v15 + 1)
+	v17:rect(1, 1, v15, v16, { 150, 112, 70 }):rect(1, v16 + 1, v15, v15 - v16 - 1, { 118, 86, 54 })
 
-	for i = 2, v14, math.max(3, (math.round(v14 / 4.5))) do
-		v16:rect(i, 1, 1, v15, { 98, 70, 42 })
+	for i = 2, v15, math.max(3, (math.round(v15 / 4.5))) do
+		v17:rect(i, 1, 1, v16, { 98, 70, 42 })
 	end
 
-	local v17 = math.max(1, (math.round(v14 * 0.09)))
-	v16:rect(1, v15 + 1 + math.round((v14 - v15) * 0.35), v14, math.max(1, (math.round(v14 * 0.08))), { 86, 62, 40 })
+	local v18 = math.max(1, (math.round(v15 * 0.09)))
+	v17:rect(1, v16 + 1 + math.round((v15 - v16) * 0.35), v15, math.max(1, (math.round(v15 * 0.08))), { 86, 62, 40 })
 
-	v16:rect(math.round(v14 * 0.08) + 1, v15 + 1, v17, v14 - v15 - 1, { 70, 52, 34 })
-	v16:rect(v14 - math.round(v14 * 0.08) - v17 + 1, v15 + 1, v17, v14 - v15 - 1, { 70, 52, 34 })
-	v16:outline(v)
-	object:add("struct_Wall_wood", { v16 }, { math.floor((v14 + 2) / 2), v14 })
-	local v18 = px(40, 6) -- inferred equivalent call
-	local v19 = px(22, 4) -- inferred equivalent call
-	local v20 = class.new(v18 + 2, v19 + 2)
-	v20:rect(1, math.round(v19 * 0.25) + 1, v18, v19 - math.round(v19 * 0.25), { 80, 86, 96 }):rect(
+	v17:rect(math.round(v15 * 0.08) + 1, v16 + 1, v18, v15 - v16 - 1, { 70, 52, 34 })
+	v17:rect(v15 - math.round(v15 * 0.08) - v18 + 1, v16 + 1, v18, v15 - v16 - 1, { 70, 52, 34 })
+	v17:outline(v)
+	return { v17 }, { math.floor((v15 + 2) / 2), v15 }
+end
+
+local function drawTurretBase()
+	local v15 = px(40, 6) -- inferred equivalent call
+	local v16 = px(22, 4) -- inferred equivalent call
+	local v17 = class.new(v15 + 2, v16 + 2)
+	v17:rect(1, math.round(v16 * 0.25) + 1, v15, v16 - math.round(v16 * 0.25), { 80, 86, 96 }):rect(
 		1,
 		1,
-		v18,
-		math.round(v19 * 0.3),
+		v15,
+		math.round(v16 * 0.3),
 		{ 112, 120, 132 }
 	):outline(v)
-	object:add("struct_Turret_base", { v20 }, { math.floor((v18 + 2) / 2), v19 + 1 })
-	local v21 = px(52, 9) -- inferred equivalent call
-	local v22 = v21 / 2
-	local v23 = {}
+	return { v17 }, { math.floor((v15 + 2) / 2), v16 + 1 }
+end
+
+local function drawTurretHeads()
+	local v15 = px(52, 9) -- inferred equivalent call
+	local v16 = v15 / 2
+	local result = {}
 
 	for i = 0, 15 do
-		local v24 = math.rad(i * 22.5)
-		local v25 = class.new(v21, v21)
-		v25:ellipse(v22, v22, v21 * 0.19, v21 * 0.19, { 120, 128, 140 })
-		v25:line(
-			v22,
-			v22,
-			v22 + math.cos(v24) * v21 * 0.42,
-			v22 + math.sin(v24) * v21 * 0.42,
-			math.max(2, (math.round(v21 * 0.11))),
+		local v17 = math.rad(i * 22.5)
+		local v18 = class.new(v15, v15)
+		v18:ellipse(v16, v16, v15 * 0.19, v15 * 0.19, { 120, 128, 140 })
+		v18:line(
+			v16,
+			v16,
+			v16 + math.cos(v17) * v15 * 0.42,
+			v16 + math.sin(v17) * v15 * 0.42,
+			math.max(2, (math.round(v15 * 0.11))),
 			{ 60, 64, 72 }
 		)
 
-		v25:outline(v)
-		table.insert(v23, v25)
+		v18:outline(v)
+		table.insert(result, v18)
 	end
 
-	object:add("struct_Turret_head", v23, { math.floor(v22), (math.floor(v22)) })
+	return result, { math.floor(v16), (math.floor(v16)) }
+end
+
+local function addStructures(object) -- 1 equivalent call inferred from this helper
+	object:add("struct_Wall_wood", drawWall)
+	object:add("struct_Turret_base", drawTurretBase)
+	object:add("struct_Turret_head", drawTurretHeads)
 end
 
 local function mix(list, list2, p: number)
@@ -1430,53 +1537,53 @@ local function ramp(color: Color3)
 end
 
 local function palettes()
-	local v14 = { hair = {}, skin = {}, eye = {} }
+	local v15 = { hair = {}, skin = {}, eye = {} }
 
-	for _, v15 in Looks.HAIR_COLORS do
-		local v16 = ramp(v15.color)
-		v14.hair[v15.name] = { b07a52 = v16.light, ["8a5a3c"] = v16.mid, ["5e3c28"] = v16.dark }
+	for _, v16 in Looks.HAIR_COLORS do
+		local v17 = ramp(v16.color)
+		v15.hair[v16.name] = { b07a52 = v17.light, ["8a5a3c"] = v17.mid, ["5e3c28"] = v17.dark }
 	end
 
-	for _, v15 in Looks.SKIN_TONES do
-		local v16 = ramp(v15.color)
-		v14.skin[v15.name] = {
-			["fcdcc3"] = v16.light,
-			f0c09c = v16.mid,
-			e1ac8e = v16.dark,
-			d98a7a = mix(v16.dark, { 190, 70, 70 }, 0.45),
-			ffb6d5 = mix(v16.light, { 255, 140, 170 }, 0.5)
+	for _, v16 in Looks.SKIN_TONES do
+		local v17 = ramp(v16.color)
+		v15.skin[v16.name] = {
+			["fcdcc3"] = v17.light,
+			f0c09c = v17.mid,
+			e1ac8e = v17.dark,
+			d98a7a = mix(v17.dark, { 190, 70, 70 }, 0.45),
+			ffb6d5 = mix(v17.light, { 255, 140, 170 }, 0.5)
 		}
 	end
 
-	for _, v15 in Looks.EYE_COLORS do
-		local v16 = ramp(v15.color)
-		v14.eye[v15.name] = { ["fdd85a"] = v16.light, d9922e = v16.dark }
+	for _, v16 in Looks.EYE_COLORS do
+		local v17 = ramp(v16.color)
+		v15.eye[v16.name] = { ["fdd85a"] = v17.light, d9922e = v17.dark }
 	end
 
-	return v14
+	return v15
 end
 
 return {
-	build = function(p: number?)
+	build = function(p: number?, p2)
 		local lastTime = os.clock()
 		local pixelUnit = workspace:GetAttribute("PixelUnit")
 		unit = p or (typeof(pixelUnit) ~= "number" or not (pixelUnit > 0)) and 20 / 9 or pixelUnit
-		local v14 = class2.new()
-		addCharacter(v14)
-		addGuns(v14)
-		addZombies(v14)
-		addTiles(v14)
-		addEffects(v14)
-		addExtrasFx(v14)
-		addFrostFx(v14)
-		addDojo(v14)
-		addHud(v14)
-		addStructures(v14)
-		local v15 = v14:finish(palettes())
-		v15.charAnchor = charAnchor
-		v15.charPoses = charPoses
-		v15.charFps = { idle = 4, walk = 7 }
-		v15.charAim = {
+		local v15 = class2.new(p2)
+		addCharacter(v15)
+		addGuns(v15)
+		addZombies(v15)
+		addTiles(v15)
+		addEffects(v15)
+		addExtrasFx(v15)
+		addFrostFx(v15)
+		addDojo(v15)
+		addHud(v15)
+		addStructures(v15) -- inferred equivalent call
+		local v16 = v15:finish(palettes())
+		v16.charAnchor = charAnchor
+		v16.charPoses = charPoses
+		v16.charFps = { idle = 4, walk = 7 }
+		v16.charAim = {
 			near = {
 				pivot = { 25, 34 },
 				r = 6
@@ -1487,7 +1594,7 @@ return {
 			},
 			upBehind = -35
 		}
-		v15.charBase = {
+		v16.charBase = {
 			hair = "hair_wolf",
 			face = "face_basic",
 			top = "top_hoodie",
@@ -1495,8 +1602,8 @@ return {
 			shoes = "shoes_boots"
 		}
 
-		print(`[Pixel] placeholder art at {unit} world per art px: {#v14.sheets} sheet(s), {string.format("%.0f", (os.clock() - lastTime) * 1000)} ms`)
+		print(`[Pixel] placeholder art at {unit} world per art px: {#v15.sheets} sheet(s), {v15.skipped} covered by art, {string.format("%.0f", (os.clock() - lastTime) * 1000)} ms`)
 
-		return v15
+		return v16
 	end
 }

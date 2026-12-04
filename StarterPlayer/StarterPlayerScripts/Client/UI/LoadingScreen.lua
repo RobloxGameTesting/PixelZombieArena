@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Plaza = require(ReplicatedStorage.Shared.Defs.Plaza)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
 local Character = require(script.Parent.Parent.Pixel.Character)
 local Look = require(script.Parent.Parent.Look)
 local PixelArt = require(script.Parent.Parent.PixelArt)
@@ -30,8 +31,13 @@ local v2 = {
 	"Lay landmines where the horde comes in",
 	"When everyone turns on Skip, waves keep coming nonstop",
 	"A boss shows up every 10 waves",
-	"Surrounded? Dash right through the zombies!"
+	"Surrounded? Dash right through the zombies!",
+	"Playing solo? Tap the pause button to take a break"
 }
+
+if Reforge.on() then
+	table.insert(v2, "Reforge a +3 gun in Upgrades to give it a special power")
+end
 
 local v3 = { Teleporting = true, ["Returning to camp"] = true }
 

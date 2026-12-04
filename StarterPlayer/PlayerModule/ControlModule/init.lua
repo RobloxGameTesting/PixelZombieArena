@@ -97,8 +97,6 @@ end
 
 local cameraRotationAction = script.Parent:WaitForChild("InputContexts"):WaitForChild("CameraContext"):WaitForChild("CameraRotationAction")
 
-local value = Enum.ContextActionPriority.Medium.Value
-
 local vrFirstPersonState = CommonUtils.get("VRFirstPersonState")
 
 local v5 = {
@@ -344,13 +342,13 @@ function ControlModule:InitializeServerAuthority()
 		if userFlag8 then
 			RunService:BindToAnimation(function(p)
 				for k, v6 in Players:GetPlayers() do
-					self:ProcessInputs(v6, p)
+					self:ProcessInputs(v6)
 				end
 			end, Enum.StepFrequency.Hz60)
 		else
 			RunService:BindToSimulation(function(p)
 				for k, v6 in Players:GetPlayers() do
-					self:ProcessInputs(v6, p)
+					self:ProcessInputs(v6)
 				end
 			end, Enum.StepFrequency.Hz60)
 		end
@@ -387,11 +385,11 @@ function ControlModule:InitializeServerAuthority()
 
 		if userFlag8 then
 			RunService:BindToAnimation(function(p)
-				self:ProcessInputs(Players.LocalPlayer, p)
+				self:ProcessInputs(Players.LocalPlayer)
 			end, Enum.StepFrequency.Hz60)
 		else
 			RunService:BindToSimulation(function(p)
-				self:ProcessInputs(Players.LocalPlayer, p)
+				self:ProcessInputs(Players.LocalPlayer)
 			end, Enum.StepFrequency.Hz60)
 		end
 	end
@@ -1065,7 +1063,7 @@ function ControlModule:CreateTouchGuiContainer()
 
 	self.touchControlFrame = Instance.new("Frame")
 	self.touchControlFrame.Name = "TouchControlFrame"
-	self.touchControlFrame.Size = UDim2.new(1, 0, 1, 0)
+	self.touchControlFrame.Size = UDim2.fromScale(1, 1)
 	self.touchControlFrame.BackgroundTransparency = 1
 	self.touchControlFrame.Parent = self.touchGui
 
@@ -1090,7 +1088,7 @@ function ControlModule:CreateAbilitiesGuiContainer()
 
 	self.abilitiesFrame = Instance.new("Frame")
 	self.abilitiesFrame.Name = "AbilitiesFrame"
-	self.abilitiesFrame.Size = UDim2.new(1, 0, 1, 0)
+	self.abilitiesFrame.Size = UDim2.fromScale(1, 1)
 	self.abilitiesFrame.BackgroundTransparency = 1
 	self.abilitiesFrame.Parent = self.abilitiesGui
 
@@ -1105,7 +1103,7 @@ function ControlModule:GetClickToMoveController()
 	return self.controllers[ClickToMoveController]
 end
 
-function ControlModule:ProcessInputs(player, p: number)
+function ControlModule:ProcessInputs(player)
 	if v then
 		if not AvatarAbilitiesInterface.get(player):isEnabled() then
 			if v2 then

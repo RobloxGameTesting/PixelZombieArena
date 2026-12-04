@@ -7,6 +7,7 @@ local Sounds = require(script.Parent.Parent.Sounds)
 local Glow = require(script.Parent.Parent.Pixel.Glow)
 local TileStrip = require(script.Parent.Parent.Pixel.TileStrip)
 local Sprites = require(script.Parent.Parent.Pixel.Sprites)
+local Recolor = require(script.Parent.Parent.Pixel.Recolor)
 
 local BeamViews = {}
 BeamViews.__index = BeamViews
@@ -67,7 +68,7 @@ local function newBand(layer, color3: Color3)
 	}
 end
 
-local function setShown(entry, flag: boolean) -- 7 equivalent calls inferred from this helper
+local function setShown(entry, flag: boolean) -- 8 equivalent calls inferred from this helper
 	if entry.shown ~= flag then
 		entry.shown = flag
 		entry.band.Visible = flag
@@ -97,7 +98,7 @@ function BeamViews.new(matchView)
 	return object
 end
 
-local function artNames(sprites) -- 1 equivalent call inferred from this helper
+local function artNames(sprites) -- 2 equivalent calls inferred from this helper
 	if sprites:get(v.beam) then
 		return v
 	end
@@ -107,6 +108,30 @@ local function artNames(sprites) -- 1 equivalent call inferred from this helper
 	end
 
 	return nil
+end
+
+function BeamViews.warmTint(p, color3: Color3)
+	local sprites = p.sprites
+	local v3
+
+	if sprites then
+		v3 = artNames(sprites) -- inferred equivalent call
+	else
+		v3 = sprites
+	end
+
+	if not v3 then
+		return
+	end
+
+	for i = 1, 3 do
+		local v4 = i == 1 and "" or tostring(i)
+		Recolor.get(sprites, v3.beam .. v4, color3)
+		Recolor.get(sprites, v3.cap .. v4, color3)
+	end
+
+	Recolor.get(sprites, v3.muzzle, color3)
+	Recolor.get(sprites, v3.hit, color3)
 end
 
 local function newImage(parent, zIndex: number)
@@ -130,9 +155,33 @@ local function setSheet(sprites, cap, cap2) -- 1 equivalent call inferred from t
 	end
 end
 
-function BeamViews:handArt(p)
-	if p.art ~= nil then
-		return p.art or nil
+local function destroyArt(art)
+	if art then
+		Glow.off(art.glowOwner)
+		Glow.off(art.beamOwner)
+		Glow.off(art.tailOwner)
+		Glow.off(art.muzzleOwner)
+
+		for _, markGlow in art.markGlows do
+			Glow.off(markGlow)
+		end
+
+		art.holder:Destroy()
+		art.hitHolder:Destroy()
+	end
+end
+
+function BeamViews:handArt(state)
+	local art = state.art
+
+	if art and art.retryAt and self.matchView.time >= art.retryAt and art.retries < 12 then
+		destroyArt(art)
+		state.retries = art.retries + 1
+		state.art = nil
+	end
+
+	if state.art ~= nil then
+		return state.art or nil
 	end
 
 	local sprites = self.sprites
@@ -145,8 +194,26 @@ function BeamViews:handArt(p)
 	end
 
 	if not v3 then
-		p.art = false
+		state.art = false
 		return nil
+	end
+
+	local tint = state.tint
+	local flag = false
+	local function pick(p: string) -- 4 equivalent calls inferred from this helper
+		local v4 = sprites:get(p)
+
+		if not (v4 and tint) then
+			return v4
+		end
+
+		local v5 = Recolor.get(sprites, p, tint)
+
+		if not v5 then
+			flag = true
+		end
+
+		return v5 or v4
 	end
 
 	local stages = {}
@@ -154,16 +221,16 @@ function BeamViews:handArt(p)
 
 	for i = 1, 3 do
 		local v4 = i == 1 and "" or tostring(i)
-		stages[i] = sprites:get(v3.beam .. v4) or stages[i - 1]
-		caps[i] = sprites:get(v3.cap .. v4) or caps[i - 1]
+		stages[i] = pick(v3.beam .. v4) or stages[i - 1] -- inferred equivalent call
+		caps[i] = pick(v3.cap .. v4) or caps[i - 1] -- inferred equivalent call
 	end
 
 	local holder = sprites:holder(self.layer, 32)
 	local holder2 = sprites:holder(self.layer, 33)
 	local strip = TileStrip.new(holder, 1)
 	strip.rot.Name = "BeamBody"
-	local muzzleSprite = sprites:get(v3.muzzle)
-	local hitSprite = sprites:get(v3.hit)
+	local muzzleSprite = pick(v3.muzzle) -- inferred equivalent call
+	local hitSprite = pick(v3.hit) -- inferred equivalent call
 	local imageLabel
 
 	if caps[1] then
@@ -181,7 +248,7 @@ function BeamViews:handArt(p)
 		imageLabel.AnchorPoint = Vector2.zero
 	end
 
-	local art = {
+	local art2 = {
 		tail = Create("Frame", {
 			Name = "BeamTail",
 			AnchorPoint = Vector2.new(0, 0.5),
@@ -207,7 +274,9 @@ function BeamViews:handArt(p)
 		tailOwner = 0,
 		muzzleOwner = 0,
 		markGlows = 0,
-		shown = false
+		shown = false,
+		retryAt = 0,
+		retries = 0
 	}
 	local muzzleSlot
 
@@ -215,23 +284,31 @@ function BeamViews:handArt(p)
 		muzzleSlot = Sprites.slot(holder, 3)
 	end
 
-	art.muzzleSlot = muzzleSlot
-	art.hitSprite = hitSprite
+	art2.muzzleSlot = muzzleSlot
+	art2.hitSprite = hitSprite
 	local hitSlot
 
 	if hitSprite then
 		hitSlot = Sprites.slot(holder2, 1)
 	end
 
-	art.hitSlot = hitSlot
-	art.glowOwner = { glow = Glow.label(holder2, 0) }
-	art.beamOwner = { glow = Glow.label(strip.rot, 0) }
-	art.tailOwner = { glow = Glow.label(strip.rot, 0) }
-	art.muzzleOwner = { glow = Glow.label(holder, 0) }
-	art.markGlows = {}
+	art2.hitSlot = hitSlot
+	art2.glowOwner = { glow = Glow.label(holder2, 0) }
+	art2.beamOwner = { glow = Glow.label(strip.rot, 0) }
+	art2.tailOwner = { glow = Glow.label(strip.rot, 0) }
+	art2.muzzleOwner = { glow = Glow.label(holder, 0) }
+	art2.markGlows = {}
+	local retryAt
 
-	p.art = art
-	return art
+	if flag then
+		retryAt = self.matchView.time + 1
+	end
+
+	art2.retryAt = retryAt
+	art2.retries = state.retries or 0
+
+	state.art = art2
+	return art2
 end
 
 local function hideArt(art)
@@ -270,22 +347,6 @@ local function hideArt(art)
 
 	for _, markGlow in art.markGlows do
 		Glow.off(markGlow)
-	end
-end
-
-local function destroyArt(art)
-	if art then
-		Glow.off(art.glowOwner)
-		Glow.off(art.beamOwner)
-		Glow.off(art.tailOwner)
-		Glow.off(art.muzzleOwner)
-
-		for _, markGlow in art.markGlows do
-			Glow.off(markGlow)
-		end
-
-		art.holder:Destroy()
-		art.hitHolder:Destroy()
 	end
 end
 
@@ -468,7 +529,7 @@ function BeamViews.hold(data, p: number, gun)
 	local time = matchView.time
 	local v3 = data.hands[p]
 
-	if not v3 or v3.gun.id ~= gun.id then
+	if not v3 or v3.gun.id ~= gun.id or v3.tint ~= gun.beamColor then
 		if v3 then
 			v3.entry.band:Destroy()
 			v3.entry.glow:Destroy()
@@ -479,7 +540,8 @@ function BeamViews.hold(data, p: number, gun)
 			gun = gun,
 			untilTime = 0,
 			since = time,
-			entry = newBand(data.layer, gun.color or color),
+			entry = newBand(data.layer, gun.beamColor or gun.color or color),
+			tint = gun.beamColor,
 			sparkAt = 0,
 			soundAt = -1e999
 		}
@@ -660,105 +722,120 @@ function BeamViews:update(p: number)
 		else
 			local gun = hand.gun
 			local v5 = k == matchView.slot
-			local aim
-
-			if v5 then
-				aim = matchView.localPlayer.aim
-			else
-				aim = view.aim
-			end
-
-			local shownAim = hand.shownAim or aim
-			local shownAim2 = shownAim + ((aim - shownAim + 3.141592653589793) % 6.283185307179586 - 3.141592653589793) * math.min(1, p * 22)
-			hand.shownAim = shownAim2
+			local localPlayer = matchView.localPlayer
 			local v6
 
 			if v5 then
-				v6 = matchView.localPlayer.spin or 0
+				v6 = localPlayer and localPlayer.aim
 			else
-				v6 = math.clamp((time - hand.since) / (gun.spinTime or 1), 0, 1)
+				v6 = view.aim
 			end
 
-			local beam = gun.beam
-			local v7 = beam.width + (beam.widthMax - beam.width) * v6
-			local muzzle = gun.muzzle or Player.muzzleDistance
-			local muzzleHeight = gun.muzzleHeight or Player.muzzleHeight
-			local reach = self:reach(view.x, view.y, shownAim2, muzzle + (gun.range or 500))
-			local v8 = reach - muzzle
-			table.clear(v4)
-			local v9 = beam.hits and self:hitStop(view.x, view.y, shownAim2, v7, reach, beam.hits)
+			local v7 = v6 or hand.shownAim
 
-			if v9 then
-				v8 = math.max(math.min(v8, v9 - muzzle), 10)
-			end
+			if typeof(v7) == "number" then
+				local shownAim = hand.shownAim or v7
+				local shownAim2 = shownAim + ((v7 - shownAim + 3.141592653589793) % 6.283185307179586 - 3.141592653589793) * math.min(1, p * 22)
+				hand.shownAim = shownAim2
+				local v8
 
-			local blockedLength = self:blockedLength(hand, v8, reach - muzzle, time, p)
-
-			if blockedLength <= 2 then
-				setShown(entry, false) -- inferred equivalent call
-				hideArt(hand.art)
-			else
-				local v10 = math.cos(shownAim2)
-				local v11 = math.sin(shownAim2)
-				local v12 = view.x + v10 * muzzle
-				local v13 = view.y + muzzleHeight + v11 * muzzle
-				local character = view.character
-
-				if character and character.muzzleWorld then
-					local muzzleWorld, v14 = character:muzzleWorld()
-
-					if muzzleWorld then
-						v13 = v14
-						v12 = muzzleWorld
-					end
+				if v5 then
+					v8 = localPlayer and localPlayer.spin or 0
+				else
+					v8 = math.clamp((time - hand.since) / (gun.spinTime or 1), 0, 1)
 				end
 
-				local v14 = v12 + v10 * blockedLength
-				local v15 = v13 + v11 * blockedLength
+				local beam = gun.beam
+				local v9 = beam.width + (beam.widthMax - beam.width) * v8
+				local muzzle = gun.muzzle or Player.muzzleDistance
+				local muzzleHeight = gun.muzzleHeight or Player.muzzleHeight
+				local reach = self:reach(view.x, view.y, shownAim2, muzzle + (gun.range or 500))
+				local v10 = reach - muzzle
+				table.clear(v4)
+				local v11 = beam.hits and self:hitStop(view.x, view.y, shownAim2, v9, reach, beam.hits)
 
-				if self:onScreen(v12, v13, v14, v15) then
-					if has then
-						local v16 = matchView:volumeAt(view.x, view.y) * (v5 and 1 or 0.6)
+				if v11 then
+					v10 = math.max(math.min(v10, v11 - muzzle), 10)
+				end
 
-						if loopVolume < v16 then
-							loopVolume = v16
-						end
-					end
+				local blockedLength = self:blockedLength(hand, v10, reach - muzzle, time, p)
 
-					local color3 = gun.color or color
-					local handArt = self:handArt(hand)
-
-					if handArt then
-						setShown(entry, false) -- inferred equivalent call
-						local v16 = nil
-
-						for k2, v17 in v4 do
-							v4[k2] = math.clamp(v17 - muzzle, 0, reach - muzzle)
-							v16 = math.max(v16 or 0, v4[k2])
-						end
-
-						if v9 and blockedLength < v9 - muzzle - 24 then
-							v16 = nil
-						end
-
-						self:drawArt(handArt, v12, v13, v14, v15, v6, time, color3, v4, v16)
-
-						if not handArt.hitSprite then
-							self:spark(hand, v14, v15, shownAim2, time, color3)
-						end
-					else
-						if beam.drawWidth then
-							v7 = beam.drawWidth + ((beam.drawWidthMax or beam.drawWidth) - beam.drawWidth) * v6
-						end
-
-						place(entry, v12, v13, shownAim2, blockedLength, v7 * 2 * (1 + (math.random() - 0.5) * 0.12))
-						setShown(entry, true) -- inferred equivalent call
-						self:spark(hand, v14, v15, shownAim2, time, color3)
-					end
-				else
+				if blockedLength <= 2 then
 					setShown(entry, false) -- inferred equivalent call
 					hideArt(hand.art)
+				else
+					local v12 = math.cos(shownAim2)
+					local v13 = math.sin(shownAim2)
+					local v14 = view.x + v12 * muzzle
+					local v15 = view.y + muzzleHeight + v13 * muzzle
+					local character = view.character
+
+					if character and character.muzzleWorld then
+						local muzzleWorld, v16 = character:muzzleWorld()
+
+						if muzzleWorld then
+							v15 = v16
+							v14 = muzzleWorld
+						end
+					end
+
+					local v16 = v14 + v12 * blockedLength
+					local v17 = v15 + v13 * blockedLength
+
+					if self:onScreen(v14, v15, v16, v17) then
+						if has then
+							local v18 = matchView:volumeAt(view.x, view.y) * (v5 and 1 or 0.6)
+
+							if loopVolume < v18 then
+								loopVolume = v18
+							end
+						end
+
+						local beamColor = gun.beamColor or gun.color or color
+						local handArt = self:handArt(hand)
+
+						if handArt then
+							setShown(entry, false) -- inferred equivalent call
+							local v18 = nil
+
+							for k2, v19 in v4 do
+								v4[k2] = math.clamp(v19 - muzzle, 0, reach - muzzle)
+								v18 = math.max(v18 or 0, v4[k2])
+							end
+
+							if v11 and blockedLength < v11 - muzzle - 24 then
+								v18 = nil
+							end
+
+							self:drawArt(handArt, v14, v15, v16, v17, v8, time, beamColor, v4, v18)
+
+							if not handArt.hitSprite then
+								self:spark(hand, v16, v17, shownAim2, time, beamColor)
+							end
+						else
+							if beam.drawWidth then
+								v9 = beam.drawWidth + ((beam.drawWidthMax or beam.drawWidth) - beam.drawWidth) * v8
+							end
+
+							place(
+								entry,
+								v14,
+								v15,
+								shownAim2,
+								blockedLength,
+								v9 * 2 * (1 + (math.random() - 0.5) * 0.12)
+							)
+							setShown(entry, true) -- inferred equivalent call
+							self:spark(hand, v16, v17, shownAim2, time, beamColor)
+						end
+					else
+						setShown(entry, false) -- inferred equivalent call
+						hideArt(hand.art)
+					end
 				end
+			else
+				setShown(entry, false) -- inferred equivalent call
+				hideArt(hand.art)
 			end
 		end
 	end

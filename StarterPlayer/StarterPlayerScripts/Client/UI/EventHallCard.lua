@@ -474,7 +474,7 @@ function EventHallCard:refresh()
 		self.shop.window.title.Text = "Coming Soon"
 		self.title.Text = "Something's coming..."
 		self.hint.Text = v4[v5.id] or "A new holiday event is coming to camp!"
-		local leftText = CampEvent.leftText(v5.opensAt - serverTimeNow)
+		local leftText = CampEvent.leftText(v5.opensAt - serverTimeNow - CampEvent.studioShift())
 		self.left.Text = not leftText and "Opening soon!" or `Opens in {leftText}`
 		self:buildRows(v5.id)
 	else

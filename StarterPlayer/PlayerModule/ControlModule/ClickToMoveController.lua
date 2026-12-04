@@ -21,10 +21,9 @@ local GuiService = game:GetService("GuiService")
 local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))
 local flagUtil = CommonUtils.get("FlagUtil")
 
-local userFlag = flagUtil.getUserFlag("UserRaycastUpdateAPI2")
-local userFlag2 = flagUtil.getUserFlag("UserPSIASClickToMoveRelaxTeleport")
-local userFlag3 = flagUtil.getUserFlag("UserPlayerScriptsRefactor2")
-local userFlag4 = flagUtil.getUserFlag("UserDoubleJumpButtonFix")
+local userFlag = flagUtil.getUserFlag("UserPSIASClickToMoveRelaxTeleport")
+local userFlag2 = flagUtil.getUserFlag("UserPlayerScriptsRefactor2")
+local userFlag3 = flagUtil.getUserFlag("UserDoubleJumpButtonFix")
 
 local characterContext = script.Parent.Parent:WaitForChild("InputContexts"):WaitForChild("CharacterContext")
 local clickToMoveAction = characterContext:WaitForChild("ClickToMoveAction")
@@ -45,57 +44,6 @@ local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local v4 = {}
-
-if not userFlag then
-	local function FindCharacterAncestor(parent)
-		if not parent then
-			return
-		end
-
-		local humanoid = parent:FindFirstChildOfClass("Humanoid")
-
-		if humanoid then
-			return parent, humanoid
-		end
-
-		return FindCharacterAncestor(parent.Parent)
-	end
-	v4.FindCharacterAncestor = FindCharacterAncestor
-	local function Raycast(p, flag: boolean, parts)
-		local parts2 = parts or {}
-		local part, v5, v6, v7 = Workspace:FindPartOnRayWithIgnoreList(p, parts2)
-
-		if not part then
-			return nil, nil
-		end
-
-		if not flag or part.CanCollide ~= false then
-			return part, v5, v6, v7
-		end
-
-		local v8
-
-		if part then
-			v8 = part:FindFirstChildOfClass("Humanoid")
-
-			if not v8 then
-				local _
-				_, v8 = FindCharacterAncestor(part.Parent)
-			end
-		end
-
-		if v8 == nil then
-			table.insert(parts2, part)
-			return Raycast(p, flag, parts2)
-		end
-
-		return part, v5, v6, v7
-	end
-
-	v4.Raycast = Raycast
-end
-
-local v5 = {}
 local function findPlayerHumanoid(localPlayer) -- 2 equivalent calls inferred from this helper
 	local character = localPlayer and localPlayer.Character
 
@@ -103,17 +51,17 @@ local function findPlayerHumanoid(localPlayer) -- 2 equivalent calls inferred fr
 		return
 	end
 
-	local v6 = v5[localPlayer]
+	local v5 = v4[localPlayer]
 
-	if v6 and v6.Parent == character then
-		return v6
+	if v5 and v5.Parent == character then
+		return v5
 	end
 
-	v5[localPlayer] = nil
+	v4[localPlayer] = nil
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 
 	if humanoid then
-		v5[localPlayer] = humanoid
+		v4[localPlayer] = humanoid
 	end
 
 	return humanoid
@@ -150,8 +98,8 @@ local function UpdateIgnoreTag(p)
 	if ignoredPartsTag ~= nil then
 		local tagged = CollectionService:GetTagged(ignoredPartsTag)
 
-		for _, v6 in ipairs(tagged) do
-			table.insert(ignoreList, v6)
+		for _, v5 in ipairs(tagged) do
+			table.insert(ignoreList, v5)
 		end
 
 		connection = CollectionService:GetInstanceAddedSignal(ignoredPartsTag):Connect(function(p2)
@@ -169,7 +117,7 @@ local function UpdateIgnoreTag(p)
 	end
 end
 
-local function getIgnoreList() -- 4 equivalent calls inferred from this helper
+local function getIgnoreList() -- 2 equivalent calls inferred from this helper
 	if ignoreList then
 		return ignoreList
 	end
@@ -200,17 +148,17 @@ local function getCollidableExtentsSize(folder)
 	assert(folder, "")
 	assert(folder.PrimaryPart, "")
 	local inverse = folder.PrimaryPart.CFrame:Inverse()
-	local v6 = Vector3.new(1e999, 1e999, 1e999)
-	local v7 = Vector3.new(-1e999, -1e999, -1e999)
+	local v5 = Vector3.new(1e999, 1e999, 1e999)
+	local v6 = Vector3.new(-1e999, -1e999, -1e999)
 
 	for _, part in pairs(folder:GetDescendants()) do
 		if not (part:IsA("BasePart") and part.CanCollide) then
 			continue
 		end
 
-		local v8 = inverse * part.CFrame
+		local v7 = inverse * part.CFrame
 		local vector3 = Vector3.new(part.Size.X / 2, part.Size.Y / 2, part.Size.Z / 2)
-		local v9 = {
+		local v8 = {
 			Vector3.new(vector3.X, vector3.Y, vector3.Z),
 			Vector3.new(vector3.X, vector3.Y, -vector3.Z),
 			Vector3.new(vector3.X, -vector3.Y, vector3.Z),
@@ -221,15 +169,15 @@ local function getCollidableExtentsSize(folder)
 			(Vector3.new(-vector3.X, -vector3.Y, -vector3.Z))
 		}
 
-		for _, v10 in ipairs(v9) do
-			local v11 = v8 * v10
-			v6 = minV(v6, v11) -- inferred equivalent call
-			v7 = maxV(v7, v11) -- inferred equivalent call
+		for _, v9 in ipairs(v8) do
+			local v10 = v7 * v9
+			v5 = minV(v5, v10) -- inferred equivalent call
+			v6 = maxV(v6, v10) -- inferred equivalent call
 		end
 	end
 
-	local v8 = v7 - v6
-	return if not (v8.X < 0 or v8.Y < 0 or v8.Z < 0) then v8 else nil
+	local v7 = v6 - v5
+	return if not (v7.X < 0 or v7.Y < 0 or v7.Z < 0) then v7 else nil
 end
 
 local function Pather(p, targetSurfaceNormal, directPath: boolean?)
@@ -318,23 +266,23 @@ local function Pather(p, targetSurfaceNormal, directPath: boolean?)
 				model.PrimaryPart = primaryPart
 			end
 		else
-			local v6 = nil
+			local v5 = nil
 
 			if v then
 				local character = GetCharacter() -- inferred equivalent call
 
 				if character ~= nil then
-					v6 = getCollidableExtentsSize(character)
+					v5 = getCollidableExtentsSize(character)
 				end
 			end
 
-			if v6 == nil then
-				v6 = GetCharacter():GetExtentsSize() -- inferred equivalent call
+			if v5 == nil then
+				v5 = GetCharacter():GetExtentsSize() -- inferred equivalent call
 			end
 
-			assert(v6, "")
-			agentRadius = v3 * 0.5 * math.sqrt(v6.X * v6.X + v6.Z * v6.Z)
-			agentHeight = v3 * v6.Y
+			assert(v5, "")
+			agentRadius = v3 * 0.5 * math.sqrt(v5.X * v5.X + v5.Z * v5.Z)
+			agentHeight = v3 * v5.Y
 			agentCanJump = class.Humanoid.JumpPower > 0
 			class.AgentCanFollowPath = true
 			class.DirectPath = directPath2
@@ -516,19 +464,19 @@ local function Pather(p, targetSurfaceNormal, directPath: boolean?)
 	end
 
 	function class:IsCurrentWaypointReached()
-		local v6 = class.CurrentWaypointPlaneNormal == Vector3.new(0, 0, 0)
+		local v5 = class.CurrentWaypointPlaneNormal == Vector3.new(0, 0, 0)
 			or class.CurrentWaypointPlaneNormal:Dot(class.CurrentHumanoidPosition) - class.CurrentWaypointPlaneDistance < math.max(
 				1,
 				0.0625 * -class.CurrentWaypointPlaneNormal:Dot(class.CurrentHumanoidVelocity)
 			)
 
-		if v6 then
+		if v5 then
 			class.CurrentWaypointPosition = nil
 			class.CurrentWaypointPlaneNormal = Vector3.new(0, 0, 0)
 			class.CurrentWaypointPlaneDistance = 0
 		end
 
-		return v6
+		return v5
 	end
 
 	function class:OnPointReached(p2)
@@ -537,9 +485,9 @@ local function Pather(p, targetSurfaceNormal, directPath: boolean?)
 				class.setPointFunc(class.CurrentPoint)
 			end
 
-			local v6 = class.CurrentPoint + 1
+			local v5 = class.CurrentPoint + 1
 
-			if #class.pointList < v6 then
+			if #class.pointList < v5 then
 				if class.stopTraverseFunc then
 					class.stopTraverseFunc()
 				end
@@ -548,7 +496,7 @@ local function Pather(p, targetSurfaceNormal, directPath: boolean?)
 				class:Cleanup()
 			else
 				local point = class.pointList[class.CurrentPoint]
-				local point2 = class.pointList[v6]
+				local point2 = class.pointList[v5]
 
 				local state = class.Humanoid:GetState()
 
@@ -557,25 +505,25 @@ local function Pather(p, targetSurfaceNormal, directPath: boolean?)
 					or state == Enum.HumanoidStateType.Freefall
 					or state == Enum.HumanoidStateType.Jumping
 				then
-					local v7 = point2.Action == Enum.PathWaypointAction.Jump
+					local v6 = point2.Action == Enum.PathWaypointAction.Jump
 
-					if not v7 and class.CurrentPoint > 1 then
+					if not v6 and class.CurrentPoint > 1 then
 						local point3 = class.pointList[class.CurrentPoint - 1]
 
-						local v8 = point.Position - point3.Position
-						local v9 = point2.Position - point.Position
+						local v7 = point.Position - point3.Position
+						local v8 = point2.Position - point.Position
 
-						v7 = Vector2.new(v8.x, v8.z).Unit:Dot(Vector2.new(v9.x, v9.z).Unit) < 0.996
+						v6 = Vector2.new(v7.x, v7.z).Unit:Dot(Vector2.new(v8.x, v8.z).Unit) < 0.996
 					end
 
-					if v7 then
+					if v6 then
 						class.Humanoid.FreeFalling:Wait()
 
 						wait(0.1)
 					end
 				end
 
-				class:MoveToNextWayPoint(point, point2, v6)
+				class:MoveToNextWayPoint(point, point2, v5)
 			end
 		else
 			class.PathFailed:Fire()
@@ -647,7 +595,7 @@ local function Pather(p, targetSurfaceNormal, directPath: boolean?)
 				class:OnPathInterrupted()
 			end)
 
-			if userFlag2 then
+			if userFlag then
 				class.lastPosition = class.Humanoid.RootPart.CFrame.Position
 				class.TeleportedConn = class.Humanoid.RootPart:GetPropertyChangedSignal("CFrame"):Connect(function()
 					local position = class.Humanoid.RootPart.CFrame.Position
@@ -675,24 +623,12 @@ local function Pather(p, targetSurfaceNormal, directPath: boolean?)
 		end
 	end
 
-	local v6 = class.TargetPoint + class.TargetSurfaceNormal * 1.5
+	local v5 = class.TargetPoint + class.TargetSurfaceNormal * 1.5
+	raycastParams.FilterDescendantsInstances = getIgnoreList() -- inferred equivalent call
+	local raycastResult = Workspace:Raycast(v5, -Vector3.new(0, 50, 0), raycastParams)
 
-	if userFlag then
-		raycastParams.FilterDescendantsInstances = getIgnoreList() -- inferred equivalent call
-		local raycastResult = Workspace:Raycast(v6, -Vector3.new(0, 50, 0), raycastParams)
-
-		if raycastResult then
-			class.TargetPoint = raycastResult.Position
-		end
-	else
-		local part, targetPoint = Workspace:FindPartOnRayWithIgnoreList(
-			Ray.new(v6, Vector3.new(0, -50, 0)),
-			getIgnoreList() -- inferred equivalent call
-		)
-
-		if part then
-			class.TargetPoint = targetPoint
-		end
+	if raycastResult then
+		class.TargetPoint = raycastResult.Position
 	end
 
 	class:ComputePath()
@@ -735,15 +671,15 @@ local function calculateLocalMoveVector(nextActionMoveDirection: Vector3)
 		return Vector2.new(unit.X, -unit.Z)
 	end
 
-	local _, v6, _ = currentCamera.CFrame:ToEulerAnglesYXZ()
-	local vectorToObjectSpace = CFrame.Angles(0, v6, 0):VectorToObjectSpace(unit)
+	local _, v5, _ = currentCamera.CFrame:ToEulerAnglesYXZ()
+	local vectorToObjectSpace = CFrame.Angles(0, v5, 0):VectorToObjectSpace(unit)
 	return Vector2.new(vectorToObjectSpace.X, -vectorToObjectSpace.Z)
 end
 
 local ClickToMoveController = {}
 ClickToMoveController.__index = ClickToMoveController
 
-function ClickToMoveController.new(_)
+function ClickToMoveController.new()
 	local self = setmetatable({}, ClickToMoveController)
 
 	self.mouse2DownTime = tick()
@@ -758,7 +694,7 @@ function ClickToMoveController.new(_)
 	self.menuOpenedConnection = nil
 	self.preferredInputChangedConnection = nil
 
-	if not userFlag4 then
+	if not userFlag3 then
 		self.jumpEnabled = true
 	end
 
@@ -773,15 +709,15 @@ function ClickToMoveController.new(_)
 	return self
 end
 
-local v6 = nil
+local v5 = nil
 
 local eventConnection = nil
 local eventConnection2 = nil
 
 function ClickToMoveController:CleanupPath()
-	if v6 then
-		v6:Cancel()
-		v6 = nil
+	if v5 then
+		v5:Cancel()
+		v5 = nil
 	end
 
 	if eventConnection then
@@ -800,33 +736,33 @@ end
 function ClickToMoveController:HandleMoveTo(object, p, p2, p3, p4)
 	self.shouldCleanupPath = false
 
-	if v6 then
+	if v5 then
 		self:CleanupPath()
 	end
 
-	v6 = object
+	v5 = object
 	object:Start(p4)
 
 	eventConnection = object.Finished.Event:Connect(function()
 		self:CleanupPath()
 
-		local v7 = p2 and GetEquippedTool(p3)
+		local v6 = p2 and GetEquippedTool(p3)
 
-		if v7 then
-			v7:Activate()
+		if v6 then
+			v6:Activate()
 		end
 	end)
 	eventConnection2 = object.PathFailed.Event:Connect(function()
 		self:CleanupPath()
 
 		if p4 == nil or p4 then
-			local v7 = failureAnimationEnabled
+			local v6 = failureAnimationEnabled
 
-			if v7 then
-				v7 = not (v6 and v6:IsActive())
+			if v6 then
+				v6 = not (v5 and v5:IsActive())
 			end
 
-			if v7 then
+			if v6 then
 				ClickToMoveDisplay.PlayFailureAnimation()
 			end
 
@@ -836,8 +772,8 @@ function ClickToMoveController:HandleMoveTo(object, p, p2, p3, p4)
 end
 
 function ClickToMoveController:ShowPathFailedFeedback(p)
-	if v6 and v6:IsActive() then
-		v6:Cancel()
+	if v5 and v5:IsActive() then
+		v5:Cancel()
 	end
 
 	if failureAnimationEnabled then
@@ -859,102 +795,76 @@ function ClickToMoveController:OnTap(list, vector3: Vector3?)
 		if currentCamera then
 			local screenPointToRay = currentCamera:ScreenPointToRay(list[1].X, list[1].Y)
 
-			if userFlag then
-				local v7 = nil
-				local parents = getIgnoreList() or {} -- inferred equivalent call
-				local raycastResult
+			local v6 = nil
+			local parents = getIgnoreList() or {} -- inferred equivalent call
+			local raycastResult
 
-				repeat
-					local flag = true
-					raycastParams.FilterDescendantsInstances = parents
-					raycastResult = Workspace:Raycast(
-						screenPointToRay.Origin,
-						screenPointToRay.Direction * 1000,
-						raycastParams
-					)
+			repeat
+				local flag = true
+				raycastParams.FilterDescendantsInstances = parents
+				raycastResult = Workspace:Raycast(
+					screenPointToRay.Origin,
+					screenPointToRay.Direction * 1000,
+					raycastParams
+				)
 
-					if raycastResult then
-						local v8 = raycastResult.Instance
+				if raycastResult then
+					local v7 = raycastResult.Instance
 
-						if not v8.CanCollide then
-							local humanoid, parent
+					if not v7.CanCollide then
+						local humanoid, parent
 
-							while true do
-								humanoid = v8:FindFirstChildOfClass("Humanoid")
+						while true do
+							humanoid = v7:FindFirstChildOfClass("Humanoid")
 
-								parent = v8.Parent
-
-								if humanoid or not parent then
-									break
-								end
-
-								v8 = parent
-							end
+							parent = v7.Parent
 
 							if humanoid or not parent then
-								v7 = v8
-							else
-								table.insert(parents, parent)
-								flag = false
-								v7 = nil
+								break
 							end
+
+							v7 = parent
+						end
+
+						if humanoid or not parent then
+							v6 = v7
+						else
+							table.insert(parents, parent)
+							flag = false
+							v6 = nil
 						end
 					end
-				until flag
-
-				if not (raycastResult and character) then
-					return
 				end
+			until flag
 
-				local v8 = raycastResult.Position
-
-				if vector3 then
-					v8 = vector3
-					v7 = nil
-				end
-
-				self:CleanupPath()
-				local pather = Pather(v8, raycastResult.Normal)
-
-				if pather:IsValidPath() then
-					self:HandleMoveTo(pather, v8, v7, character)
-					return
-				end
-
-				pather:Cleanup()
-
-				self:ShowPathFailedFeedback(v8)
-			else
-				local ray = Ray.new(screenPointToRay.Origin, screenPointToRay.Direction * 1000)
-				local v7, v8, v9 = v4.Raycast(ray, true, getIgnoreList()) -- inferred equivalent call
-
-				local characterAncestor, _ = v4.FindCharacterAncestor(v7)
-
-				if vector3 then
-					v8 = vector3
-					characterAncestor = nil
-				end
-
-				if v8 and character then
-					self:CleanupPath()
-					local pather = Pather(v8, v9)
-
-					if pather:IsValidPath() then
-						self:HandleMoveTo(pather, v8, characterAncestor, character)
-						return
-					end
-
-					pather:Cleanup()
-
-					self:ShowPathFailedFeedback(v8)
-				end
+			if not (raycastResult and character) then
+				return
 			end
+
+			local v7 = raycastResult.Position
+
+			if vector3 then
+				v7 = vector3
+				v6 = nil
+			end
+
+			self:CleanupPath()
+			local pather = Pather(v7, raycastResult.Normal)
+
+			if pather:IsValidPath() then
+				self:HandleMoveTo(pather, v7, v6, character)
+				return
+			end
+
+			pather:Cleanup()
+
+			self:ShowPathFailedFeedback(v7)
 		end
 	else
-		local v7 = #list >= 2 and currentCamera and GetEquippedTool(character)
+		local v6 = #list >= 2 and currentCamera and GetEquippedTool(character)
 
-		if v7 then
-			v7:Activate()
+		if v6 then
+			v6:Activate()
 		end
 	end
 end
@@ -998,7 +908,7 @@ function ClickToMoveController:OnCharacterAdded(instance)
 
 		local vector2
 
-		if userFlag3 then
+		if userFlag2 then
 			local min = GuiService:GetInsetArea(Enum.ScreenInsets.None).Min
 			vector2 = Vector2.new(state.X + min.X, state.Y + min.Y)
 		else
@@ -1017,9 +927,9 @@ function ClickToMoveController:OnCharacterAdded(instance)
 			return
 		end
 
-		local v7 = v6 or self.data.controlModule.actions.MoveAction:GetState().Magnitude <= 0
+		local v6 = v5 or self.data.controlModule.actions.MoveAction:GetState().Magnitude <= 0
 
-		if self.mouse2UpTime - self.mouse2DownTime < 0.25 and v7 then
+		if self.mouse2UpTime - self.mouse2DownTime < 0.25 and v6 then
 			self:OnTap({ mouse2DownPos })
 		end
 	end)
@@ -1078,7 +988,7 @@ function ClickToMoveController:Enable(enabled: boolean, flag: boolean, touchJump
 			self.running = true
 		end
 
-		if not userFlag4 then
+		if not userFlag3 then
 			self.touchJumpController = touchJumpController
 
 			if self.touchJumpController then
@@ -1105,7 +1015,7 @@ function ClickToMoveController:Enable(enabled: boolean, flag: boolean, touchJump
 			self.running = false
 		end
 
-		if not userFlag4 then
+		if not userFlag3 then
 			if self.touchJumpController and not self.jumpEnabled then
 				self.touchJumpController:Enable(true)
 			end
@@ -1129,13 +1039,13 @@ function ClickToMoveController:Update(p, p2)
 		self.data = p
 	end
 
-	local v7 = v6
+	local v6 = v5
 
-	if v7 then
-		v7:OnRenderStepped(p2)
+	if v6 then
+		v6:OnRenderStepped(p2)
 
-		if v6 and v6 == v7 then
-			local moveVector = calculateLocalMoveVector(v7.NextActionMoveDirection)
+		if v5 and v5 == v6 then
+			local moveVector = calculateLocalMoveVector(v6.NextActionMoveDirection)
 			local clickToMoveScriptableBinding = p.controlModule.actions.MoveAction:FindFirstChild("ClickToMoveScriptableBinding")
 
 			if clickToMoveScriptableBinding then
@@ -1144,7 +1054,7 @@ function ClickToMoveController:Update(p, p2)
 
 			p.controlModule.moveVector = moveVector
 
-			if v7.NextActionJump then
+			if v6.NextActionJump then
 				local clickToMoveScriptableBinding2 = p.controlModule.actions.JumpAction:GetState() ~= true
 					and p.controlModule.actions.JumpAction:FindFirstChild("ClickToMoveScriptableBinding")
 
@@ -1277,7 +1187,7 @@ function ClickToMoveController.GetUnreachableWaypointTimeout(_)
 	return unreachableWaypointTimeout
 end
 
-if not userFlag4 then
+if not userFlag3 then
 	function ClickToMoveController:SetUserJumpEnabled(jumpEnabled)
 		self.jumpEnabled = jumpEnabled
 

@@ -215,6 +215,17 @@ local function squadsIn(p: number) -- 2 equivalent calls inferred from this help
 	return success and result == true
 end
 
+local function allMapsIn(value: number?): boolean -- 2 equivalent calls inferred from this helper
+	local allMapsIn2 = Leaderboards.allMapsIn
+
+	if type(allMapsIn2) ~= "function" or type(value) ~= "number" then
+		return true
+	end
+
+	local success, result = pcall(allMapsIn2, value)
+	return not success or result == true
+end
+
 local function hasMaps(boardId: string): boolean -- 1 equivalent call inferred from this helper
 	return boardId == "wave" or boardId == "hard"
 end
@@ -289,7 +300,7 @@ end
 local Leaderboard = {}
 Leaderboard.__index = Leaderboard
 
-local function seasonNow() -- 9 equivalent calls inferred from this helper
+local function seasonNow() -- 10 equivalent calls inferred from this helper
 	return Leaderboards.seasonOf(Workspace:GetServerTimeNow())
 end
 
@@ -533,46 +544,50 @@ function Leaderboard.new(p, lobbyView)
 
 	if object.squads then
 		local v24 = mapTabs()
-		local v25 = {
+		local mapKeys = {
 			{ key = "", name = "All maps" }
 		}
 
-		for _, v26 in v24 do
-			table.insert(v25, { key = v26.id, name = v26.name })
+		for _, v25 in v24 do
+			table.insert(mapKeys, { key = v25.id, name = v25.name })
 		end
 
-		local v26 = not compact and 16 or v13.RIGHT_X + 2
-		local v27
+		local v25 = not compact and 16 or v13.RIGHT_X + 2
+		local mapRowW
 
 		if compact then
-			v27 = size.X - v13.RIGHT_X - v13.GAP - 2
+			mapRowW = size.X - v13.RIGHT_X - v13.GAP - 2
 		else
-			v27 = vector2.X - 32
+			mapRowW = vector2.X - 32
 		end
 
-		local v28 = (v27 - (#v25 - 1) * 8) / #v25
+		local v26 = (mapRowW - (#mapKeys - 1) * 8) / #mapKeys
 		object.mapRow = Create("Frame", {
-			Position = UDim2.fromOffset(v26, not compact and 68 or v13.GAP),
-			Size = UDim2.fromOffset(v27, v17),
+			Position = UDim2.fromOffset(v25, not compact and 68 or v13.GAP),
+			Size = UDim2.fromOffset(mapRowW, v17),
 			BackgroundTransparency = 1,
 			Parent = body
 		})
 
-		for k, v29 in v25 do
-			object.mapTabs[v29.key] = Kit.button({
-				Position = UDim2.fromOffset((k - 1) * (v28 + 8), 0),
-				Size = UDim2.fromOffset(v28, v17),
-				Text = v29.name,
+		object.mapKeys = mapKeys
+		object.mapRowW = mapRowW
+		object.firstMap = v24[1] and v24[1].id
+
+		for k, v27 in mapKeys do
+			object.mapTabs[v27.key] = Kit.button({
+				Position = UDim2.fromOffset((k - 1) * (v26 + 8), 0),
+				Size = UDim2.fromOffset(v26, v17),
+				Text = v27.name,
 				Kind = "secondary",
 				TextSize = not compact and 15 or v13.TAB_TEXT,
 				OnClick = function()
-					local v30
+					local v28
 
-					if v29.key ~= "" then
-						v30 = v29.key
+					if v27.key ~= "" then
+						v28 = v27.key
 					end
 
-					object:selectMap(v30)
+					object:selectMap(v28)
 				end,
 				Parent = object.mapRow
 			})
@@ -2304,6 +2319,7 @@ function Leaderboard:render()
 
 	local v22 = self:viewedSquads() and hasMaps(self.boardId) -- inferred equivalent call
 	self:placeMapRow(v22)
+	self:layoutMapTabs(allMapsIn(self:viewedSeason())) -- inferred equivalent call
 
 	for k, mapTab in self.mapTabs do
 		mapTab.setKind(k == (self.map or "") and "accent" or "secondary")
@@ -2490,7 +2506,29 @@ function Leaderboard:selectTab(p: string)
 
 	self.boardId = v21
 
-	if not self:viewedSquads() or v21 ~= "wave" and v21 ~= "hard" then
+	if self:viewedSquads() and (v21 == "wave" or v21 == "hard") then
+		if self.map == nil and self.keptMap then
+			self.map = self.keptMap
+		end
+
+		self.keptMap = nil
+
+		if self.map == nil then
+			if allMapsIn(self:viewedSeason()) then -- inferred equivalent call
+				if self.map and not self.mapTabs[self.map] then
+					self.map = self.firstMap
+				end
+			else
+				self.map = self.firstMap
+			end
+		elseif self.map and not self.mapTabs[self.map] then
+			self.map = self.firstMap
+		end
+	else
+		if self.map ~= nil then
+			self.keptMap = self.map
+		end
+
 		self.map = nil
 	end
 
@@ -2515,6 +2553,43 @@ function Leaderboard:selectTab(p: string)
 		self:render()
 		self.lobbyView:requestLeaderboard(v21, self.past, self.map, self.from)
 		self.from = nil
+	end
+end
+
+function Leaderboard:viewedSeason()
+	if self.past and self.past >= 1 then
+		return self.past
+	end
+
+	return (seasonNow()) -- inferred equivalent call
+end
+
+function Leaderboard:layoutMapTabs(mapTabsAll: boolean)
+	local mapKeys = self.mapKeys
+
+	if not mapKeys or self.mapTabsAll == mapTabsAll then
+		return
+	end
+
+	self.mapTabsAll = mapTabsAll
+	local mapKeys2 = {}
+
+	for _, mapKey in mapKeys do
+		if mapKey.key ~= "" or mapTabsAll then
+			table.insert(mapKeys2, mapKey)
+		end
+	end
+
+	local v20 = (self.mapRowW - (#mapKeys2 - 1) * 8) / #mapKeys2
+
+	for _, mapKey in mapKeys do
+		self.mapTabs[mapKey.key].root.Visible = table.find(mapKeys2, mapKey) ~= nil
+	end
+
+	for k, v21 in mapKeys2 do
+		local mapTab = self.mapTabs[v21.key]
+		mapTab.root.Position = UDim2.fromOffset((k - 1) * (v20 + 8), 0)
+		mapTab.root.Size = UDim2.fromOffset(v20, v17)
 	end
 end
 
@@ -2561,6 +2636,7 @@ function Leaderboard:open(p: string?, map: string?, from: string?)
 	self:setTowerOnly(p == "tower" and self.towerOn)
 	self.past = nil
 	self.map = map
+	self.keptMap = nil
 	self.from = from
 	self:closeSeasonMenu()
 	self:selectTab(p or self.boardId)

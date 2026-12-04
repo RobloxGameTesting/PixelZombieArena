@@ -1,6 +1,7 @@
 local Looks = require(script.Parent.Parent.Looks)
 local Season = require(script.Parent.Season)
 local CampEvent = require(script.Parent.CampEvent)
+local Thumbs = require(script.Parent.Thumbs)
 local withCommas = require(script.Parent.Parent.Util.withCommas)
 
 local Costumes = {}
@@ -90,9 +91,23 @@ Costumes.items = {
 	shoes_crescentboots = { price = 5000 },
 	cape_crescent = { price = 10000 },
 	hat_bunnyears = { firstPurchase = true },
-	fg_scanner = { firstWeek = true }
+	fg_scanner = { firstWeek = true },
+	hat_travelerhat = { merchant = true },
+	hat_maidband = { merchant = true },
+	dress_maid = { merchant = true },
+	hair_shadowbangs = { merchant = true },
+	wings_mini_angel = { merchant = true },
+	hair_topknot = { merchant = true },
+	hat_merchant = { npcOnly = true }
 }
 Costumes.FIRST_PURCHASE = "hat_bunnyears"
+
+for _, reward in Thumbs.rewards do
+	Costumes.items[reward.id] = {
+		thumbs = reward.at,
+		thumbsOn = reward.on == true
+	}
+end
 
 for k, v in Looks.PARTS do
 	local item = Costumes.items[v.outfit]
@@ -238,6 +253,7 @@ function Costumes.wearable(p, p2: string?)
 end
 
 local v4 = nil
+local v5 = nil
 function Costumes.shown(p, p2: string, p3: number)
 	if Looks.faceGearGated(p2) then
 		return false
@@ -245,7 +261,19 @@ function Costumes.shown(p, p2: string, p3: number)
 
 	local item = Costumes.items[p2]
 
-	if item and item.firstWeek then
+	if item and item.npcOnly then
+		return false
+	end
+
+	if item and item.merchant then
+		v5 = v5 or require(script.Parent.Merchant)
+
+		if not v5.on() then
+			return Costumes.owns(p, p2)
+		end
+	end
+
+	if item and (item.firstWeek or item.thumbs and not item.thumbsOn) then
 		return Costumes.owns(p, p2)
 	end
 
@@ -256,23 +284,23 @@ function Costumes.shown(p, p2: string, p3: number)
 			return false
 		end
 
-		local v5 = v4.pageById[item.book]
+		local v6 = v4.pageById[item.book]
 
-		if v5 and not v4.pageOpen(v5, p3) then
+		if v6 and not v4.pageOpen(v6, p3) then
 			return Costumes.owns(p, p2)
 		end
 	end
 
-	local v5 = item and item.season and Season.byId[item.season]
+	local v6 = item and item.season and Season.byId[item.season]
 
-	if v5 and Season.clock(p3) < v5.startsAt then
+	if v6 and Season.clock(p3) < v6.startsAt then
 		return Costumes.owns(p, p2)
 	end
 
 	if item and item.event then
-		local state, v6 = CampEvent.state(p3)
+		local state, v7 = CampEvent.state(p3)
 
-		if state ~= "live" or not v6 or v6.id ~= item.event then
+		if state ~= "live" or not v7 or v7.id ~= item.event then
 			return Costumes.owns(p, p2)
 		end
 	end
@@ -281,8 +309,8 @@ function Costumes.shown(p, p2: string, p3: number)
 end
 
 function Costumes.priceOf(p: string?)
-	local v5 = p and Costumes.items[p]
-	return v5 and v5.price or nil
+	local v6 = p and Costumes.items[p]
+	return v6 and v6.price or nil
 end
 
 function Costumes.isAchievement(p: string?): boolean
@@ -290,28 +318,33 @@ function Costumes.isAchievement(p: string?): boolean
 end
 
 function Costumes.achievementStars(p: string?)
-	local v5 = p and Costumes.items[p]
-	return v5 and v5.achievement or nil
+	local v6 = p and Costumes.items[p]
+	return v6 and v6.achievement or nil
 end
 
 function Costumes.inviteOf(p: string?)
-	local v5 = p and Costumes.items[p]
-	return v5 and v5.invite or nil
+	local v6 = p and Costumes.items[p]
+	return v6 and v6.invite or nil
+end
+
+function Costumes.thumbsOf(p: string?)
+	local v6 = p and Costumes.items[p]
+	return v6 and v6.thumbs or nil
 end
 
 function Costumes.bookOf(p: string?)
-	local v5 = p and Costumes.items[p]
+	local v6 = p and Costumes.items[p]
 
-	if v5 and v5.book then
-		return v5.book, v5.grade or 0
+	if v6 and v6.book then
+		return v6.book, v6.grade or 0
 	end
 
 	return nil, nil
 end
 
 function Costumes.rankOf(p: string?)
-	local v5 = p and Costumes.items[p]
-	return v5 and v5.rank or nil
+	local v6 = p and Costumes.items[p]
+	return v6 and v6.rank or nil
 end
 
 function Costumes.rankRewards(p: number?)
@@ -336,19 +369,19 @@ end
 
 function Costumes.rewardOf(p: string)
 	local item = Costumes.items[p]
-	local v5 = item and item.season and Season.byId[item.season]
+	local v6 = item and item.season and Season.byId[item.season]
 
-	if not v5 then
+	if not v6 then
 		return nil
 	end
 
 	local outfit = item.outfit or p
 
-	for k, tier in v5.tiers do
-		for _, v6 in { "free", "premium" } do
-			for _, v7 in tier[v6] do
-				if v7.kind == "costume" and v7.id == outfit then
-					return v5, k, v6
+	for k, tier in v6.tiers do
+		for _, v7 in { "free", "premium" } do
+			for _, v8 in tier[v7] do
+				if v8.kind == "costume" and v8.id == outfit then
+					return v6, k, v7
 				end
 			end
 		end
@@ -376,17 +409,23 @@ function Costumes.unlockText(p: string)
 		return `Earn {achievementStars} stars in Quests`
 	end
 
-	local book, v5 = Costumes.bookOf(p)
+	local book, v6 = Costumes.bookOf(p)
 
 	if book then
-		if v5 == 1 then
+		if v6 == 1 then
 			return `Fill the {book} page in Gold in the Pet Book`
-		elseif v5 == 2 then
+		elseif v6 == 2 then
 			return `Fill the {book} page in Rainbow in the Pet Book`
 		end
 
 		return `Collect every {book} pet in the Pet Book`
 	else
+		local thumbs = Costumes.thumbsOf(p)
+
+		if thumbs then
+			return `Get {thumbs} thumbs up from other players`
+		end
+
 		local item = Costumes.items[p]
 
 		if item and item.tower then
@@ -401,6 +440,10 @@ function Costumes.unlockText(p: string)
 			return "From the 7-Day Quest"
 		end
 
+		if item and item.merchant then
+			return "Sold by the Mystery Merchant"
+		end
+
 		if item and item.firstPurchase then
 			return "Gift with your first Robux purchase"
 		end
@@ -409,17 +452,17 @@ function Costumes.unlockText(p: string)
 			return "Invite a friend and finish a match together"
 		end
 
-		local reward, v6, v7 = Costumes.rewardOf(p)
+		local reward, v7, v8 = Costumes.rewardOf(p)
 
 		if not reward then
 			return "Locked"
 		end
 
-		if v7 == "premium" then
-			return `Unlock in {reward.name} Premium · Tier {v6}`
+		if v8 == "premium" then
+			return `Unlock in {reward.name} Premium · Tier {v7}`
 		end
 
-		return `Unlock in {reward.name} Pass · Tier {v6}`
+		return `Unlock in {reward.name} Pass · Tier {v7}`
 	end
 end
 
@@ -429,18 +472,18 @@ function Costumes:filter(p, p2)
 			continue
 		end
 
-		local v5 = p2 and p2[k]
+		local v6 = p2 and p2[k]
 
-		if v5 and Costumes.wearable(p, v5) then
-			self[k] = v5
+		if v6 and Costumes.wearable(p, v6) then
+			self[k] = v6
 		else
-			local v6
+			local v7
 
 			if k == "top" or k == "bottom" then
-				v6 = Looks.DEFAULT[k]
+				v7 = Looks.DEFAULT[k]
 			end
 
-			self[k] = v6
+			self[k] = v7
 		end
 	end
 

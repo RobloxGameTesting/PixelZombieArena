@@ -66,6 +66,8 @@ local v = {
 	TEXT_SIZE = 20,
 	START = Vector2.new(260, 60),
 	START_TEXT = 26,
+	WAIT_ROW = 26,
+	WAIT_TEXT = 17,
 	LEAVE = vector2_8,
 	LEAVE_TEXT = 18,
 	TUNE_ROW = 52,
@@ -96,6 +98,8 @@ local v2 = {
 	TEXT_SIZE = 30,
 	START = Vector2.new(360, 64),
 	START_TEXT = 36,
+	WAIT_ROW = 36,
+	WAIT_TEXT = 24,
 	LEAVE = Vector2.new(150, 56),
 	LEAVE_TEXT = 30,
 	TUNE_ROW = 66,
@@ -785,7 +789,7 @@ function PartyPanel.new(lobbyView)
 		object.campButton.root.Visible = false
 
 		object.campNote = Kit.label({
-			Position = UDim2.fromOffset(528, 202),
+			Position = UDim2.fromOffset(528, v14 + 50 + 3),
 			Size = UDim2.fromOffset(v12, 24),
 			FontFace = font.medium,
 			TextSize = 16,
@@ -805,7 +809,7 @@ function PartyPanel.new(lobbyView)
 	for i = 1, 4 do
 		object.countButtons[i] = Kit.button({
 			Position = UDim2.fromOffset(v16 + (i - 1) * v15, v14),
-			Size = UDim2.fromOffset(76, 54),
+			Size = UDim2.fromOffset(76, showCard and 50 or 54),
 			Kind = "secondary",
 			Text = tostring(i),
 			TextSize = showCard and 28 or 26,
@@ -1040,7 +1044,21 @@ function PartyPanel.new(lobbyView)
 		object:createTune()
 	end
 
+	object.waitLine = Kit.label({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, g.H),
+		Size = UDim2.new(1, -32, 0, g.WAIT_ROW - 4),
+		FontFace = font.heavy,
+		TextSize = g.WAIT_TEXT,
+		Fit = 12,
+		Text = "Finding players from other camps...",
+		TextColor3 = Color3.fromRGB(127, 227, 240),
+		Visible = false,
+		Parent = object.status
+	})
+
 	object.statusExtra = 0
+	object.tuneExtra = 0
 
 	Gamepad.register(object.status, {
 		priority = 2,
@@ -1380,7 +1398,7 @@ function PartyPanel:refreshTune(data)
 		tuneCount.setKind(k < #data.memberIds and "disabled" or k == data.maxPlayers and "accent" or "secondary")
 	end
 
-	local v4 = self.g.TEXT_Y - 2 + self.statusExtra
+	local v4 = self.g.TEXT_Y - 2 + self.tuneExtra
 	local tuneCamp = self.tuneCamp
 	local visible
 
@@ -1533,23 +1551,38 @@ function PartyPanel:setZones(items)
 	self.myZone = myZone
 
 	local g = self.g
-	local statusExtra = (not self.tune or not myZone or myZone.hostId ~= self.myId) and 0
-		or g.TUNE_ROW + self.tuneMapRow
+	local v4
 
-	if statusExtra ~= self.statusExtra then
+	if myZone == nil then
+		v4 = false
+	else
+		v4 = myZone.hostId == self.myId
+	end
+
+	local tuneExtra = not (self.tune and v4) and 0 or g.TUNE_ROW + self.tuneMapRow
+	local v5 = not (v4 and myZone.waitMore) and 0 or g.WAIT_ROW
+	local statusExtra = tuneExtra + v5
+
+	if statusExtra ~= self.statusExtra or tuneExtra ~= self.tuneExtra then
 		self.statusExtra = statusExtra
-		self.tune.Visible = statusExtra > 0
+		self.tuneExtra = tuneExtra
+
+		if self.tune then
+			self.tune.Visible = tuneExtra > 0
+		end
 
 		if self.tuneMap then
-			self.tuneMap.Visible = statusExtra > 0
+			self.tuneMap.Visible = tuneExtra > 0
 		end
 
 		self.status.Size = UDim2.fromOffset(g.W, g.H + statusExtra)
-		self.statusText.Position = UDim2.new(0.5, 0, 0, g.TEXT_Y + statusExtra)
+		self.statusText.Position = UDim2.new(0.5, 0, 0, g.TEXT_Y + tuneExtra)
 		self.startButton.root.AnchorPoint = Vector2.new(0.5, 0)
-		self.startButton.root.Position = UDim2.new(0.5, 0, 0, g.TEXT_Y - 2 + statusExtra)
+		self.startButton.root.Position = UDim2.new(0.5, 0, 0, g.TEXT_Y - 2 + tuneExtra)
+		self.waitLine.Position = UDim2.new(0.5, 0, 0, g.TEXT_Y - 2 + tuneExtra + g.START.Y + 4)
+		self.waitLine.Visible = v5 > 0
 
-		if self.tuneCamp and statusExtra == 0 then
+		if self.tuneCamp and tuneExtra == 0 then
 			self.tuneCamp.root.Visible = false
 		end
 
@@ -1560,7 +1593,7 @@ function PartyPanel:setZones(items)
 		end
 	end
 
-	if statusExtra > 0 then
+	if self.tuneExtra > 0 then
 		self:refreshTune(myZone)
 	end
 
@@ -1568,54 +1601,54 @@ function PartyPanel:setZones(items)
 		self:closeSetup()
 	end
 
-	local v4
+	local v6
 
 	if myZone == nil then
-		v4 = false
+		v6 = false
 	else
-		v4 = myZone.state == "Open" or myZone.state == "Starting"
+		v6 = myZone.state == "Open" or myZone.state == "Starting"
 	end
 
-	if v4 and not self.status.Visible then
+	if v6 and not self.status.Visible then
 		Kit.popIn(self.statusScale)
 	end
 
-	self.status.Visible = v4
+	self.status.Visible = v6
 
-	if v4 ~= self.inParty then
-		self.inParty = v4
+	if v6 ~= self.inParty then
+		self.inParty = v6
 		local hud = self.lobbyView.hud
-		local v5
+		local v7
 
-		if v4 then
-			v5 = self:footprint()
+		if v6 then
+			v7 = self:footprint()
 		end
 
-		hud:setPartyMode(v5)
+		hud:setPartyMode(v7)
 	end
 
-	if not v4 then
+	if not v6 then
 		self.remoteSeen = 0
 		return
 	end
 
-	local v5 = myZone.hostId == self.myId
-	local v6 = (not myZone.difficulty or myZone.difficulty == "Normal") and ""
+	local v7 = myZone.hostId == self.myId
+	local v8 = (not myZone.difficulty or myZone.difficulty == "Normal") and ""
 		or ` · <font color="#{color6:ToHex()}">{string.upper(Difficulty.get(myZone.difficulty).name)}</font>`
 
-	local v7 = typeof(myZone.remote) ~= "table" and {} or myZone.remote
+	local v9 = typeof(myZone.remote) ~= "table" and {} or myZone.remote
 
-	if #v7 > (self.remoteSeen or 0) then
-		local v8 = v7[#v7]
-		self.joinNotice = (#v7 - (self.remoteSeen or 0) ~= 1 or typeof(v8.name) ~= "string")
+	if #v9 > (self.remoteSeen or 0) then
+		local v10 = v9[#v9]
+		self.joinNotice = (#v9 - (self.remoteSeen or 0) ~= 1 or typeof(v10.name) ~= "string")
 			and "Players from other camps joined!"
-			or `{v8.name} joined from another camp!`
+			or `{v10.name} joined from another camp!`
 
 		self.joinNoticeUntil = self.time + 2.5
 	end
 
-	self.remoteSeen = #v7
-	self.titleText = `Squad · {myZone.mapName or ""}{v6}  ({#myZone.memberIds + #v7}/{myZone.maxPlayers})`
+	self.remoteSeen = #v9
+	self.titleText = `Squad · {myZone.mapName or ""}{v8}  ({#myZone.memberIds + #v9}/{myZone.maxPlayers})`
 	local statusTitle = self.statusTitle
 	local text
 
@@ -1640,11 +1673,11 @@ function PartyPanel:setZones(items)
 	end
 
 	for k, slot in self.slots do
-		local v8 = myZone.memberIds[k]
-		local v9
+		local v10 = myZone.memberIds[k]
+		local v11
 
-		if not v8 then
-			v9 = v7[k - #myZone.memberIds]
+		if not v10 then
+			v11 = v9[k - #myZone.memberIds]
 		end
 
 		local visible = k <= myZone.maxPlayers
@@ -1652,10 +1685,10 @@ function PartyPanel:setZones(items)
 		local name = slot.name
 		local text2
 
-		if v8 then
+		if v10 then
 			text2 = myZone.memberNames[k] or ""
 		else
-			text2 = not v9 and "Open slot" or tostring(v9.name or "Survivor")
+			text2 = not v11 and "Open slot" or tostring(v11.name or "Survivor")
 		end
 
 		name.Text = text2
@@ -1663,11 +1696,11 @@ function PartyPanel:setZones(items)
 		local name2 = slot.name
 		local textColor
 
-		if v8 == self.myId then
+		if v10 == self.myId then
 			textColor = color.selected
-		elseif v8 then
+		elseif v10 then
 			textColor = color.text
-		elseif v9 then
+		elseif v11 then
 			textColor = Color3.fromRGB(127, 227, 240)
 		else
 			textColor = color.textDim
@@ -1675,37 +1708,39 @@ function PartyPanel:setZones(items)
 
 		name2.TextColor3 = textColor
 
-		if not v8 then
-			v8 = if v9 then v9.id else nil
+		if not v10 then
+			v10 = if v11 then v11.id else nil
 		end
 
 		if self.pixel then
-			slot.frame.ImageTransparency = v8 and 0.1 or 0.55
+			slot.frame.ImageTransparency = v10 and 0.1 or 0.55
 		else
-			slot.frame.BackgroundTransparency = v8 and 0.1 or 0.55
+			slot.frame.BackgroundTransparency = v10 and 0.1 or 0.55
 		end
 
 		local crown = slot.crown
-		crown.Visible = v8 ~= nil and v8 == myZone.hostId and v9 == nil
+		crown.Visible = v10 ~= nil and v10 == myZone.hostId and v11 == nil
 	end
 
-	local v8 = math.max(0, myZone.countdown or 0)
+	local v10 = math.max(0, myZone.countdown or 0)
 
-	if v5 then
+	if v7 then
 		self.statusText.Visible = false
 		self.startButton.root.Visible = true
 
-		self.startButton.setText(myZone.matching and "Finding players..." or `Start! ({v8})`)
+		self.startButton.setText(myZone.matching and "Finding players..." or `Start! ({v10})`)
 	else
 		local statusText = self.statusText
 		local text2
 
 		if myZone.matching then
 			text2 = "Finding players from other camps..."
-		elseif #myZone.memberIds + #v7 >= myZone.maxPlayers then
-			text2 = `Squad full! Starting in {v8}s`
+		elseif myZone.waitMore then
+			text2 = `Finding players from other camps... Starting in {v10}s`
+		elseif #myZone.memberIds + #v9 >= myZone.maxPlayers then
+			text2 = `Squad full! Starting in {v10}s`
 		else
-			text2 = `Starting in {v8}s · more can still join`
+			text2 = `Starting in {v10}s · more can still join`
 		end
 
 		statusText.Text = text2

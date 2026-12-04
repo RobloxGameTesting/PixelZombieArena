@@ -252,9 +252,11 @@ local function layout()
 	parent2.Position = UDim2.fromOffset(x - 12, result.Min.Y + v19 / 2)
 	parent2.Size = UDim2.fromOffset(0, v20)
 
-	for _, button in parent2:GetChildren() do
-		if button:IsA("TextButton") then
-			button.Size = UDim2.fromOffset(v20, v20)
+	for _, guiObject in parent2:GetChildren() do
+		if guiObject:IsA("TextButton") then
+			guiObject.Size = UDim2.fromOffset(v20, v20)
+		elseif guiObject:IsA("Frame") and guiObject:GetAttribute("TopBarSlot") then
+			guiObject.Size = UDim2.fromOffset(0, v20)
 		end
 	end
 
@@ -913,14 +915,169 @@ local function refreshLeaveGlyph()
 	end
 end
 
-local function syncTheme()
-	local v24 = PixelUi.on()
+local pause2 = {
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####",
+	"####...####"
+}
 
-	if v24 == v13 then
+local resume = {
+	"##.......",
+	"####.....",
+	"######...",
+	"########.",
+	"#########",
+	"#########",
+	"#########",
+	"########.",
+	"######...",
+	"####.....",
+	"##......."
+}
+
+local v24 = false
+local v25 = nil
+local v26 = nil
+
+local function pixelGlyph(pause, list)
+	local parent4 = Create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(#list[1] * 2, #list * 2),
+		BackgroundTransparency = 1,
+		Parent = pause
+	})
+
+	for k, item in list do
+		local v27 = 1
+
+		while v27 <= #item do
+			if string.sub(item, v27, v27) == "#" then
+				local v28 = v27
+
+				while string.sub(item, v28 + 1, v28 + 1) == "#" do
+					v28 += 1
+				end
+
+				Create("Frame", {
+					Position = UDim2.fromOffset((v27 - 1) * 2, (k - 1) * 2),
+					Size = UDim2.fromOffset((v28 - v27 + 1) * 2, 2),
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					BorderSizePixel = 0,
+					Parent = parent4
+				})
+
+				v27 = v28 + 1
+			else
+				v27 += 1
+			end
+		end
+	end
+
+	return parent4
+end
+
+local function refreshPauseGlyph()
+	local pause = parent2 and parent2:FindFirstChild("pause")
+
+	if not pause then
 		return
 	end
 
-	v13 = v24
+	if not v26 then
+		v26 = {
+			wait = Create("TextLabel", {
+				Name = "Wait",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.9, 0.9),
+				BackgroundTransparency = 1,
+				FontFace = Style.font.heavy,
+				Text = "",
+				TextSize = 20,
+				TextColor3 = Color3.new(1, 1, 1),
+				Visible = false,
+				ZIndex = 3,
+				Parent = pause
+			}, { Create("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }) })
+		}
+	end
+
+	for k, v27 in { pause = pause2, resume = resume } do
+		local v28 = k == "pause" and "uiPause" or "uiResume"
+		local icon = Kit.hasIcon(v28)
+		local v29 = v26[k]
+
+		if v29 and v29.art ~= icon then
+			v29.view:Destroy()
+			v5[v28] = nil
+			v29 = nil
+		end
+
+		if not v29 then
+			local view
+
+			if icon then
+				view = Kit.icon(v28, {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Parent = pause
+				})
+
+				v5[v28] = view
+				v6[v28] = v28
+			else
+				view = pixelGlyph(pause, v27)
+			end
+
+			v29 = { view = view, art = icon }
+			v26[k] = v29
+		end
+
+		v29.view.Visible = (k == "resume") == v24
+	end
+
+	local visible
+
+	if v25 == nil then
+		visible = false
+	else
+		visible = not v24
+	end
+
+	v26.wait.Visible = visible
+	v26.wait.Text = not visible and "" or tostring(v25)
+	local v27 = visible and 0.65 or 0
+	local view = v26.pause.view
+
+	if v26.pause.art then
+		view.ImageTransparency = v27
+		return
+	end
+
+	for _, frame in view:GetChildren() do
+		if frame:IsA("Frame") then
+			frame.BackgroundTransparency = v27
+		end
+	end
+end
+
+local function syncTheme()
+	local v27 = PixelUi.on()
+
+	if v27 == v13 then
+		return
+	end
+
+	v13 = v27
 
 	for _, button in parent2:GetChildren() do
 		if not button:IsA("TextButton") then
@@ -935,12 +1092,13 @@ local function syncTheme()
 		end
 	end
 
-	for k, v25 in v5 do
-		Kit.setIcon(v25, v6[k])
+	for k, v28 in v5 do
+		Kit.setIcon(v28, v6[k])
 	end
 
 	refreshInviteGlyph() -- inferred equivalent call
 	refreshLeaveGlyph()
+	refreshPauseGlyph()
 	setMenuOpen(false) -- inferred equivalent call
 
 	if v15 then
@@ -1004,8 +1162,12 @@ function TopBar.start()
 	local button_3 = createButton("leave", 2.5, nil)
 	button_3.Visible = false
 	refreshLeaveGlyph()
-	local button_4 = createButton("menu", 5, "uiMenu")
+
+	local button_4 = createButton("pause", 3.5, nil)
 	button_4.Visible = false
+	refreshPauseGlyph()
+	local button_5 = createButton("menu", 5, "uiMenu")
+	button_5.Visible = false
 	function v4.menu()
 		setMenuOpen(not v9)
 	end
@@ -1056,6 +1218,49 @@ function TopBar.addGiftButton(gifts)
 	return gifts2
 end
 
+function TopBar.addSlot(childName: string, layoutOrder: number)
+	if not parent2 then
+		return nil
+	end
+
+	local frame = parent2:FindFirstChild(childName)
+
+	if frame and frame:IsA("Frame") then
+		return frame
+	end
+
+	local create = Create("Frame", {
+		Name = childName,
+		LayoutOrder = layoutOrder,
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Parent = parent2
+	})
+
+	create:SetAttribute("TopBarSlot", true)
+	layout()
+	return create
+end
+
+function TopBar.rowLeft()
+	if parent2 and parent and parent.Enabled and parent2.Parent then
+		return parent2.AbsolutePosition.X
+	end
+
+	return nil
+end
+
+function TopBar.onRowMoved(callback)
+	if parent2 and parent then
+		return {
+			parent2:GetPropertyChangedSignal("AbsolutePosition"):Connect(callback),
+			parent:GetPropertyChangedSignal("Enabled"):Connect(callback)
+		}
+	end
+
+	return {}
+end
+
 function TopBar.glyph(p: string)
 	return v5[p]
 end
@@ -1078,10 +1283,14 @@ function TopBar.bind(p, data, p2)
 		parent2.players.Visible = not visible and data.players ~= nil
 		parent2.settings.Visible = not visible and data.settings ~= nil
 		parent2.leave.Visible = false
+		parent2.pause.Visible = false
+		v24 = false
+		v25 = nil
+		refreshPauseGlyph()
 		parent2.invite.Visible = false
 
-		for childName, v24 in buttons do
-			Kit.redDot(v24.root, false, 14)
+		for childName, v27 in buttons do
+			Kit.redDot(v27.root, false, 14)
 			local child = parent2:FindFirstChild(childName)
 
 			if child then
@@ -1110,10 +1319,35 @@ function TopBar.setButtonVisible(p, childName: string, visible: boolean)
 	end
 end
 
-function TopBar.hideExcept(p, list)
-	local v24 = p or v2
+function TopBar.setPaused(p, flag: boolean)
+	if not parent2 or v2 ~= p or v24 == flag then
+		return
+	end
 
-	if not parent2 or v2 ~= v24 then
+	v24 = flag
+	refreshPauseGlyph()
+	layout()
+end
+
+function TopBar.setPauseWait(p, p2: number?)
+	local v27
+
+	if p2 and p2 > 0 then
+		v27 = math.ceil(p2)
+	end
+
+	if not parent2 or v2 ~= p or v25 == v27 then
+		return
+	end
+
+	v25 = v27
+	refreshPauseGlyph()
+end
+
+function TopBar.hideExcept(p, list)
+	local v27 = p or v2
+
+	if not parent2 or v2 ~= v27 then
 		return function() end
 	end
 
@@ -1130,12 +1364,12 @@ function TopBar.hideExcept(p, list)
 
 	layout()
 	return function()
-		if v2 ~= v24 then
+		if v2 ~= v27 then
 			return
 		end
 
-		for _, v25 in buttons2 do
-			v25.Visible = true
+		for _, v28 in buttons2 do
+			v28.Visible = true
 		end
 
 		layout()
@@ -1150,10 +1384,10 @@ function TopBar.setDot(childName: string, flag: boolean)
 		Kit.redDot(child, flag, 14)
 	end
 
-	local v24 = buttons[childName]
+	local v27 = buttons[childName]
 
-	if v24 then
-		Kit.redDot(v24.root, flag, 14)
+	if v27 then
+		Kit.redDot(v27.root, flag, 14)
 	end
 
 	if parent2 then
@@ -1202,8 +1436,8 @@ function TopBar.closeMenu()
 		Kit.setIcon(v5.menu, "uiMenu")
 		refreshMenuDot()
 
-		for _, v24 in v10 do
-			v24()
+		for _, v27 in v10 do
+			v27()
 		end
 
 		parent3.Visible = false

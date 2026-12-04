@@ -6,13 +6,11 @@ local RunService = game:GetService("RunService")
 local BaseCamera = require(script.Parent:WaitForChild("BaseCamera"))
 local CameraInput = require(script.Parent:WaitForChild("CameraInput"))
 local CameraUtils = require(script.Parent:WaitForChild("CameraUtils"))
-require(script.Parent:WaitForChild("ZoomController"))
 local VehicleCameraCore = require(script:WaitForChild("VehicleCameraCore"))
 local VehicleCameraConfig = require(script:WaitForChild("VehicleCameraConfig"))
 
 local LocalPlayer = Players.LocalPlayer
 
-local map = CameraUtils.map
 local Spring = CameraUtils.Spring
 local mapClamp = CameraUtils.mapClamp
 local sanitizeAngle = CameraUtils.sanitizeAngle

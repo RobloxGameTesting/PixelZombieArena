@@ -23,7 +23,7 @@ local v2 = { Ground = true, Decals = true, Shade = true }
 local View = {}
 View.__index = View
 
-local function createScreenGui(name: string, displayOrder: number, ignoreGuiInset: boolean, playerGui, flag: boolean?)
+local function createScreenGui(name: string, displayOrder: number, ignoreGuiInset: boolean, parent, flag: boolean?)
 	local screenInsets
 
 	if flag then
@@ -44,7 +44,7 @@ local function createScreenGui(name: string, displayOrder: number, ignoreGuiInse
 		SafeAreaCompatibility = safeAreaCompatibility,
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = playerGui
+		Parent = parent
 	})
 end
 
@@ -178,17 +178,7 @@ function View:underWorld()
 		return self.underFrame
 	end
 
-	local parent = self.groundGui.Parent
-	self.underGui = Create("ScreenGui", {
-		Name = "GameUnder",
-		DisplayOrder = -2,
-		IgnoreGuiInset = true,
-		ScreenInsets = Enum.ScreenInsets.None,
-		SafeAreaCompatibility = Enum.SafeAreaCompatibility.None,
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = parent
-	})
+	self.underGui = createScreenGui("GameUnder", -2, true, self.groundGui.Parent, true)
 	self.background.Parent = self.underGui
 	self.underFrame = Create("Frame", {
 		Name = "World",

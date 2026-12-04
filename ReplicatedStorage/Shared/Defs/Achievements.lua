@@ -291,12 +291,12 @@ Achievements.list = {
 		id = "PetCollect",
 		group = "Style",
 		name = "Collect pets",
-		icon = "egg_Camp",
+		icon = "pets",
 		stat = "petsCollected",
 		when = "pets",
 		tiers = {
-			{ goal = 3, stars = 1, text = "Collect 3 pets" },
-			{ goal = 6, stars = 2, text = "Collect 6 pets" }
+			{ goal = 3, stars = 1, text = "Collect 3 different pets" },
+			{ goal = 6, stars = 2, text = "Collect 6 different pets" }
 		}
 	},
 	{
@@ -466,11 +466,11 @@ local function count(maps) -- 1 equivalent call inferred from this helper
 	return count2
 end
 
-local function sum(items)
+local function sum(gearLevels)
 	local total = 0
 
-	if typeof(items) == "table" then
-		for _, item in items do
+	if typeof(gearLevels) == "table" then
+		for _, item in gearLevels do
 			if typeof(item) == "number" and item > 0 then
 				total += item
 			end
@@ -550,39 +550,46 @@ local function raidStats(data)
 	return v, v2, v3, total
 end
 
-local idSet = {}
-
-for _, item in Pets.eggs.Camp.items do
-	idSet[item.id] = true
-end
-
 local function petStats(data)
 	local count2 = 0
 	local v = 0
 	local v2 = 0
 	local pets = data.pets
-	local v3 = typeof(pets) == "table" and pets.owned
 
-	if typeof(v3) ~= "table" then
+	if typeof(pets) ~= "table" then
 		return count2, v, v2
 	end
 
-	for k, v4 in v3 do
-		if typeof(v4) ~= "table" then
-			continue
+	local v3 = {}
+
+	if typeof(pets.owned) == "table" then
+		for k, v4 in pets.owned do
+			if typeof(v4) ~= "table" then
+				continue
+			end
+
+			local v5 = typeof(v4.n) ~= "number" and 0 or v4.n
+			local v6 = typeof(v4.gold) ~= "number" and 0 or v4.gold
+			v3[k] = (typeof(v4.rainbow) ~= "number" and 0 or v4.rainbow) > 0 and 3 or v6 > 0 and 2 or v5 > 0 and 1 or 0
 		end
+	end
 
-		local v5 = typeof(v4.n) ~= "number" and 0 or v4.n
-		local v6 = typeof(v4.gold) ~= "number" and 0 or v4.gold
-		local v7 = typeof(v4.rainbow) ~= "number" and 0 or v4.rainbow
+	if Pets.bookOn() and typeof(pets.dex) == "table" then
+		for k, v4 in pets.dex do
+			if typeof(v4) == "number" then
+				v3[k] = math.max(v3[k] or 0, v4)
+			end
+		end
+	end
 
-		if idSet[k] and v5 + v6 + v7 > 0 then
+	for k, v4 in v3 do
+		if v4 >= 1 and Pets.byId[k] then
 			count2 += 1
 		end
 
-		v = v6 + v7 > 0 and 1 or v
+		v = v4 >= 2 and 1 or v
 
-		if v7 > 0 then
+		if v4 >= 3 then
 			v2 = 1
 		end
 	end
@@ -645,11 +652,9 @@ function Achievements.stats(data)
 		for k, class in data.classes do
 			local class2 = Classes[k]
 
-			if not class or not class2 or (class2.crate or class2.unlock) then
-				continue
+			if class and class2 then
+				count2 += 1
 			end
-
-			count2 += 1
 		end
 	end
 
@@ -659,6 +664,16 @@ function Achievements.stats(data)
 		for k, costume in data.costumes do
 			if costume and Costumes.priceOf(k) then
 				count3 += 1
+			end
+		end
+	end
+
+	local total = 0
+
+	if typeof(data.levels) == "table" then
+		for k in data.levels do
+			if typeof(k) == "string" then
+				total += Guns.levelOf(data, k)
 			end
 		end
 	end
@@ -674,7 +689,7 @@ function Achievements.stats(data)
 		kills = counts.kills or data.totalKills or 0,
 		bosses = counts.bosses or 0,
 		fourthGun = counts.fourthGun or 0,
-		gunUpgrades = sum(data.levels),
+		gunUpgrades = total,
 		guns = Achievements.boughtGuns(data),
 		classes = count2,
 		skillUpgrades = sum(data.gearLevels),

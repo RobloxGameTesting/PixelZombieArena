@@ -1,3 +1,4 @@
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -9,6 +10,8 @@ local Kit = require(script.Parent.Parent.UI.Kit)
 local PixelUi = require(script.Parent.Parent.UI.PixelUi)
 local Pool = require(script.Parent.Parent.Util.Pool)
 local Style = require(script.Parent.Parent.UI.Style)
+
+local set = { [Enum.UserInputState.End] = true, [Enum.UserInputState.Cancel] = true }
 
 local lerped = Style.color.danger:Lerp(Color3.new(1, 1, 1), 0.55)
 
@@ -132,6 +135,14 @@ function Controls.new(gui, connections, p)
 
 	table.insert(connections, UserInputService.InputEnded:Connect(function(input)
 		object:onInputEnded(input)
+	end))
+
+	table.insert(connections, GuiService.MenuOpened:Connect(function()
+		object:release()
+	end))
+
+	table.insert(connections, UserInputService.WindowFocusReleased:Connect(function()
+		object:release()
 	end))
 
 	return object
@@ -687,7 +698,25 @@ function Controls.isAssisted(p)
 	return p.usingTouch or InputMode.isGamepad()
 end
 
-function Controls.getMove(p)
+function Controls:dropLost()
+	local input = self.moveStick.input or false
+	local v2
+
+	if self.fire then
+		v2 = self.fire.input or false
+	else
+		v2 = false
+	end
+
+	for _, v3 in { input, v2 } do
+		if typeof(v3) == "InputObject" and set[v3.UserInputState] then
+			self:touchEnded(v3)
+		end
+	end
+end
+
+function Controls:getMove()
+	self:dropLost()
 	local total = 0
 	local total2 = 0
 
@@ -719,7 +748,7 @@ function Controls.getMove(p)
 
 		return 0, 0
 	else
-		local delta = p.moveStick.delta
+		local delta = self.moveStick.delta
 
 		if delta.Magnitude > 8 then
 			local unit = delta.Unit

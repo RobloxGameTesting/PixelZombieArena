@@ -1,14 +1,10 @@
 local VRService = game:GetService("VRService")
-local Players = game:GetService("Players")
-local LocalPlayer = Players.LocalPlayer
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local UserGameSettings = UserSettings():GetService("UserGameSettings")
 
 local CameraInput = require(script.Parent:WaitForChild("CameraInput"))
 local ZoomController = require(script.Parent:WaitForChild("ZoomController"))
-local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))
-CommonUtils.get("FlagUtil")
 
 local cameraGamepadResetAction = script.Parent.Parent:WaitForChild("InputContexts"):WaitForChild("CameraContext"):WaitForChild("CameraGamepadResetAction")
 
@@ -175,10 +171,8 @@ function object:UpdateFadeFromBlack(p: number)
 	if self.VRFadeResetTimer > 0 then
 		self.VRFadeResetTimer = math.max(self.VRFadeResetTimer - p, 0)
 
-		local vrFade2 = Lighting:FindFirstChild("VRFade")
-
-		if vrFade2 and vrFade2.Brightness < 0 then
-			vrFade2.Brightness = math.min(vrFade2.Brightness + p * 10, 0)
+		if vrFade and vrFade.Brightness < 0 then
+			vrFade.Brightness = math.min(vrFade.Brightness + p * 10, 0)
 		end
 	elseif vrFade then
 		vrFade.Brightness = 0
@@ -235,7 +229,7 @@ function object:StartVREdgeBlur(p, p2)
 
 		vrBlur.Image = "rbxasset://textures/ui/VR/edgeBlur.png"
 		vrBlur.AnchorPoint = Vector2.new(0.5, 0.5)
-		vrBlur.Position = UDim2.new(0.5, 0, 0.5, 0)
+		vrBlur.Position = UDim2.fromScale(0.5, 0.5)
 
 		local v = workspace.CurrentCamera.ViewportSize.X * 2.3 / 512
 		local v2 = workspace.CurrentCamera.ViewportSize.Y * 2.3 / 512
@@ -263,13 +257,7 @@ function object:UpdateEdgeBlur(p, p2)
 		if self.VREdgeBlurTimer > 0 then
 			self.VREdgeBlurTimer -= p2
 
-			local vrBlurScreen2 = p.PlayerGui:FindFirstChild("VRBlurScreen")
-
-			local vrBlur2 = vrBlurScreen2 and vrBlurScreen2:FindFirstChild("VRBlur")
-
-			if vrBlur2 then
-				vrBlur2.ImageTransparency = 1 - math.clamp(self.VREdgeBlurTimer, 0.01, 0.14) * 7.142857142857142
-			end
+			vrBlur.ImageTransparency = 1 - math.clamp(self.VREdgeBlurTimer, 0.01, 0.14) * 7.142857142857142
 		else
 			vrBlur.Visible = false
 		end

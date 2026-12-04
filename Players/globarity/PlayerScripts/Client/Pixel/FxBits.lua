@@ -13,10 +13,12 @@ local v = {
 	emoteLove = "fx_heart",
 	emoteDance = "fx_note",
 	emoteHuh = "fx_huh",
+	thumbUp = "fx_thumb_pop",
 	fxBubble = "fx_bubble"
 }
 
-local v2 = { fxBubble = true }
+local v2 = { thumbUp = true }
+local v3 = { fxBubble = true }
 
 local FxBits = {}
 FxBits.__index = FxBits
@@ -74,11 +76,11 @@ function FxBits:glyph(data): boolean
 		return true
 	end
 
-	local v3 = v[data.icon]
+	local v4 = v[data.icon]
 	local sprite
 
-	if v3 then
-		sprite = self.sprites:get(v3)
+	if v4 then
+		sprite = self.sprites:get(v4)
 	end
 
 	if not sprite then
@@ -98,7 +100,7 @@ function FxBits:glyph(data): boolean
 	local label = entry.slot.label
 	local imageColor
 
-	if v2[data.icon] and data.color then
+	if v3[data.icon] and data.color then
 		imageColor = data.color
 	else
 		imageColor = color
@@ -114,7 +116,7 @@ function FxBits:glyph(data): boolean
 	end
 
 	local glyphs = self.glyphs
-	local v4 = {
+	local v5 = {
 		entry = entry,
 		pool = poolFor,
 		sprite = sprite,
@@ -133,9 +135,10 @@ function FxBits:glyph(data): boolean
 		shown = 1,
 		drift = data.drift == true,
 		sway = data.sway or 0,
-		swayPhase = math.random() * 3.141592653589793 * 2
+		swayPhase = math.random() * 3.141592653589793 * 2,
+		frameFps = v2[data.icon] and (sprite.fps or 10) or nil
 	}
-	table.insert(glyphs, v4)
+	table.insert(glyphs, v5)
 
 	return true
 end
@@ -158,26 +161,27 @@ function FxBits:updateGlyphs(p: number)
 			glyphs[i] = glyphs[#glyphs]
 			glyphs[#glyphs] = nil
 		elseif not (glyph.age < 0) then
-			local v3 = math.exp(-glyph.drag * p)
-			glyph.vx *= v3
-			glyph.vy = glyph.vy * v3 - glyph.rise * p
+			local v4 = math.exp(-glyph.drag * p)
+			glyph.vx *= v4
+			glyph.vy = glyph.vy * v4 - glyph.rise * p
 			glyph.x += glyph.vx * p
 			glyph.y += glyph.vy * p
 			local age = glyph.age
-			local v4 = glyph.age / glyph.life
-			local v5 = glyph.base
+			local v5 = glyph.age / glyph.life
+			local v6 = glyph.base
 
 			if glyph.pop then
 				if age < 0.06 then
-					v5 = glyph.base - 1
+					v6 = glyph.base - 1
 				elseif age < 0.22 then
-					v5 = glyph.base + 1
+					v6 = glyph.base + 1
 				end
 			end
 
-			sprites:apply(glyph.entry.slot, glyph.sprite, 1, false, v5)
-			local v6 = glyph.sway == 0 and 0 or math.sin(age * 7 + glyph.swayPhase) * glyph.sway
-			local snapped = sprites:snap(glyph.x + v6)
+			local v7 = not glyph.frameFps and 1 or math.min(#glyph.sprite.frames, math.floor(age * glyph.frameFps) + 1)
+			sprites:apply(glyph.entry.slot, glyph.sprite, v7, false, v6)
+			local v8 = glyph.sway == 0 and 0 or math.sin(age * 7 + glyph.swayPhase) * glyph.sway
+			local snapped = sprites:snap(glyph.x + v8)
 			local snapped2 = sprites:snap(glyph.y)
 
 			if snapped ~= glyph.px or snapped2 ~= glyph.py then
@@ -186,15 +190,15 @@ function FxBits:updateGlyphs(p: number)
 				glyph.entry.holder.Position = UDim2.fromScale(snapped, snapped2)
 			end
 
-			local v7 = stepped(math.max( -- inferred equivalent call
-				math.clamp((v4 - 0.6) / 0.4, 0, 1),
-				not (glyph.fadeIn > 0) and 0 or 1 - math.clamp(v4 / glyph.fadeIn, 0, 1),
+			local v9 = stepped(math.max( -- inferred equivalent call
+				math.clamp((v5 - 0.6) / 0.4, 0, 1),
+				not (glyph.fadeIn > 0) and 0 or 1 - math.clamp(v5 / glyph.fadeIn, 0, 1),
 				glyph.alpha
 			))
 
-			if v7 ~= glyph.shown then
-				glyph.shown = v7
-				glyph.entry.slot.label.ImageTransparency = v7
+			if v9 ~= glyph.shown then
+				glyph.shown = v9
+				glyph.entry.slot.label.ImageTransparency = v9
 			end
 		end
 	end
@@ -237,7 +241,7 @@ function FxBits:climbHands(entry): boolean
 			continue
 		end
 
-		local v3 = {
+		local v4 = {
 			slot = slot,
 			x = sprites:px(hand.x - snapped),
 			y = sprites:px(hand.y - snapped2) + 2,
@@ -245,8 +249,8 @@ function FxBits:climbHands(entry): boolean
 		}
 
 		Sprites.reset(slot)
-		sprites:apply(slot, fxClimbHand, 1, v3.flipped, 1, v3.x, v3.y - 1)
-		table.insert(hands, v3)
+		sprites:apply(slot, fxClimbHand, 1, v4.flipped, 1, v4.x, v4.y - 1)
+		table.insert(hands, v4)
 	end
 
 	table.insert(self.climbs, {
@@ -282,9 +286,9 @@ function FxBits:updateClimbs(p: number)
 			climb.shakeAt = climb.age + 0.06
 
 			for _, hand in climb.hands do
-				local v3 = math.random(-1, 1)
 				local v4 = math.random(-1, 1)
-				sprites:apply(hand.slot, climb.sprite, 1, hand.flipped, 1, hand.x + v3, hand.y + v4)
+				local v5 = math.random(-1, 1)
+				sprites:apply(hand.slot, climb.sprite, 1, hand.flipped, 1, hand.x + v4, hand.y + v5)
 			end
 		end
 	end
@@ -297,15 +301,15 @@ function FxBits:climbHead(state): boolean
 		return false
 	end
 
-	local climbLook, v3, v4 = self.matchView.pixel:climbLook(
+	local climbLook, v4, v5 = self.matchView.pixel:climbLook(
 		state.kind or "Walker",
 		state.blood,
 		state.variant,
 		state.placeholder
 	)
-	local v5 = sprites:get(climbLook) or sprites:get("zombie_Walker")
+	local v6 = sprites:get(climbLook) or sprites:get("zombie_Walker")
 
-	if not v5 then
+	if not v6 then
 		return false
 	end
 
@@ -332,50 +336,50 @@ function FxBits:climbHead(state): boolean
 	end
 
 	local head = self.headPool:acquire()
-	local frame = v5.frames[1]
-	local v6 = frame[3]
-	local v7 = math.max(1, (math.round(frame[4] * 0.55)))
-	head.clip.Size = UDim2.fromOffset(v6, v7)
-	head.clip.Position = UDim2.fromOffset(-math.floor(v6 / 2), -math.floor(v7 / 2))
+	local frame = v6.frames[1]
+	local v7 = frame[3]
+	local v8 = math.max(1, (math.round(frame[4] * 0.55)))
+	head.clip.Size = UDim2.fromOffset(v7, v8)
+	head.clip.Position = UDim2.fromOffset(-math.floor(v7 / 2), -math.floor(v8 / 2))
 
-	local v8 = state.dirX > 0
-	local v9 = math.round(v5.anchor[1])
-	local v10 = math.round(v5.anchor[2])
+	local v9 = state.dirX > 0
+	local v10 = math.round(v6.anchor[1])
+	local v11 = math.round(v6.anchor[2])
 	Sprites.reset(head.slot)
 	local slot = head.slot
-	local v11
+	local v12
 
-	if v8 then
-		v11 = v6 - v9
+	if v9 then
+		v12 = v7 - v10
 	else
-		v11 = v9
+		v12 = v10
 	end
 
-	sprites:apply(slot, v5, 1, v8, 1, v11, v10)
-	head.slot.label.ImageColor3 = v4 or color
-	local v12 = 0.75
+	sprites:apply(slot, v6, 1, v9, 1, v12, v11)
+	head.slot.label.ImageColor3 = v5 or color
+	local v13 = 0.75
 
-	head.slot.label.ImageTransparency = v12
-	local flashSprite = sprites:get(v3)
+	head.slot.label.ImageTransparency = v13
+	local flashSprite = sprites:get(v4)
 	Sprites.reset(head.flash)
 
 	if flashSprite then
 		local flash = head.flash
 
-		if v8 then
-			v9 = v6 - v9
+		if v9 then
+			v10 = v7 - v10
 		end
 
-		sprites:apply(flash, flashSprite, 1, v8, 1, v9, v10)
+		sprites:apply(flash, flashSprite, 1, v9, 1, v10, v11)
 	end
 
 	head.flash.label.ImageTransparency = 1
 	local pixelHead = {
 		head = head,
 		entry = state,
-		size = v7 * sprites.unit,
+		size = v8 * sprites.unit,
 		age = 0,
-		shown = v12,
+		shown = v13,
 		at = nil,
 		flashSprite = flashSprite
 	}
@@ -407,12 +411,12 @@ end
 
 function FxBits:placeClimbHead(state)
 	local entry = state.entry
-	local v3 = math.clamp(state.age / entry.life / 0.9, 0, 1)
-	local v4 = state.size * (v3 * -0.55 + 0.9)
+	local v4 = math.clamp(state.age / entry.life / 0.9, 0, 1)
+	local v5 = state.size * (v4 * -0.55 + 0.9)
 	local sprites = self.sprites
 	local udim = UDim2.fromScale(
-		sprites:snap(entry.edgeX + entry.dirX * v4),
-		sprites:snap(entry.edgeY + entry.dirY * v4)
+		sprites:snap(entry.edgeX + entry.dirX * v5),
+		sprites:snap(entry.edgeY + entry.dirY * v5)
 	)
 
 	if udim ~= state.at then
@@ -420,11 +424,11 @@ function FxBits:placeClimbHead(state)
 		state.head.holder.Position = udim
 	end
 
-	local v5 = stepped((1 - v3) * 0.65) -- inferred equivalent call
+	local v6 = stepped((1 - v4) * 0.65) -- inferred equivalent call
 
-	if v5 ~= state.shown then
-		state.shown = v5
-		state.head.slot.label.ImageTransparency = v5
+	if v6 ~= state.shown then
+		state.shown = v6
+		state.head.slot.label.ImageTransparency = v6
 	end
 end
 
@@ -448,25 +452,25 @@ function FxBits:updateClimbHeads(p: number)
 end
 
 function FxBits:mark(p: number, p2: number, p3: number, color2: Color3, p4): boolean
-	local v3 = (p4 or Fx.isIcy(color2)) and "mark_puddle"
+	local v4 = (p4 or Fx.isIcy(color2)) and "mark_puddle"
 		or math.max(color2.R, color2.G, color2.B) < 0.25
 		and (p3 >= 80 and self.sprites:get("decal_scorch") and "decal_scorch" or "mark_scorch")
 		or nil
-	local v4
+	local v5
 
-	if v3 then
-		v4 = self.sprites:get(v3)
+	if v4 then
+		v5 = self.sprites:get(v4)
 	end
 
-	if not v4 then
+	if not v5 then
 		return false
 	end
 
 	local marks = self.marks
 
 	if #marks >= 70 then
-		local v5 = table.remove(marks, 1)
-		v5.pool:release(v5.entry)
+		local v6 = table.remove(marks, 1)
+		v6.pool:release(v6.entry)
 	end
 
 	local sprites = self.sprites
@@ -477,9 +481,9 @@ function FxBits:mark(p: number, p2: number, p3: number, color2: Color3, p4): boo
 	entry.holder.Position = UDim2.fromScale(sprites:snap(p), sprites:snap(p2))
 	entry.slot.label.ImageColor3 = color
 	entry.slot.label.ImageTransparency = 0.25
-	local v5 = v4.frames[1][3] * sprites.unit
+	local v6 = v5.frames[1][3] * sprites.unit
 	Sprites.reset(entry.slot)
-	sprites:apply(entry.slot, v4, 1, math.random() < 0.5, (math.clamp(math.round(p3 * 1.3 / v5), 1, 2)))
+	sprites:apply(entry.slot, v5, 1, math.random() < 0.5, (math.clamp(math.round(p3 * 1.3 / v6), 1, 2)))
 
 	table.insert(marks, {
 		entry = entry,
@@ -503,11 +507,11 @@ function FxBits:updateMarks(p: number)
 			mark.pool:release(mark.entry)
 			table.remove(marks, i)
 		elseif mark.age > mark.life then
-			local v3 = stepped(0.25 + 0.75 * (mark.age - mark.life) / 2) -- inferred equivalent call
+			local v4 = stepped(0.25 + 0.75 * (mark.age - mark.life) / 2) -- inferred equivalent call
 
-			if v3 ~= mark.shown then
-				mark.shown = v3
-				mark.entry.slot.label.ImageTransparency = v3
+			if v4 ~= mark.shown then
+				mark.shown = v4
+				mark.entry.slot.label.ImageTransparency = v4
 			end
 		end
 	end
@@ -567,23 +571,23 @@ function FxBits:install(state)
 	end
 	local climb = state.climb
 	function state.climb(p, p2: number, p3: number, p4: number, p5: number, p6: number, p7: number, p8: number, p9: string?, flag: boolean?, p10: string?, color2: Color3?)
-		local v3 = climb(p, p2, p3, p4, p5, p6, p7, p8, p9, flag, p10, color2)
+		local v4 = climb(p, p2, p3, p4, p5, p6, p7, p8, p9, flag, p10, color2)
 
-		if self:climbHands(v3) then
-			for _, hand in v3.hands do
+		if self:climbHands(v4) then
+			for _, hand in v4.hands do
 				p.climbPool:release(hand.visual)
 			end
 
-			v3.hands = {}
+			v4.hands = {}
 		end
 
-		if v3 and v3.head and self:climbHead(v3) then
-			p.climbHeadPool:release(v3.head)
-			v3.head = nil
-			v3.eyes = {}
+		if v4 and v4.head and self:climbHead(v4) then
+			p.climbHeadPool:release(v4.head)
+			v4.head = nil
+			v4.eyes = {}
 		end
 
-		return v3
+		return v4
 	end
 
 	function state.climbTint(_, p, color2: Color3?, p2: number?)
@@ -602,15 +606,15 @@ function FxBits:install(state)
 	local sprites = self.sprites
 	local dust = state.dust
 	function state.dust(p, p2: number, p3: number, p4: number, color2: Color3)
-		local v3 = sprites:get("fx_dirt") and "fx_dirt" or sprites:get("fx_dust") and "fx_dust" or nil
+		local v4 = sprites:get("fx_dirt") and "fx_dirt" or sprites:get("fx_dust") and "fx_dust" or nil
 
-		if not v3 then
+		if not v4 then
 			return dust(p, p2, p3, p4, color2)
 		end
 
-		local v4 = sprites:get(v3).frames[1][3] * sprites.unit
-		fx:play(v3, p2, p3, {
-			scale = math.clamp(math.round(p4 * 1.2 / v4), 1, 3)
+		local v5 = sprites:get(v4).frames[1][3] * sprites.unit
+		fx:play(v4, p2, p3, {
+			scale = math.clamp(math.round(p4 * 1.2 / v5), 1, 3)
 		})
 	end
 

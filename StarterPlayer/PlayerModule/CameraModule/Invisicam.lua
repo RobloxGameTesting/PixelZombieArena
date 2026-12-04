@@ -1,10 +1,7 @@
 local Players = game:GetService("Players")
 
 local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))
-local flagUtil = CommonUtils.get("FlagUtil")
-
-local userFlag = flagUtil.getUserFlag("UserRaycastUpdateAPI2")
-local userFlag2 = flagUtil.getUserFlag("UserPlayerModuleEngineAPI")
+local userFlag = CommonUtils.get("FlagUtil").getUserFlag("UserPlayerModuleEngineAPI")
 
 local v = {
 	LIMBS = 2,
@@ -217,22 +214,15 @@ function object.CharacterOutlineBehavior(data, list)
 
 		local vector3 = Vector3.new(v5.X, math.max(v5.Y, -2.25), v5.Z)
 
-		if userFlag then
-			raycastParams2.FilterDescendantsInstances = headParts
-			local raycastResult = game.Workspace:Raycast(position + vector3, -3 * vector3, raycastParams2)
+		raycastParams2.FilterDescendantsInstances = headParts
+		local raycastResult = game.Workspace:Raycast(position + vector3, -3 * vector3, raycastParams2)
 
-			if raycastResult then
-				local position2 = raycastResult.Position
-				list[#list + 1] = position2 + 0.2 * (position - position2).unit
-			end
-		else
-			local ray = Ray.new(position + vector3, -3 * vector3)
-			local part, v6 = game.Workspace:FindPartOnRayWithWhitelist(ray, headParts, false)
-
-			if part then
-				list[#list + 1] = v6 + 0.2 * (position - v6).unit
-			end
+		if not raycastResult then
+			continue
 		end
+
+		local position2 = raycastResult.Position
+		list[#list + 1] = position2 + 0.2 * (position - position2).unit
 	end
 end
 
@@ -260,89 +250,43 @@ function object.SmartCircleBehavior(data, list)
 
 		local v8 = v7 - data.camera.CFrame.Position
 
-		if userFlag then
-			raycastParams.FilterDescendantsInstances = { data.char }
-			local raycastResult = game.Workspace:Raycast(v5, v7 - v5, raycastParams)
+		raycastParams.FilterDescendantsInstances = { data.char }
+		local raycastResult = game.Workspace:Raycast(v5, v7 - v5, raycastParams)
 
-			if raycastResult then
-				local position = raycastResult.Position
-				local normal = raycastResult.Normal
-				local v9 = position + 0.1 * normal.unit
-				local vector = v9 - v5
+		if raycastResult then
+			local position = raycastResult.Position
+			local normal = raycastResult.Normal
+			local v9 = position + 0.1 * normal.unit
+			local vector = v9 - v5
 
-				local unit3 = vector:Cross(v8).unit:Cross(normal).unit
+			local unit3 = vector:Cross(v8).unit:Cross(normal).unit
 
-				local unit4 = (v9 - data.camera.CFrame.Position).unit
+			local unit4 = (v9 - data.camera.CFrame.Position).unit
 
-				if vector.unit:Dot(-unit3) < vector.unit:Dot(unit4) then
-					v7 = RayIntersection(v9, unit3, v7, v8)
+			if vector.unit:Dot(-unit3) < vector.unit:Dot(unit4) then
+				v7 = RayIntersection(v9, unit3, v7, v8)
 
-					if v7.Magnitude > 0 then
-						local raycastResult2 = game.Workspace:Raycast(v9, v7 - v9, raycastParams)
+				if v7.Magnitude > 0 then
+					local raycastResult2 = game.Workspace:Raycast(v9, v7 - v9, raycastParams)
 
-						if raycastResult2 then
-							v7 = raycastResult2.Position + 0.1 * raycastResult2.Normal.Unit
-						end
-					else
-						v7 = v9
+					if raycastResult2 then
+						v7 = raycastResult2.Position + 0.1 * raycastResult2.Normal.Unit
 					end
 				else
 					v7 = v9
 				end
-
-				local raycastResult2 = game.Workspace:Raycast(v5, v7 - v5, raycastParams)
-
-				if raycastResult2 then
-					v7 = raycastResult2.Position - 0.1 * (v7 - v5).unit
-				end
+			else
+				v7 = v9
 			end
 
-			list[#list + 1] = v7
-		else
-			local ray = Ray.new(v5, v7 - v5)
-			local part, v9, v10 = game.Workspace:FindPartOnRayWithIgnoreList(ray, { data.char }, false, false)
+			local raycastResult2 = game.Workspace:Raycast(v5, v7 - v5, raycastParams)
 
-			if part then
-				local v11 = v9 + 0.1 * v10.unit
-				local vector = v11 - v5
-
-				local unit3 = vector:Cross(v8).unit:Cross(v10).unit
-
-				local unit4 = (v11 - data.camera.CFrame.Position).unit
-
-				if vector.unit:Dot(-unit3) < vector.unit:Dot(unit4) then
-					v7 = RayIntersection(v11, unit3, v7, v8)
-
-					if v7.Magnitude > 0 then
-						local ray2 = Ray.new(v11, v7 - v11)
-
-						local part2, v12, v13 = game.Workspace:FindPartOnRayWithIgnoreList(
-							ray2,
-							{ data.char },
-							false,
-							false
-						)
-
-						if part2 then
-							v7 = v12 + 0.1 * v13.unit
-						end
-					else
-						v7 = v11
-					end
-				else
-					v7 = v11
-				end
-
-				local ray2 = Ray.new(v5, v7 - v5)
-				local part2, v12 = game.Workspace:FindPartOnRayWithIgnoreList(ray2, { data.char }, false, false)
-
-				if part2 then
-					v7 = v12 - 0.1 * (v7 - v5).unit
-				end
+			if raycastResult2 then
+				v7 = raycastResult2.Position - 0.1 * (v7 - v5).unit
 			end
-
-			list[#list + 1] = v7
 		end
+
+		list[#list + 1] = v7
 	end
 end
 
@@ -439,7 +383,7 @@ function object:Update(_: number, cframe: CFrame, cframe2: CFrame, p)
 	local player = engineInterface.player
 	local character = engineInterface.character
 
-	if userFlag2 and engineInterface.characterChanged and player and character then
+	if userFlag and engineInterface.characterChanged and player and character then
 		self:CharacterAdded(character, player)
 	end
 

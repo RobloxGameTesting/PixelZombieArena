@@ -352,20 +352,48 @@ function SettingsWindow:createGraphics(parent, p: number, flag: boolean)
 		Parent = parent
 	})
 
-	Kit.label({
+	local parent2 = Create("Frame", {
+		Name = "GraphicsHead",
+		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(v3, p),
-		Size = UDim2.fromOffset(flag and 330 or 200, not flag and 26 or v.LABEL_H),
+		Size = UDim2.new(1, -v3 - 24 - (flag and 250 or 150), 0, not flag and 26 or v.LABEL_H),
+		Parent = parent
+	}, { Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, flag and 24 or 16),
+			SortOrder = Enum.SortOrder.LayoutOrder
+		}) })
+
+	Kit.label({
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		LayoutOrder = 1,
 		FontFace = font.heavy,
 		Text = "Graphics",
 		TextSize = not flag and 20 or v.TEXT,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = parent
+		Parent = parent2
 	})
 
+	local label = Kit.label({
+		Name = "GraphicsHint",
+		Size = UDim2.fromScale(0, 1),
+		LayoutOrder = 2,
+		FontFace = font.bold,
+		Text = "Low: fewer effects, less lag",
+		TextSize = flag and 26 or 17,
+		Fit = flag and 20 or 13,
+		TextColor3 = color.textDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = parent2
+	})
+
+	Create("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill, Parent = label })
 	self.graphicsNow = Kit.label({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -24, 0, p),
-		Size = UDim2.fromOffset(flag and 360 or 220, not flag and 26 or v.LABEL_H),
+		Size = UDim2.fromOffset(flag and 250 or 150, not flag and 26 or v.LABEL_H),
 		FontFace = font.display,
 		TextSize = not flag and 20 or v.TEXT,
 		Fit = 14,
@@ -534,7 +562,12 @@ function SettingsWindow:createCodes(parent, p: number, flag: boolean, p2)
 	})
 
 	table.insert(p2.connections, codeInput:GetPropertyChangedSignal("Text"):Connect(function()
-		local text = string.sub(string.upper(codeInput.Text), 1, 24)
+		local text = string.upper(codeInput.Text)
+		local v7 = utf8.len(text) and utf8.offset(text, 41)
+
+		if v7 then
+			text = string.sub(text, 1, v7 - 1)
+		end
 
 		if text ~= codeInput.Text then
 			codeInput.Text = text

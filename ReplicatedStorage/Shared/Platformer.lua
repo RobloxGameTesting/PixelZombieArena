@@ -21,6 +21,7 @@ Platformer.defaults = {
 	pushDecel = 2600,
 	airAccel = 2600,
 	airControl = 0.75,
+	airStop = 0.6,
 	iceAccel = 360,
 	coyote = 0.1,
 	buffer = 0.12,
@@ -146,17 +147,19 @@ function Platformer.newBody(p, time: number)
 		jumpedAt = -1,
 		bouncedAt = -1,
 		stunUntil = 0,
+		pushed = false,
 		windX = 0
 	}
 end
 
 function Platformer:push(vx: number, p: number)
 	self.vx = vx
+	self.pushed = true
 	self.stunUntil = math.max(self.stunUntil, self.time + p)
 	self.jumping = false
 end
 
-local function approach(vx: number, p: number, p2: number) -- 2 equivalent calls inferred from this helper
+local function approach(vx: number, p: number, p2: number) -- 3 equivalent calls inferred from this helper
 	if vx < p then
 		return (math.min(vx + p2, p))
 	end
@@ -310,6 +313,7 @@ function Platformer:step(data, p, data2, p2: number)
 	local v6 = v3 * data2.run
 
 	if self.grounded then
+		self.pushed = false
 		local v7
 
 		if self.surface == "~" then
@@ -321,7 +325,15 @@ function Platformer:step(data, p, data2, p2: number)
 		end
 
 		self.vx = approach(self.vx, v6, v7 * p2) -- inferred equivalent call
-	elseif v3 ~= 0 then
+	elseif v3 == 0 then
+		if not v2 and not self.pushed and (data2.airStop or 0) > 0 then
+			self.vx = approach( -- inferred equivalent call
+				self.vx,
+				0,
+				(data2.airAccel or data2.groundAccel) * data2.airControl * data2.airStop * p2
+			)
+		end
+	else
 		self.vx = approach(self.vx, v6, (data2.airAccel or data2.groundAccel) * data2.airControl * p2) -- inferred equivalent call
 	end
 

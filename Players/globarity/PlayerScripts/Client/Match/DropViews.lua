@@ -16,8 +16,11 @@ local color2 = Color3.fromRGB(150, 255, 150)
 
 local v = {
 	heal = { icon = "health", color = Color3.fromRGB(110, 235, 120) },
-	diamonds = { icon = "diamondCrate", color = Style.color.diamond }
+	diamonds = { icon = "diamondCrate", color = Style.color.diamond },
+	battery = { icon = "overclock", color = Color3.fromRGB(255, 210, 70) }
 }
+
+local color3 = Color3.fromRGB(255, 225, 110)
 
 local DropViews = {}
 DropViews.__index = DropViews
@@ -235,6 +238,27 @@ function DropViews.taken(p, data)
 		end
 
 		Sounds.play("Buff", volumeAt)
+	elseif item.kind == "battery" then
+		local numbers = fx and fx.numbers
+
+		if data.amount > 0 and not (numbers and numbers:number(item.x, item.y - 24 - 30, data.amount, color3, "+")) then
+			effects:word({
+				text = `+{data.amount} ULT`,
+				x = item.x,
+				y = item.y - 24 - 30,
+				size = 22,
+				color = color3,
+				vy = -40,
+				drag = 1.2,
+				life = 1
+			})
+		end
+
+		if not (fx and fx:play("fx_pickup", item.x, item.y - 12)) then
+			effects:ring(item.x, item.y - 12, 40, item.color)
+		end
+
+		Sounds.play("Overclock", volumeAt)
 	else
 		effects:diamondPopup(item.x, item.y, data.amount)
 

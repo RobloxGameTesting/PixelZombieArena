@@ -39,6 +39,7 @@ end
 
 local v = {
 	Leaper = Color3.fromRGB(255, 205, 160),
+	SandPharaoh = Color3.fromRGB(255, 225, 150),
 	Wrecker = Color3.fromRGB(150, 235, 220),
 	Splitter = Color3.fromRGB(255, 200, 120),
 	Splitling = Color3.fromRGB(255, 215, 150),
@@ -58,7 +59,12 @@ function Pixel:figureFactory(p: string)
 	local v3 = 1
 	local enemy = Enemies[p]
 
-	if not self:isArt(v2.normal) and enemy and enemy.art and self:isArt(`zombie_{enemy.art}`) then
+	if
+		(enemy and enemy.artFirst or not self:isArt(v2.normal))
+		and enemy
+		and enemy.art
+		and self:isArt(`zombie_{enemy.art}`)
+	then
 		v2 = Pixel.figureNames(enemy.art)
 	end
 

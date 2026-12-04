@@ -1,3 +1,4 @@
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
@@ -27,6 +28,7 @@ local Sounds = require(script.Parent.Parent.Sounds)
 local StoreCards = require(script.Parent.StoreCards)
 local Style = require(script.Parent.Style)
 local UltButton = require(script.Parent.UltButton)
+local TopBar = require(script.Parent.TopBar)
 local UltCutIn = require(script.Parent.Parent.Match.UltCutIn)
 local formatTime = require(script.Parent.Parent.Util.formatTime)
 
@@ -621,7 +623,7 @@ local function applyLock(state, visible: boolean) -- 3 equivalent calls inferred
 	end
 end
 
-local function setTileActive(gearTile, flag: boolean, color12: Color3?) -- 1 equivalent call inferred from this helper
+local function setTileActive(gearTile, flag: boolean, color12: Color3?)
 	local v21 = color12 or color.clear
 	local edge = gearTile.edge
 
@@ -678,7 +680,7 @@ local function createColumn(parent, text: string, anchorPoint: Vector2, position
 end
 
 local object = setmetatable({}, { __mode = "k" })
-local function setFade(instance, textTransparency: number, bannerRibbon) -- 5 equivalent calls inferred from this helper
+local function setFade(instance, textTransparency: number, bannerRibbon) -- 6 equivalent calls inferred from this helper
 	if object[instance] == textTransparency then
 		return
 	end
@@ -1041,6 +1043,16 @@ function Hud.new(matchView, data)
 		object2:placeLeft()
 	end))
 
+	for _, v26 in TopBar.onRowMoved(function()
+		object2:placeWave()
+	end) do
+		table.insert(matchView.connections, v26)
+	end
+
+	table.insert(matchView.connections, GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
+		object2:placeWave()
+	end))
+
 	object2.party = Create("Frame", {
 		Name = "Party",
 		Visible = not (phone or object2.touchBuy),
@@ -1117,6 +1129,18 @@ function Hud.new(matchView, data)
 
 	object2.autoFireTile = object2:createAutoFireTile(column, data.toggleAutoFire)
 	column.Size = UDim2.fromOffset(v3, column.Size.Y.Offset + 70 + 10)
+	object2.skillColumn = column
+	object2.skillScale = Create("UIScale", { Parent = column })
+	object2:fitSkills()
+
+	for _, v27 in {
+		screenRoot:GetPropertyChangedSignal("AbsoluteSize"),
+		screenRoot:FindFirstChildOfClass("UIScale"):GetPropertyChangedSignal("Scale")
+	} do
+		table.insert(matchView.connections, v27:Connect(function()
+			object2:fitSkills()
+		end))
+	end
 
 	local v27 = Create("Frame", {
 		Name = "Combo",
@@ -1506,7 +1530,7 @@ function Hud.new(matchView, data)
 	end
 
 	object2.ultLift = 0
-	object2.mateCardY = v6 + 16 + 40
+	object2.mateCardY = (object2.waveTop or 16) + v6 + 40
 
 	if UltButton.on() then
 		object2.ult = UltButton.new(screenRoot, {
@@ -2118,7 +2142,8 @@ function Hud:refreshHpText()
 	else
 		local myHp = self.myHp or 0
 		local myMaxHp = self.myMaxHp or 1
-		local text = `{math.ceil(myHp)} / {math.ceil(myMaxHp)}`
+		local v21 = math.ceil(myMaxHp)
+		local text = `{math.min(math.ceil(myHp), v21)} / {v21}`
 		local shieldShare = self.shieldShare or 0
 
 		if shieldShare > 0 then
@@ -2991,6 +3016,32 @@ function Hud:createAutoFireTile(parent, onActivated)
 	return autoFireTile
 end
 
+function Hud:fitSkills()
+	local skillColumn = self.skillColumn
+	local uiScale = self.root:FindFirstChildOfClass("UIScale")
+
+	if not (Kit.isTouch() and skillColumn and uiScale and uiScale.Scale > 0 and self.root.AbsoluteSize.Y > 0) then
+		return
+	end
+
+	local textLabel = skillColumn:FindFirstChildWhichIsA("TextLabel")
+	local v21 = (not textLabel or phone) and 0 or textLabel.Size.Y.Offset + 10
+	local v22 = #self.gearTiles * (v4 + 10) + 70
+	local v23 = self.root.AbsoluteSize.Y / uiScale.Scale - 6 - skillColumn.Position.Y.Offset
+	local v24 = v23 < v21 + v22
+
+	if textLabel and not phone then
+		textLabel.Visible = not v24
+	end
+
+	local scale = not v24 and 1 or math.clamp(v23 / v22, 0.8, 1)
+
+	if math.abs(self.skillScale.Scale - scale) > 0.001 then
+		self.skillScale.Scale = scale
+		Kit.unstickText(skillColumn)
+	end
+end
+
 function Hud.setAutoFireShown(p, visible: boolean)
 	local autoFireTile = p.autoFireTile
 
@@ -3616,7 +3667,7 @@ function Hud:updateGearTimers()
 				gearTile.dim.Visible = not (gearTile.usable or buffActive)
 			end
 
-			setTileActive(gearTile, visible) -- inferred equivalent call
+			setTileActive(gearTile, visible)
 
 			if timerShowsActive then
 				v23 = v22
@@ -3691,7 +3742,10 @@ function Hud:setBunkerPrompt(bunkerMode: string?, bunkerKeyHint: string?)
 			bunkerButton.icon.Visible = image ~= ""
 		end
 
-		if not self.bunkerGlow then
+		if self.bunkerGlow then
+			bunkerButton.setKind(bunkerMode == "exit" and "danger" or "primary")
+			self.bunkerGlow.setVisible(bunkerMode ~= "exit")
+		else
 			bunkerButton.setKind(bunkerMode == "exit" and "accent" or "secondary")
 		end
 	end
@@ -3982,7 +4036,7 @@ function Hud:teamLegendary(p: number, p2: string)
 	local v23 = if richText then v18.Combo else v18.Legendary
 	self.teamLegends = (self.teamLegends or 0) + 1
 	local v24 = self.teamLegends - 1
-	local v25 = v6 + 16 + 10 + v24 * (vector2_2.Y + 8)
+	local v25 = (self.waveTop or 16) + v6 + 10 + v24 * (vector2_2.Y + 8)
 	local image = PixelUi.image("ui_card_tint", {
 		Name = "TeamLegendary",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -4315,22 +4369,23 @@ function Hud:setWaveTheme(waveTheme: string?, waveThemeColor: Color3?)
 	self.headPhase = nil
 end
 
-function Hud:setTutorial(tutorial: boolean)
-	self.tutorial = tutorial
-	self.wavePanel.Visible = not tutorial
-	self.skipButton.root.Visible = not tutorial
+function Hud:setTutorial(flag: boolean)
+	self.tutorial = flag
+	self.wavePanel.Visible = not flag
+	self.skipButton.root.Visible = not flag
 
 	if self.wallet.plus then
-		self.wallet.plus.root.Visible = not tutorial
+		self.wallet.plus.root.Visible = not flag
 	end
 
 	self:setBoosts(self.boosts)
 
-	if tutorial then
+	if flag then
 		self.bossSoon.Visible = false
 	end
 
-	self.bossBar.Position = UDim2.new(0.5, 0, 0, (tutorial and 168 or v6 + 18) + 16)
+	self.tutorialBoss = flag
+	self.bossBar.Position = UDim2.new(0.5, 0, 0, flag and 184 or (self.waveTop or 16) + v6 + 18)
 end
 
 local v22 = nil
@@ -5359,7 +5414,7 @@ function Hud:setDifficulty(p)
 	local panel = Kit.panel({
 		Name = "Difficulty",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(0.5, -v5 / 2 - 12, 0, (not phone and 34 or v6 / 2) + 16),
+		Position = UDim2.new(0.5, -v5 / 2 - 12, 0, (self.waveTop or 16) + (not phone and 34 or v6 / 2)),
 		Size = UDim2.fromOffset(136, 52),
 		Top = Color3.fromRGB(132, 30, 32),
 		Bottom = Color3.fromRGB(74, 14, 18),
@@ -5811,6 +5866,65 @@ function Hud:placeLeft()
 
 	self.leftColumn.Position = UDim2.fromOffset(16, v25)
 	self:fitLeft()
+	self:placeWave()
+end
+
+function Hud:placeWave()
+	local waveTop = 16
+	local uiScale = self.root:FindFirstChildOfClass("UIScale")
+	local screenGui = self.root:FindFirstAncestorWhichIsA("ScreenGui")
+
+	if Kit.isTouch() and uiScale and uiScale.Scale > 0 and screenGui and not screenGui.IgnoreGuiInset then
+		local success, result = pcall(function()
+			return GuiService.TopbarInset
+		end)
+
+		local rowLeft = TopBar.rowLeft()
+
+		if success and result and result.Height > 0 and rowLeft then
+			local scale = uiScale.Scale
+			local v25 = self.root.AbsolutePosition.X + self.root.AbsoluteSize.X / 2
+			local v26 = (v5 / 2 + 150) * scale
+			local v27
+
+			if v25 - v26 >= result.Min.X + 6 then
+				v27 = v25 + v26 <= rowLeft - 6
+			else
+				v27 = false
+			end
+
+			local v28 = v6 * scale
+
+			if v27 and v28 <= result.Height then
+				waveTop = math.floor((result.Min.Y + (result.Height - v28) / 2 - GuiService:GetGuiInset().Y) / scale)
+			end
+		end
+	end
+
+	if waveTop == self.waveTop then
+		return
+	end
+
+	self.waveTop = waveTop
+	self.wavePanel.Position = UDim2.new(0.5, 0, 0, waveTop)
+	local v25 = waveTop + (not phone and 34 or v6 / 2)
+	self.skipButton.root.Position = UDim2.new(0.5, v5 / 2 + 12, 0, v25)
+
+	if self.difficultyChip then
+		self.difficultyChip.Position = UDim2.new(0.5, -v5 / 2 - 12, 0, v25)
+	end
+
+	if not self.tutorialBoss then
+		self.bossBar.Position = UDim2.new(0.5, 0, 0, waveTop + v6 + 18)
+	end
+
+	self.bossSoon.Position = UDim2.new(0.5, 0, 0, waveTop + v6 + 8)
+
+	if self.cardChip then
+		self.cardChip.Position = UDim2.new(0.5, 0, 0, waveTop + v6 + 6)
+	end
+
+	self.mateCardY = waveTop + v6 + 40
 end
 
 function Hud:setBoss(text: string, p: number)
@@ -5982,6 +6096,57 @@ local function fadeFor(p: number?, p2: number)
 	return p, v26
 end
 
+function Hud:setPauseCover(flag: boolean)
+	self.bannerRibbon.Visible = not flag
+
+	if flag then
+		self.pausedAt = os.clock()
+		self.toastStart = nil
+		local toastLabel = self.toastLabel
+
+		if object[toastLabel] == 1 then
+			return
+		end
+
+		object[toastLabel] = 1
+		toastLabel.TextTransparency = 1
+		local uiStroke = toastLabel:FindFirstChildOfClass("UIStroke")
+
+		if uiStroke then
+			uiStroke.Transparency = 1
+		end
+	elseif self.pausedAt then
+		local now = os.clock()
+
+		if self.bannerStart then
+			self.bannerStart = math.min(now, self.bannerStart + (now - self.pausedAt))
+		end
+
+		self.pausedAt = nil
+	end
+end
+
+function Hud:paintToast()
+	local toastStart = self.toastStart
+	local toastDuration = self.toastDuration or 1.8
+	local v25
+
+	if toastStart then
+		local v26 = os.clock() - toastStart
+		v25 = math.clamp((v26 - (toastDuration - 0.6)) / 0.6, 0, 1)
+
+		if toastDuration <= v26 then
+			toastStart = nil
+		end
+	else
+		toastStart = nil
+		v25 = 1
+	end
+
+	self.toastStart = toastStart
+	setFade(self.toastLabel, v25) -- inferred equivalent call
+end
+
 function Hud:updateShieldBlink()
 	local shieldFill = self.shieldFill
 
@@ -6038,7 +6203,7 @@ function Hud:update(p: number)
 		end
 	end
 
-	if self.bunkerGlow and self.bunkerButton.root.Visible then
+	if self.bunkerGlow and self.bunkerButton.root.Visible and self.bunkerMode ~= "exit" then
 		self.bunkerGlow.update(self.time)
 	end
 

@@ -177,7 +177,7 @@ function Mastery.campBonus(value: number?, p: string)
 	return 0
 end
 
-local function tideNode(id, branch, row, cost, kind, name, short, text, mods, partner) -- 144 equivalent calls inferred from this helper
+local function tideNode(id, branch, row, cost, kind, name, short, text, mods, partner, weak) -- 144 equivalent calls inferred from this helper
 	return {
 		id = id,
 		branch = branch,
@@ -188,7 +188,8 @@ local function tideNode(id, branch, row, cost, kind, name, short, text, mods, pa
 		short = short,
 		text = text,
 		mods = mods,
-		partner = partner
+		partner = partner,
+		weak = weak
 	}
 end
 
@@ -351,6 +352,500 @@ local nodes2 = {
 
 local v5 = { T12 = "Costs 30% more", K12 = "Arms cost 30% more", M12 = "Costs 40% more" }
 local nodes3 = {
+	{
+		id = "M1",
+		branch = "Q",
+		row = 1,
+		cost = 1,
+		kind = "small",
+		name = "Quick Lock",
+		short = "-30%",
+		text = "Locks on faster.",
+		mods = {
+			{ stat = "lockTime", mult = 0.7 }
+		}
+	},
+	{
+		id = "M2",
+		branch = "Q",
+		row = 1,
+		cost = 1,
+		kind = "small",
+		name = "Wide Scope",
+		short = "+10%",
+		text = "Locks on in a wider circle.",
+		mods = {
+			{ stat = "radius", mult = 1.1 }
+		}
+	},
+	{
+		id = "M3",
+		branch = "Q",
+		row = 2,
+		cost = 2,
+		kind = "big",
+		name = "Double Tap",
+		short = "Double Tap",
+		text = "Two shots per target.",
+		mods = {
+			{ flag = "doubleTap", share = 0.55 }
+		}
+	},
+	{
+		id = "M4",
+		branch = "Q",
+		row = 3,
+		cost = 1,
+		kind = "small",
+		name = "Hollow Tips",
+		short = "+6%",
+		text = "Lock shots hit harder.",
+		mods = {
+			{ stat = "damage", mult = 1.06 }
+		}
+	},
+	{
+		id = "M5",
+		branch = "Q",
+		row = 3,
+		cost = 1,
+		kind = "small",
+		name = "Extra Lock",
+		short = "+1",
+		text = "Locks one more zombie.",
+		mods = {
+			{ stat = "targets", add = 1 }
+		}
+	},
+	{
+		id = "M6",
+		branch = "Q",
+		row = 4,
+		cost = 2,
+		kind = "big",
+		name = "Paint Target",
+		short = "Paint Target",
+		text = "Locked zombies take more damage from you.",
+		mods = {
+			{ flag = "paint", time = 3, mult = 1.15 }
+		}
+	},
+	{
+		id = "M7",
+		branch = "Q",
+		row = 5,
+		cost = 1,
+		kind = "small",
+		name = "Big Game",
+		short = "Big Game",
+		text = "Locks the biggest zombies first.",
+		mods = {
+			{ flag = "bigGame", mult = 1.15 }
+		}
+	},
+	{
+		id = "M8",
+		branch = "Q",
+		row = 5,
+		cost = 1,
+		kind = "small",
+		name = "No Waste",
+		short = "No Waste",
+		text = "Missed locks find a new target.",
+		mods = {
+			{ flag = "retarget" }
+		}
+	},
+	{
+		id = "M9",
+		branch = "Q",
+		row = 6,
+		cost = 2,
+		kind = "big",
+		name = "Patient Eye",
+		short = "Patient Eye",
+		text = "Stand still for a free Multi-Lock.",
+		mods = {
+			{ flag = "patient", still = 2, gap = 8 }
+		}
+	},
+	{
+		id = "M10",
+		branch = "Q",
+		row = 6,
+		cost = 2,
+		kind = "synergy",
+		partner = "E",
+		name = "Steady Locks",
+		short = "Steady Locks",
+		text = "More locks during Steady Aim.",
+		mods = {
+			{ flag = "steadyLocks", targets = 4 }
+		}
+	},
+	{
+		id = "M11",
+		branch = "Q",
+		row = 7,
+		cost = 1,
+		kind = "small",
+		name = "Sharp Eye",
+		short = "+12%",
+		text = "Lock shots hit much harder.",
+		mods = {
+			{ stat = "damage", mult = 1.12 }
+		}
+	},
+	{
+		id = "M12",
+		branch = "Q",
+		row = 8,
+		cost = 5,
+		kind = "keystone",
+		name = "Bullet Hail",
+		short = "BULLET HAIL",
+		text = "Multi-Lock locks twice as many zombies and fires twice as fast.",
+		weak = "Each shot deals 70% damage",
+		mods = {
+			{ stat = "targets", mult = 2 },
+			{ stat = "shotGap", mult = 0.5 },
+			{ stat = "damage", mult = 0.7 },
+			{ flag = "bulletHail" }
+		}
+	},
+	{
+		id = "S1",
+		branch = "E",
+		row = 1,
+		cost = 1,
+		kind = "small",
+		name = "Long Focus",
+		short = "+1s",
+		text = "Steady Aim lasts longer.",
+		mods = {
+			{ stat = "duration", add = 1 }
+		}
+	},
+	{
+		id = "S2",
+		branch = "E",
+		row = 1,
+		cost = 1,
+		kind = "small",
+		name = "Light Feet",
+		short = "Faster",
+		text = "You move a bit faster while aiming.",
+		mods = {
+			{ modifier = 3, mult = 0.75 }
+		}
+	},
+	{
+		id = "S3",
+		branch = "E",
+		row = 2,
+		cost = 2,
+		kind = "big",
+		name = "Pierce Plus",
+		short = "Pierce Plus",
+		text = "Shots pierce one more zombie.",
+		mods = {
+			{ modifier = 2, add = 1 },
+			{ flag = "piercePlus" }
+		}
+	},
+	{
+		id = "S4",
+		branch = "E",
+		row = 3,
+		cost = 1,
+		kind = "small",
+		name = "Steady Hands",
+		short = "+10%",
+		text = "Steady Aim hits harder.",
+		mods = {
+			{ modifier = 1, add = 0.1 }
+		}
+	},
+	{
+		id = "S5",
+		branch = "E",
+		row = 3,
+		cost = 1,
+		kind = "small",
+		name = "Quick Focus",
+		short = "-10%",
+		text = "Steady Aim costs less.",
+		mods = {
+			{ stat = "price", mult = 0.9 }
+		}
+	},
+	{
+		id = "S6",
+		branch = "E",
+		row = 4,
+		cost = 2,
+		kind = "big",
+		name = "Crit Focus",
+		short = "Crit Focus",
+		text = "Some shots hit for double damage.",
+		mods = {
+			{ flag = "critFocus", chance = 0.15 }
+		}
+	},
+	{
+		id = "S7",
+		branch = "E",
+		row = 5,
+		cost = 1,
+		kind = "small",
+		name = "Bullseye",
+		short = "Bullseye",
+		text = "Kills make Steady Aim last longer.",
+		mods = {
+			{ flag = "bullseye", add = 0.3, max = 4 }
+		}
+	},
+	{
+		id = "S8",
+		branch = "E",
+		row = 5,
+		cost = 1,
+		kind = "small",
+		name = "Calm Breath",
+		short = "Calm Breath",
+		text = "Stay healthy to hit even harder.",
+		mods = {
+			{ flag = "calmBreath", above = 0.7, add = 0.1 }
+		}
+	},
+	{
+		id = "S9",
+		branch = "E",
+		row = 6,
+		cost = 2,
+		kind = "big",
+		name = "Long Shot",
+		short = "Long Shot",
+		text = "Far shots hit harder.",
+		mods = {
+			{
+				flag = "longShot",
+				range = 1.3,
+				per = 40,
+				step = 0.01,
+				max = 0.25
+			}
+		}
+	},
+	{
+		id = "S10",
+		branch = "E",
+		row = 6,
+		cost = 2,
+		kind = "synergy",
+		partner = "R",
+		name = "Charged Rail",
+		short = "Charged Rail",
+		text = "Rail Shot is stronger during Steady Aim.",
+		mods = {
+			{ flag = "chargedRail", mult = 1.25 }
+		}
+	},
+	{
+		id = "S11",
+		branch = "E",
+		row = 7,
+		cost = 1,
+		kind = "small",
+		name = "Iron Focus",
+		short = "+10%",
+		text = "Steady Aim hits much harder.",
+		mods = {
+			{ modifier = 1, add = 0.1 }
+		}
+	},
+	{
+		id = "S12",
+		branch = "E",
+		row = 8,
+		cost = 5,
+		kind = "keystone",
+		name = "Deadeye Stance",
+		short = "DEADEYE",
+		text = "Steady Aim no longer slows you, makes you shoot 25% faster and lasts 1s longer.",
+		mods = {
+			{ modifier = 3, mult = 0 },
+			{
+				addModifier = { stat = "fireRate", mult = 0.25 }
+			},
+			{ stat = "duration", add = 1 },
+			{ flag = "deadeye" }
+		}
+	},
+	{
+		id = "R1",
+		branch = "R",
+		row = 1,
+		cost = 1,
+		kind = "small",
+		name = "Wide Beam",
+		short = "+8%",
+		text = "Wider beam.",
+		mods = {
+			{ stat = "width", mult = 1.08 }
+		}
+	},
+	{
+		id = "R2",
+		branch = "R",
+		row = 1,
+		cost = 1,
+		kind = "small",
+		name = "Cheap Charge",
+		short = "-10%",
+		text = "Rail Shot costs less.",
+		mods = {
+			{ stat = "price", mult = 0.9 }
+		}
+	},
+	{
+		id = "R3",
+		branch = "R",
+		row = 2,
+		cost = 2,
+		kind = "big",
+		name = "Piercer",
+		short = "Piercer",
+		text = "Loses less power per zombie.",
+		mods = {
+			{ stat = "falloff", add = -0.05 },
+			{ flag = "piercer" }
+		}
+	},
+	{
+		id = "R4",
+		branch = "R",
+		row = 3,
+		cost = 1,
+		kind = "small",
+		name = "Hot Core",
+		short = "+6%",
+		text = "Rail Shot hits harder.",
+		mods = {
+			{ stat = "damage", mult = 1.06 }
+		}
+	},
+	{
+		id = "R5",
+		branch = "R",
+		row = 3,
+		cost = 1,
+		kind = "small",
+		name = "Heavy Push",
+		short = "+30%",
+		text = "Pushes zombies farther.",
+		mods = {
+			{ stat = "knockback", mult = 1.3 }
+		}
+	},
+	{
+		id = "R6",
+		branch = "R",
+		row = 4,
+		cost = 2,
+		kind = "big",
+		name = "Twin Rail",
+		short = "Twin Rail",
+		text = "Fires a second beam right after.",
+		mods = {
+			{ flag = "twinRail", delay = 0.25, share = 0.25 }
+		}
+	},
+	{
+		id = "R7",
+		branch = "R",
+		row = 5,
+		cost = 1,
+		kind = "small",
+		name = "Big Catch",
+		short = "Big Catch",
+		text = "Get diamonds back on big hits.",
+		mods = {
+			{ flag = "bigCatch", kills = 10, refund = 0.5 }
+		}
+	},
+	{
+		id = "R8",
+		branch = "R",
+		row = 5,
+		cost = 1,
+		kind = "small",
+		name = "Boss Breaker",
+		short = "+25% boss",
+		text = "Hits bosses harder.",
+		mods = {
+			{ flag = "bossBreaker", mult = 1.25 }
+		}
+	},
+	{
+		id = "R9",
+		branch = "R",
+		row = 6,
+		cost = 2,
+		kind = "big",
+		name = "Wall Piercer",
+		short = "Wall Piercer",
+		text = "The beam goes through walls.",
+		mods = {
+			{ flag = "wallPierce" }
+		}
+	},
+	{
+		id = "R10",
+		branch = "R",
+		row = 6,
+		cost = 2,
+		kind = "synergy",
+		partner = "Q",
+		name = "Lock & Load",
+		short = "Lock & Load",
+		text = "Locked zombies take more Rail damage.",
+		mods = {
+			{ flag = "lockLoad", time = 3, mult = 1.3 }
+		}
+	},
+	{
+		id = "R11",
+		branch = "R",
+		row = 7,
+		cost = 1,
+		kind = "small",
+		name = "Overcharge",
+		short = "+8%",
+		text = "Rail Shot hits much harder.",
+		mods = {
+			{ stat = "damage", mult = 1.08 }
+		}
+	},
+	{
+		id = "R12",
+		branch = "R",
+		row = 8,
+		cost = 5,
+		kind = "keystone",
+		name = "Mega Rail",
+		short = "MEGA RAIL",
+		text = "A beam 60% wider. The first 6 zombies it hits take full damage.",
+		weak = "Costs 25% more",
+		mods = {
+			{ stat = "width", mult = 1.6 },
+			{ stat = "price", mult = 1.25 },
+			{ flag = "megaRail", full = 6 }
+		}
+	}
+}
+
+local nodes4 = {
 	{
 		id = "T1",
 		branch = "Q",
@@ -847,7 +1342,7 @@ local nodes3 = {
 	}
 }
 
-local nodes4 = {
+local nodes5 = {
 	{
 		id = "H1",
 		branch = "Q",
@@ -896,10 +1391,10 @@ local nodes4 = {
 		cost = 1,
 		kind = "small",
 		name = "Quick Pulse",
-		short = "-0.3s",
+		short = "-0.4s",
 		text = "Ready again sooner.",
 		mods = {
-			{ stat = "cooldown", add = -0.3 }
+			{ stat = "cooldown", add = -0.4 }
 		}
 	},
 	{
@@ -1188,10 +1683,10 @@ local nodes4 = {
 		cost = 1,
 		kind = "small",
 		name = "Fast Charge",
-		short = "-0.5s",
+		short = "-1s",
 		text = "Ready again sooner.",
 		mods = {
-			{ stat = "cooldown", add = -0.5 }
+			{ stat = "cooldown", add = -1 }
 		}
 	},
 	{
@@ -1276,7 +1771,7 @@ local nodes4 = {
 		short = "Steady Pulse",
 		text = "Charges faster with a big team.",
 		mods = {
-			{ flag = "steadyPulse", alive = 2, cut = 1 }
+			{ flag = "steadyPulse", alive = 2, cut = 1.5 }
 		}
 	},
 	{
@@ -1328,16 +1823,16 @@ local nodes4 = {
 		kind = "keystone",
 		name = "Phoenix",
 		short = "PHOENIX",
-		text = "Defibrillator: double range, 1s shorter cooldown, full heal and a 4s shield (once per wave for each player).",
+		text = "Defibrillator: double range, 1.5s shorter cooldown, full heal and a 4s shield (once per wave for each player).",
 		mods = {
 			{ stat = "range", mult = 2 },
-			{ stat = "cooldown", add = -1 },
-			{ flag = "phoenix", shield = 4, minCooldown = 4 }
+			{ stat = "cooldown", add = -1.5 },
+			{ flag = "phoenix", shield = 4, minCooldown = 7 }
 		}
 	}
 }
 
-local nodes5 = {
+local nodes6 = {
 	{
 		id = "G1",
 		branch = "Q",
@@ -1827,7 +2322,7 @@ local nodes5 = {
 	}
 }
 
-local nodes6 = {
+local nodes7 = {
 	{
 		id = "F1",
 		branch = "Q",
@@ -2310,7 +2805,7 @@ local nodes6 = {
 	}
 }
 
-local nodes7 = {
+local nodes8 = {
 	{
 		id = "P1",
 		branch = "Q",
@@ -2794,7 +3289,7 @@ local nodes7 = {
 	}
 }
 
-local nodes8 = {
+local nodes9 = {
 	{
 		id = "K1",
 		branch = "Q",
@@ -2926,9 +3421,10 @@ local nodes8 = {
 		partner = "E",
 		name = "Flame Vent",
 		short = "Flame Vent",
-		text = "The bunker sprays fire too.",
+		text = "While you're in a bunker, it blasts fire every 2s, as hot as your Flame Turret.",
+		lines = { "Fire burst every 2s" },
 		mods = {
-			{ flag = "flameVent", every = 2 }
+			{ flag = "flameVent", every = 2, spray = 0.6 }
 		}
 	},
 	{
@@ -3248,7 +3744,8 @@ local nodes8 = {
 		partner = "Q",
 		name = "Bunker Guard",
 		short = "Bunker Guard",
-		text = "Drones guard your bunker.",
+		text = "Drones fire 30% faster while you're in a bunker.",
+		lines = { "Drone fire rate +30%" },
 		mods = {
 			{ flag = "bunkerGuard", rate = 1.3 }
 		}
@@ -3285,7 +3782,7 @@ local nodes8 = {
 	}
 }
 
-local nodes9 = {
+local nodes10 = {
 	{
 		id = "J1",
 		branch = "Q",
@@ -3603,7 +4100,7 @@ local nodes9 = {
 		kind = "keystone",
 		name = "Rocket Barrage",
 		short = "ROCKET BARRAGE",
-		text = "Twice the rockets, fired from both shoulders at once.",
+		text = "Twice the rockets, fired from both shoulders at once. 40% more damage in total.",
 		weak = "Each rocket deals 70% damage",
 		mods = {
 			{ stat = "rockets", mult = 2 },
@@ -3783,7 +4280,7 @@ local nodes9 = {
 	}
 }
 
-local nodes10 = {
+local nodes11 = {
 	{
 		id = "G1",
 		branch = "Q",
@@ -3896,7 +4393,7 @@ local nodes10 = {
 		kind = "big",
 		name = "Bone Burst",
 		short = "Bone Burst",
-		text = "Ghouls burst when they fade.",
+		text = "Ghouls burst when they fade or get replaced.",
 		mods = {
 			{ flag = "boneBurst", radius = 60, mult = 2 }
 		}
@@ -3910,7 +4407,7 @@ local nodes10 = {
 		partner = "R",
 		name = "Marching Dead",
 		short = "Marching Dead",
-		text = "Ghouls charge after a Death March.",
+		text = "Ghouls charge after Mind Control.",
 		mods = {
 			{ flag = "marchingDead", time = 4, speed = 1.3, mult = 1.25 }
 		}
@@ -4113,11 +4610,11 @@ local nodes10 = {
 		row = 1,
 		cost = 1,
 		kind = "small",
-		name = "Sharp Souls",
+		name = "Sharp Mind",
 		short = "+6%",
-		text = "Wraiths hit harder.",
+		text = "Pulses hit harder.",
 		mods = {
-			{ stat = "damage", mult = 1.06 }
+			{ stat = "burstDamage", mult = 1.06, label = "Pulse damage" }
 		}
 	},
 	{
@@ -4126,9 +4623,9 @@ local nodes10 = {
 		row = 1,
 		cost = 1,
 		kind = "small",
-		name = "Long March",
+		name = "Far Reach",
 		short = "+10%",
-		text = "Wraiths fly farther.",
+		text = "Reach farther.",
 		mods = {
 			{ stat = "range", mult = 1.1 }
 		}
@@ -4139,9 +4636,9 @@ local nodes10 = {
 		row = 2,
 		cost = 2,
 		kind = "big",
-		name = "More Wraiths",
+		name = "Crowd Control",
 		short = "+2",
-		text = "Send more wraiths.",
+		text = "Control more zombies.",
 		mods = {
 			{ stat = "wraiths", add = 2 }
 		}
@@ -4152,11 +4649,11 @@ local nodes10 = {
 		row = 3,
 		cost = 1,
 		kind = "small",
-		name = "Big Burst",
+		name = "Big Pulse",
 		short = "+8%",
-		text = "Bigger wraith bursts.",
+		text = "Bigger pulse.",
 		mods = {
-			{ stat = "burstRadius", mult = 1.08 }
+			{ stat = "burstRadius", mult = 1.08, label = "Pulse size" }
 		}
 	},
 	{
@@ -4165,7 +4662,7 @@ local nodes10 = {
 		row = 3,
 		cost = 1,
 		kind = "small",
-		name = "Cheap Souls",
+		name = "Cheap Tricks",
 		short = "-10%",
 		text = "Costs less.",
 		mods = {
@@ -4178,11 +4675,11 @@ local nodes10 = {
 		row = 4,
 		cost = 2,
 		kind = "big",
-		name = "Minion Chorus",
-		short = "+4",
-		text = "More of your minions send wraiths.",
+		name = "Long Trance",
+		short = "+1s",
+		text = "Controlled zombies stay on your side 1 second longer.",
 		mods = {
-			{ stat = "minionWraiths", add = 4 }
+			{ stat = "charmTime", add = 1 }
 		}
 	},
 	{
@@ -4191,7 +4688,7 @@ local nodes10 = {
 		row = 5,
 		cost = 1,
 		kind = "small",
-		name = "Boss Haunt",
+		name = "Boss Headache",
 		short = "+25%",
 		text = "Hits bosses harder.",
 		mods = {
@@ -4204,12 +4701,11 @@ local nodes10 = {
 		row = 5,
 		cost = 1,
 		kind = "small",
-		name = "Swift Souls",
+		name = "Quick Claws",
 		short = "+25%",
-		text = "Faster wraiths.",
+		text = "Controlled zombies attack faster.",
 		mods = {
-			{ stat = "speed", mult = 1.25 },
-			{ stat = "launchGap", mult = 0.8 }
+			{ stat = "clawGap", mult = 0.8 }
 		}
 	},
 	{
@@ -4218,11 +4714,11 @@ local nodes10 = {
 		row = 6,
 		cost = 2,
 		kind = "big",
-		name = "Wraith Return",
-		short = "Wraith Return",
-		text = "Some wraiths fly back through the crowd.",
+		name = "Mind Hop",
+		short = "Mind Hop",
+		text = "When control ends, it can jump to another zombie.",
 		mods = {
-			{ flag = "wraithReturn", share = 0.3 }
+			{ flag = "charmJump", share = 0.3, range = 120 }
 		}
 	},
 	{
@@ -4232,11 +4728,11 @@ local nodes10 = {
 		cost = 2,
 		kind = "synergy",
 		partner = "E",
-		name = "Brute Wraiths",
-		short = "Brute Wraiths",
-		text = "Brutes send giant wraiths.",
+		name = "Brute Control",
+		short = "Brute Control",
+		text = "Controlled big zombies smash up to 4 zombies at once.",
 		mods = {
-			{ flag = "bruteWraiths", radius = 1.5, mult = 1.3 }
+			{ flag = "bruteSmash", radius = 60, count = 4 }
 		}
 	},
 	{
@@ -4245,11 +4741,11 @@ local nodes10 = {
 		row = 7,
 		cost = 1,
 		kind = "small",
-		name = "Heavy Souls",
+		name = "Mind Crush",
 		short = "+12%",
-		text = "Bursts hit much harder.",
+		text = "Pulses hit much harder.",
 		mods = {
-			{ stat = "burstDamage", mult = 1.12 }
+			{ stat = "burstDamage", mult = 1.12, label = "Pulse damage" }
 		}
 	},
 	{
@@ -4258,23 +4754,24 @@ local nodes10 = {
 		row = 8,
 		cost = 5,
 		kind = "keystone",
-		name = "Soul Storm",
-		short = "SOUL STORM",
-		text = "Twice as many wraiths, from you and from every minion.",
-		weak = "Each wraith deals 70% damage",
+		name = "Mind Chain",
+		short = "MIND CHAIN",
+		text = "When a controlled zombie falls or breaks free, 2 nearby join you.",
 		mods = {
-			{ stat = "wraiths", mult = 2 },
-			{ stat = "minionWraiths", mult = 2 },
-			{ stat = "damage", mult = 0.7 },
-			{ stat = "burstDamage", mult = 0.7 },
-			{ stat = "launchGap", mult = 0.5 },
-			{ stat = "spread", mult = 1.5 },
-			{ flag = "soulStorm", perMinion = 2 }
+			{
+				flag = "mindChain",
+				count = 2,
+				hopCount = 3,
+				radius = 70,
+				timeShare = 0.5,
+				rate = 12,
+				burst = 18
+			}
 		}
 	}
 }
 
-local nodes11 = {
+local nodes12 = {
 	{
 		id = "S1",
 		branch = "Q",
@@ -5311,499 +5808,7 @@ Mastery.trees = {
 		branches = { Q = "LOCKON", E = "FOCUS", R = "RAIL" },
 		branchNames = { Q = "Lockon", E = "Focus", R = "Rail" },
 		gear = { Q = "MultiLock", E = "SteadyAim", R = "RailShot" },
-		nodes = {
-			{
-				id = "M1",
-				branch = "Q",
-				row = 1,
-				cost = 1,
-				kind = "small",
-				name = "Quick Lock",
-				short = "-30%",
-				text = "Locks on faster.",
-				mods = {
-					{ stat = "lockTime", mult = 0.7 }
-				}
-			},
-			{
-				id = "M2",
-				branch = "Q",
-				row = 1,
-				cost = 1,
-				kind = "small",
-				name = "Wide Scope",
-				short = "+10%",
-				text = "Locks on in a wider circle.",
-				mods = {
-					{ stat = "radius", mult = 1.1 }
-				}
-			},
-			{
-				id = "M3",
-				branch = "Q",
-				row = 2,
-				cost = 2,
-				kind = "big",
-				name = "Double Tap",
-				short = "Double Tap",
-				text = "Two shots per target.",
-				mods = {
-					{ flag = "doubleTap", share = 0.55 }
-				}
-			},
-			{
-				id = "M4",
-				branch = "Q",
-				row = 3,
-				cost = 1,
-				kind = "small",
-				name = "Hollow Tips",
-				short = "+6%",
-				text = "Lock shots hit harder.",
-				mods = {
-					{ stat = "damage", mult = 1.06 }
-				}
-			},
-			{
-				id = "M5",
-				branch = "Q",
-				row = 3,
-				cost = 1,
-				kind = "small",
-				name = "Extra Lock",
-				short = "+1",
-				text = "Locks one more zombie.",
-				mods = {
-					{ stat = "targets", add = 1 }
-				}
-			},
-			{
-				id = "M6",
-				branch = "Q",
-				row = 4,
-				cost = 2,
-				kind = "big",
-				name = "Paint Target",
-				short = "Paint Target",
-				text = "Locked zombies take more damage from you.",
-				mods = {
-					{ flag = "paint", time = 3, mult = 1.15 }
-				}
-			},
-			{
-				id = "M7",
-				branch = "Q",
-				row = 5,
-				cost = 1,
-				kind = "small",
-				name = "Big Game",
-				short = "Big Game",
-				text = "Locks the biggest zombies first.",
-				mods = {
-					{ flag = "bigGame", mult = 1.15 }
-				}
-			},
-			{
-				id = "M8",
-				branch = "Q",
-				row = 5,
-				cost = 1,
-				kind = "small",
-				name = "No Waste",
-				short = "No Waste",
-				text = "Missed locks find a new target.",
-				mods = {
-					{ flag = "retarget" }
-				}
-			},
-			{
-				id = "M9",
-				branch = "Q",
-				row = 6,
-				cost = 2,
-				kind = "big",
-				name = "Patient Eye",
-				short = "Patient Eye",
-				text = "Stand still for a free Multi-Lock.",
-				mods = {
-					{ flag = "patient", still = 2, gap = 8 }
-				}
-			},
-			{
-				id = "M10",
-				branch = "Q",
-				row = 6,
-				cost = 2,
-				kind = "synergy",
-				partner = "E",
-				name = "Steady Locks",
-				short = "Steady Locks",
-				text = "More locks during Steady Aim.",
-				mods = {
-					{ flag = "steadyLocks", targets = 4 }
-				}
-			},
-			{
-				id = "M11",
-				branch = "Q",
-				row = 7,
-				cost = 1,
-				kind = "small",
-				name = "Sharp Eye",
-				short = "+12%",
-				text = "Lock shots hit much harder.",
-				mods = {
-					{ stat = "damage", mult = 1.12 }
-				}
-			},
-			{
-				id = "M12",
-				branch = "Q",
-				row = 8,
-				cost = 5,
-				kind = "keystone",
-				name = "Bullet Hail",
-				short = "BULLET HAIL",
-				text = "Multi-Lock locks twice as many zombies and fires twice as fast.",
-				weak = "Each shot deals 70% damage",
-				mods = {
-					{ stat = "targets", mult = 2 },
-					{ stat = "shotGap", mult = 0.5 },
-					{ stat = "damage", mult = 0.7 },
-					{ flag = "bulletHail" }
-				}
-			},
-			{
-				id = "S1",
-				branch = "E",
-				row = 1,
-				cost = 1,
-				kind = "small",
-				name = "Long Focus",
-				short = "+1s",
-				text = "Steady Aim lasts longer.",
-				mods = {
-					{ stat = "duration", add = 1 }
-				}
-			},
-			{
-				id = "S2",
-				branch = "E",
-				row = 1,
-				cost = 1,
-				kind = "small",
-				name = "Light Feet",
-				short = "Faster",
-				text = "You move a bit faster while aiming.",
-				mods = {
-					{ modifier = 3, mult = 0.75 }
-				}
-			},
-			{
-				id = "S3",
-				branch = "E",
-				row = 2,
-				cost = 2,
-				kind = "big",
-				name = "Pierce Plus",
-				short = "Pierce Plus",
-				text = "Shots pierce one more zombie.",
-				mods = {
-					{ modifier = 2, add = 1 },
-					{ flag = "piercePlus" }
-				}
-			},
-			{
-				id = "S4",
-				branch = "E",
-				row = 3,
-				cost = 1,
-				kind = "small",
-				name = "Steady Hands",
-				short = "+10%",
-				text = "Steady Aim hits harder.",
-				mods = {
-					{ modifier = 1, add = 0.1 }
-				}
-			},
-			{
-				id = "S5",
-				branch = "E",
-				row = 3,
-				cost = 1,
-				kind = "small",
-				name = "Quick Focus",
-				short = "-10%",
-				text = "Steady Aim costs less.",
-				mods = {
-					{ stat = "price", mult = 0.9 }
-				}
-			},
-			{
-				id = "S6",
-				branch = "E",
-				row = 4,
-				cost = 2,
-				kind = "big",
-				name = "Crit Focus",
-				short = "Crit Focus",
-				text = "Some shots hit for double damage.",
-				mods = {
-					{ flag = "critFocus", chance = 0.15 }
-				}
-			},
-			{
-				id = "S7",
-				branch = "E",
-				row = 5,
-				cost = 1,
-				kind = "small",
-				name = "Bullseye",
-				short = "Bullseye",
-				text = "Kills make Steady Aim last longer.",
-				mods = {
-					{ flag = "bullseye", add = 0.3, max = 4 }
-				}
-			},
-			{
-				id = "S8",
-				branch = "E",
-				row = 5,
-				cost = 1,
-				kind = "small",
-				name = "Calm Breath",
-				short = "Calm Breath",
-				text = "Stay healthy to hit even harder.",
-				mods = {
-					{ flag = "calmBreath", above = 0.7, add = 0.1 }
-				}
-			},
-			{
-				id = "S9",
-				branch = "E",
-				row = 6,
-				cost = 2,
-				kind = "big",
-				name = "Long Shot",
-				short = "Long Shot",
-				text = "Far shots hit harder.",
-				mods = {
-					{
-						flag = "longShot",
-						range = 1.3,
-						per = 40,
-						step = 0.01,
-						max = 0.25
-					}
-				}
-			},
-			{
-				id = "S10",
-				branch = "E",
-				row = 6,
-				cost = 2,
-				kind = "synergy",
-				partner = "R",
-				name = "Charged Rail",
-				short = "Charged Rail",
-				text = "Rail Shot is stronger during Steady Aim.",
-				mods = {
-					{ flag = "chargedRail", mult = 1.25 }
-				}
-			},
-			{
-				id = "S11",
-				branch = "E",
-				row = 7,
-				cost = 1,
-				kind = "small",
-				name = "Iron Focus",
-				short = "+10%",
-				text = "Steady Aim hits much harder.",
-				mods = {
-					{ modifier = 1, add = 0.1 }
-				}
-			},
-			{
-				id = "S12",
-				branch = "E",
-				row = 8,
-				cost = 5,
-				kind = "keystone",
-				name = "Deadeye Stance",
-				short = "DEADEYE",
-				text = "Steady Aim no longer slows you, makes you shoot 25% faster and lasts 1s longer.",
-				mods = {
-					{ modifier = 3, mult = 0 },
-					{
-						addModifier = { stat = "fireRate", mult = 0.25 }
-					},
-					{ stat = "duration", add = 1 },
-					{ flag = "deadeye" }
-				}
-			},
-			{
-				id = "R1",
-				branch = "R",
-				row = 1,
-				cost = 1,
-				kind = "small",
-				name = "Wide Beam",
-				short = "+8%",
-				text = "Wider beam.",
-				mods = {
-					{ stat = "width", mult = 1.08 }
-				}
-			},
-			{
-				id = "R2",
-				branch = "R",
-				row = 1,
-				cost = 1,
-				kind = "small",
-				name = "Cheap Charge",
-				short = "-10%",
-				text = "Rail Shot costs less.",
-				mods = {
-					{ stat = "price", mult = 0.9 }
-				}
-			},
-			{
-				id = "R3",
-				branch = "R",
-				row = 2,
-				cost = 2,
-				kind = "big",
-				name = "Piercer",
-				short = "Piercer",
-				text = "Loses less power per zombie.",
-				mods = {
-					{ stat = "falloff", add = -0.05 },
-					{ flag = "piercer" }
-				}
-			},
-			{
-				id = "R4",
-				branch = "R",
-				row = 3,
-				cost = 1,
-				kind = "small",
-				name = "Hot Core",
-				short = "+6%",
-				text = "Rail Shot hits harder.",
-				mods = {
-					{ stat = "damage", mult = 1.06 }
-				}
-			},
-			{
-				id = "R5",
-				branch = "R",
-				row = 3,
-				cost = 1,
-				kind = "small",
-				name = "Heavy Push",
-				short = "+30%",
-				text = "Pushes zombies farther.",
-				mods = {
-					{ stat = "knockback", mult = 1.3 }
-				}
-			},
-			{
-				id = "R6",
-				branch = "R",
-				row = 4,
-				cost = 2,
-				kind = "big",
-				name = "Twin Rail",
-				short = "Twin Rail",
-				text = "Fires a second beam right after.",
-				mods = {
-					{ flag = "twinRail", delay = 0.25, share = 0.25 }
-				}
-			},
-			{
-				id = "R7",
-				branch = "R",
-				row = 5,
-				cost = 1,
-				kind = "small",
-				name = "Big Catch",
-				short = "Big Catch",
-				text = "Get diamonds back on big hits.",
-				mods = {
-					{ flag = "bigCatch", kills = 10, refund = 0.5 }
-				}
-			},
-			{
-				id = "R8",
-				branch = "R",
-				row = 5,
-				cost = 1,
-				kind = "small",
-				name = "Boss Breaker",
-				short = "+25% boss",
-				text = "Hits bosses harder.",
-				mods = {
-					{ flag = "bossBreaker", mult = 1.25 }
-				}
-			},
-			{
-				id = "R9",
-				branch = "R",
-				row = 6,
-				cost = 2,
-				kind = "big",
-				name = "Wall Piercer",
-				short = "Wall Piercer",
-				text = "The beam goes through walls.",
-				mods = {
-					{ flag = "wallPierce" }
-				}
-			},
-			{
-				id = "R10",
-				branch = "R",
-				row = 6,
-				cost = 2,
-				kind = "synergy",
-				partner = "Q",
-				name = "Lock & Load",
-				short = "Lock & Load",
-				text = "Locked zombies take more Rail damage.",
-				mods = {
-					{ flag = "lockLoad", time = 3, mult = 1.3 }
-				}
-			},
-			{
-				id = "R11",
-				branch = "R",
-				row = 7,
-				cost = 1,
-				kind = "small",
-				name = "Overcharge",
-				short = "+8%",
-				text = "Rail Shot hits much harder.",
-				mods = {
-					{ stat = "damage", mult = 1.08 }
-				}
-			},
-			{
-				id = "R12",
-				branch = "R",
-				row = 8,
-				cost = 5,
-				kind = "keystone",
-				name = "Mega Rail",
-				short = "MEGA RAIL",
-				text = "A beam 60% wider. The first 6 zombies it hits take full damage.",
-				weak = "Costs 25% more",
-				mods = {
-					{ stat = "width", mult = 1.6 },
-					{ stat = "price", mult = 1.25 },
-					{ flag = "megaRail", full = 6 }
-				}
-			}
-		},
+		nodes = nodes3,
 		auto = {
 			"S1",
 			"S2",
@@ -5848,7 +5853,7 @@ Mastery.trees = {
 		branchNames = { Q = "Steel", E = "Tesla", R = "Overclock" },
 		gear = { Q = "SteelBarricade", E = "TeslaCoil", R = "Overclock" },
 		hpCap = 2.2,
-		nodes = nodes3,
+		nodes = nodes4,
 		auto = {
 			"C1",
 			"C2",
@@ -5892,7 +5897,7 @@ Mastery.trees = {
 		branches = { Q = "PULSE", E = "STATION", R = "DEFIB" },
 		branchNames = { Q = "Pulse", E = "Station", R = "Defib" },
 		gear = { Q = "HealPulse", E = "MedStation", R = "Defibrillator" },
-		nodes = nodes4,
+		nodes = nodes5,
 		auto = {
 			"D1",
 			"D2",
@@ -5936,7 +5941,7 @@ Mastery.trees = {
 		branches = { Q = "GRENADE", E = "TRAP", R = "FIRE" },
 		branchNames = { Q = "Grenade", E = "Trap", R = "Fire" },
 		gear = { Q = "ClusterGrenade", E = "ShockwaveBomb", R = "Molotov" },
-		nodes = nodes5,
+		nodes = nodes6,
 		auto = {
 			"G1",
 			"G2",
@@ -5980,7 +5985,7 @@ Mastery.trees = {
 		branches = { Q = "FROST", E = "EMITTER", R = "ZERO" },
 		branchNames = { Q = "Frost", E = "Emitter", R = "Zero" },
 		gear = { Q = "FrostGrenade", E = "CryoEmitter", R = "AbsoluteZero" },
-		nodes = nodes6,
+		nodes = nodes7,
 		auto = {
 			"E1",
 			"E2",
@@ -6024,7 +6029,7 @@ Mastery.trees = {
 		branches = { Q = "FLASK", E = "LANTERN", R = "BURST" },
 		branchNames = { Q = "Flask", E = "Lantern", R = "Burst" },
 		gear = { Q = "ToxicFlask", E = "GasVent", R = "Outbreak" },
-		nodes = nodes7,
+		nodes = nodes8,
 		auto = {
 			"B1",
 			"B2",
@@ -6071,7 +6076,7 @@ Mastery.trees = {
 		statCaps = {
 			FlameTurret = { range = 2 }
 		},
-		nodes = nodes8,
+		nodes = nodes9,
 		auto = {
 			"D1",
 			"D2",
@@ -6115,7 +6120,7 @@ Mastery.trees = {
 		branches = { Q = "JUMP", E = "ROCKETS", R = "MECH" },
 		branchNames = { Q = "Jump", E = "Rockets", R = "Mech" },
 		gear = { Q = "JumpJet", E = "RocketSwarm", R = "TitanMech" },
-		nodes = nodes9,
+		nodes = nodes10,
 		auto = {
 			"M1",
 			"M2",
@@ -6156,10 +6161,10 @@ Mastery.trees = {
 	Necromancer = {
 		class = "Necromancer",
 		branchOrder = { "Q", "E", "R" },
-		branches = { Q = "RAISE", E = "ABOM", R = "MARCH" },
-		branchNames = { Q = "Raise", E = "Abom", R = "March" },
+		branches = { Q = "RAISE", E = "ABOM", R = "MIND" },
+		branchNames = { Q = "Raise", E = "Abom", R = "Mind" },
 		gear = { Q = "RaiseDead", E = "Abomination", R = "DeathMarch" },
-		nodes = nodes10,
+		nodes = nodes11,
 		auto = {
 			"W1",
 			"W2",
@@ -6203,7 +6208,7 @@ Mastery.trees = {
 		branches = { Q = "STARS", E = "SWAP", R = "CUTS" },
 		branchNames = { Q = "Stars", E = "Swap", R = "Cuts" },
 		gear = { Q = "ShurikenStorm", E = "Substitution", R = "ThousandCuts" },
-		nodes = nodes11,
+		nodes = nodes12,
 		auto = {
 			"S1",
 			"S2",
@@ -6751,12 +6756,14 @@ Mastery.trees = {
 				"keystone",
 				"Sky Overdrive",
 				"SKY OVERDRIVE",
-				"The Sky Mech stays 28s with a red overdrive aura and is ready again 1.5s after it blows up. Costs 1,000.",
+				"The Sky Mech stays 8s longer and is ready again 1.5s after it blows up.",
 				{
 					{ stat = "price", add = 200 },
 					{ stat = "duration", add = 8 },
 					{ flag = "overdrive", readyGap = 1.5 }
-				}
+				},
+				nil,
+				"Costs 200 more"
 			)
 		},
 		auto = {
@@ -6906,8 +6913,8 @@ Mastery.trees = {
 			tideNode("FW10", "E", 6, 2, "big", "Wide Shatter", "+40%", "The ice line shatters over a taller area.", { -- inferred equivalent call
 				{ stat = "shatterHalf", mult = 1.4 }
 			}),
-			tideNode("FW11", "E", 7, 1, "small", "Quick Call", "-1s", "Call the frost wyrm again 1s sooner.", { -- inferred equivalent call
-				{ stat = "cooldown", add = -1 }
+			tideNode("FW11", "E", 7, 1, "small", "Quick Call", "-0.5s", "Call the frost wyrm again 0.5s sooner.", { -- inferred equivalent call
+				{ stat = "cooldown", add = -0.5 }
 			}),
 			tideNode( -- inferred equivalent call
 				"FW12",
@@ -6917,10 +6924,10 @@ Mastery.trees = {
 				"keystone",
 				"Double Pass",
 				"DOUBLE PASS",
-				"The wyrm turns and flies back on a second line, above or below you. Costs 300.",
+				"The wyrm turns and flies back on a second line, just above or below the first. Costs 60 more.",
 				{
 					{ stat = "price", add = 60 },
-					{ flag = "doublePass", delay = 0.5, offset = 200, share = 0.7 }
+					{ flag = "doublePass", delay = 0.5, share = 0.7 }
 				}
 			),
 			tideNode("IG1", "R", 1, 1, "small", "Dense Ice", "+4%", "The glacier lands harder.", { -- inferred equivalent call
@@ -6963,8 +6970,8 @@ Mastery.trees = {
 			tideNode("IG10", "R", 6, 2, "big", "Wide Snow", "+20%", "The snowflake field is wider.", { -- inferred equivalent call
 				{ stat = "fieldScale", mult = 1.2 }
 			}),
-			tideNode("IG11", "R", 7, 1, "small", "Quick Return", "-0.5s", "Use Glacier Fall again 0.5s sooner.", { -- inferred equivalent call
-				{ stat = "readyGap", add = -0.5 }
+			tideNode("IG11", "R", 7, 1, "small", "Fast Fall", "-0.1s", "Glacier Fall lands 0.1s faster.", { -- inferred equivalent call
+				{ stat = "warn", add = -0.1, label = "Drop time" }
 			}),
 			tideNode( -- inferred equivalent call
 				"IG12",
@@ -6974,7 +6981,7 @@ Mastery.trees = {
 				"keystone",
 				"Avalanche",
 				"AVALANCHE",
-				"Drop three glaciers in a line toward your aim. Each deals 65%. Costs 540.",
+				"Drop three glaciers in a line toward your aim. Each deals 65%. Costs 120 more.",
 				{
 					{ stat = "price", add = 120 },
 					{
@@ -7149,36 +7156,59 @@ function Mastery.revealsOf(p, p2)
 	return nodes
 end
 
-function Mastery.picksValid(p, items, p2: number): boolean
-	local spent, v6, v7 = Mastery.spentOf(p, items)
+function Mastery.picksValid(p, p2, p3: number)
+	local _, v6, v7 = Mastery.spentOf(p, p2)
+	return not (Mastery.pointsOf(p3) < v6 or Mastery.maxKeystones < v7) and Mastery.picksHold(p, p2)
+end
 
-	if Mastery.pointsOf(p2) < v6 or Mastery.maxKeystones < v7 then
-		return false
-	end
+function Mastery.picksHold(p, items)
+	local spent = Mastery.spentOf(p, items)
 
 	for k in items do
-		local v8 = p.byId[k]
+		local v6 = p.byId[k]
 
-		if not v8 then
-			return false
+		if not v6 then
+			return false, nil
 		end
 
 		local total = 0
 
 		for k2 in items do
-			local v9 = p.byId[k2]
+			local v7 = p.byId[k2]
 
-			if v9 and v9.branch == v8.branch and v9.row < v8.row then
-				total += v9.cost
+			if v7 and v7.branch == v6.branch and v7.row < v6.row then
+				total += v7.cost
 			end
 		end
 
-		if total < Mastery.rowGate[v8.row] or v8.partner and spent[v8.partner] < Mastery.synergyPartnerMin then
-			return false
+		if total < Mastery.rowGate[v6.row] or v6.partner and spent[v6.partner] < Mastery.synergyPartnerMin then
+			return false, v6
 		end
 	end
 
-	return true
+	return true, nil
+end
+
+function Mastery.canRemove(p, p2, p3)
+	if not p2[p3.id] then
+		return false, "Not learned"
+	end
+
+	local clone = table.clone(p2)
+	clone[p3.id] = nil
+	local picksHold, v6 = Mastery.picksHold(p, clone)
+
+	if picksHold then
+		return true, nil
+	end
+
+	local v7 = false
+
+	if v6 then
+		return false, (string.format("Remove %s first", v6.name))
+	end
+
+	return v7, "Can't remove this one"
 end
 
 function Mastery.autoPlan(data, p, p2, p3: number, p4)
@@ -7237,54 +7267,54 @@ end
 
 local object = setmetatable({}, { __mode = "k" })
 
-function Mastery.applyGear(p, p2: string, p3: string?, p4)
-	local tree = Mastery.treeOf(p3)
+function Mastery.applyGear(data, p: string, p2: string?, p3)
+	local tree = Mastery.treeOf(p2)
 
-	if not (p and tree and p4) then
-		return p
+	if not (data and tree and p3) then
+		return data
 	end
 
-	local v6 = tree.branchOfGear[p2]
+	local v6 = tree.branchOfGear[p]
 
 	if not v6 then
-		return p
+		return data
 	end
 
 	local ids = {}
 
 	for _, node in tree.nodes do
-		if node.branch == v6 and p4[node.id] then
+		if node.branch == v6 and p3[node.id] then
 			table.insert(ids, node.id)
 		end
 	end
 
 	if #ids == 0 then
-		return p
+		return data
 	end
 
 	local joined = table.concat(ids, ",")
-	local clones = object[p]
+	local clones = object[data]
 
 	if not clones then
 		clones = {}
-		object[p] = clones
+		object[data] = clones
 	end
 
 	if clones[joined] then
 		return clones[joined]
 	end
 
-	local clone = table.clone(p)
+	local clone = table.clone(data)
 
-	if p.modifiers then
+	if data.modifiers then
 		clone.modifiers = {}
 
-		for k, modifier in p.modifiers do
+		for k, modifier in data.modifiers do
 			clone.modifiers[k] = table.clone(modifier)
 		end
 	end
 
-	local v7 = tree.statCaps and tree.statCaps[p2]
+	local v7 = tree.statCaps and tree.statCaps[p]
 	local v8 = {}
 	local modsByFlag = {}
 	local v9 = 1
@@ -7334,6 +7364,14 @@ function Mastery.applyGear(p, p2: string, p3: string?, p4)
 		end
 	end
 
+	if (data.cooldown or 0) > 0 and clone.cooldown then
+		clone.cooldown = math.max(clone.cooldown, data.useInterval or 0)
+	end
+
+	if (data.readyGap or 0) > 0 and clone.readyGap then
+		clone.readyGap = math.max(clone.readyGap, data.useInterval or 0)
+	end
+
 	if clone.hp then
 		local hpCap = tree.hpCap or Mastery.barricadeHpCap
 		local treeHp = math.min(v9, hpCap)
@@ -7368,6 +7406,7 @@ local v7 = {
 	blastRadius = { "Blast size" },
 	duration = { "Duration", "s" },
 	cooldown = { "Cooldown", "s" },
+	warn = { "Wind-up", "s" },
 	burstDamage = { "Burst damage" },
 	speed = { "Speed" },
 	fireRate = { "Fire rate" },
@@ -7395,7 +7434,9 @@ local v7 = {
 	width = { "Width" },
 	interval = { "Attack delay", "s" },
 	readyGap = { "Wait time", "s" },
-	wraiths = { "Wraiths", "+" },
+	wraiths = { "Controlled", "+" },
+	charmTime = { "Control time", "s" },
+	clawGap = { "Attack delay", "s" },
 	stars = { "Stars", "+" },
 	bounces = { "Bounces", "+" },
 	pierce = { "Pierce", "+" },
@@ -7436,78 +7477,83 @@ function Mastery.effectLines(p)
 
 	for _, v8 in p and p.mods or {} do
 		local v9 = v8.stat and v7[v8.stat]
+		local v10 = v9 and v8.label and { v8.label, v9[2] } or v9
 
-		if not v9 or v8.flag then
+		if not v10 or v8.flag then
 			continue
 		end
 
-		local v10 = nil
+		local v11 = nil
 
 		if typeof(v8.mult) == "number" then
-			local v11 = math.round((v8.mult - 1) * 100 * 10) / 10
+			local v12 = math.round((v8.mult - 1) * 100 * 10) / 10
 
-			if v11 ~= 0 then
-				local v12
+			if v12 ~= 0 then
+				local v13
 
-				if v11 == math.floor(v11) then
-					v12 = tostring((math.floor((math.abs(v11)))))
+				if v12 == math.floor(v12) then
+					v13 = tostring((math.floor((math.abs(v12)))))
 				else
-					v12 = tostring((math.abs(v11)))
+					v13 = tostring((math.abs(v12)))
 				end
 
-				v10 = `{v11 > 0 and "+" or "-"}{v12}%`
+				v11 = `{v12 > 0 and "+" or "-"}{v13}%`
 			end
 		elseif typeof(v8.add) == "number" then
-			local v11 = v9[2]
+			local v12 = v10[2]
 
-			if v11 == "%" then
-				local v12 = math.round(v8.add * 100 * 10) / 10
+			if v12 == "%" then
+				local v13 = math.round(v8.add * 100 * 10) / 10
 
-				if v12 ~= 0 then
-					local v13
+				if v13 ~= 0 then
+					local v14
 
-					if v12 == math.floor(v12) then
-						v13 = tostring((math.floor((math.abs(v12)))))
+					if v13 == math.floor(v13) then
+						v14 = tostring((math.floor((math.abs(v13)))))
 					else
-						v13 = tostring((math.abs(v12)))
+						v14 = tostring((math.abs(v13)))
 					end
 
-					v10 = `{v12 > 0 and "+" or "-"}{v13}%`
+					v11 = `{v13 > 0 and "+" or "-"}{v14}%`
 				end
-			elseif v11 == "s" then
-				local v12 = math.round(v8.add * 10) / 10
+			elseif v12 == "s" then
+				local v13 = math.round(v8.add * 10) / 10
 
-				if v12 ~= 0 then
-					local v13
+				if v13 ~= 0 then
+					local v14
 
-					if v12 == math.floor(v12) then
-						v13 = tostring((math.floor((math.abs(v12)))))
+					if v13 == math.floor(v13) then
+						v14 = tostring((math.floor((math.abs(v13)))))
 					else
-						v13 = tostring((math.abs(v12)))
+						v14 = tostring((math.abs(v13)))
 					end
 
-					v10 = `{v12 > 0 and "+" or "-"}{v13}s`
+					v11 = `{v13 > 0 and "+" or "-"}{v14}s`
 				end
-			elseif v11 == "+" or v6[v8.stat] then
-				local v12 = math.round(v8.add * 10) / 10
+			elseif v12 == "+" or v6[v8.stat] then
+				local v13 = math.round(v8.add * 10) / 10
 
-				if v12 ~= 0 then
-					local v13
+				if v13 ~= 0 then
+					local v14
 
-					if v12 == math.floor(v12) then
-						v13 = tostring((math.floor((math.abs(v12)))))
+					if v13 == math.floor(v13) then
+						v14 = tostring((math.floor((math.abs(v13)))))
 					else
-						v13 = tostring((math.abs(v12)))
+						v14 = tostring((math.abs(v13)))
 					end
 
-					v10 = `{v12 > 0 and "+" or "-"}{v13}`
+					v11 = `{v13 > 0 and "+" or "-"}{v14}`
 				end
 			end
 		end
 
-		if v10 then
-			table.insert(result, `{v9[1]} {v10}`)
+		if v11 then
+			table.insert(result, `{v10[1]} {v11}`)
 		end
+	end
+
+	for _, v8 in p and p.lines or {} do
+		table.insert(result, v8)
 	end
 
 	return result

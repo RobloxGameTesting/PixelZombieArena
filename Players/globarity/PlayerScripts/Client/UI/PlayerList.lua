@@ -1,11 +1,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Classes = require(ReplicatedStorage.Shared.Defs.Classes)
 local Leaderboards = require(ReplicatedStorage.Shared.Defs.Leaderboards)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Friends = require(script.Parent.Parent.Friends)
+local Sounds = require(script.Parent.Parent.Sounds)
 local Create = require(script.Parent.Create)
 local Kit = require(script.Parent.Kit)
 local Style = require(script.Parent.Style)
@@ -36,19 +39,36 @@ else
 	vector2_3 = Vector2.new(36, 34)
 end
 
-local v5 = { "PlayerFriendedEvent", "PlayerUnfriendedEvent" }
+local v5 = {
+	long = "WWWWWMMMMMWWWWWMMMMM",
+	server = "MilaInAnotherCampXX",
+	away = "ZoeZombieHunter2017"
+}
+local function devRows()
+	local devFriendRows
 
-local function friendStatus(p) -- 2 equivalent calls inferred from this helper
-	local success, result = pcall(function()
-		return Players.LocalPlayer:GetFriendStatus(p)
-	end)
+	if RunService:IsStudio() then
+		devFriendRows = workspace:GetAttribute("DevFriendRows")
+	end
 
-	return if success then result else Enum.FriendStatus.Unknown
+	local result = {}
+
+	if typeof(devFriendRows) == "string" and devFriendRows ~= "" then
+		for k, v6 in string.split(devFriendRows, ",") do
+			table.insert(result, {
+				key = v6,
+				userId = -1000 - k
+			})
+		end
+	end
+
+	return result
 end
 
 local v6 = { server = Color3.fromRGB(34, 118, 140), match = Color3.fromRGB(150, 62, 44) }
 
-local function statusChip(parent, p: string, value: number?)
+local function statusChip(parent, p: string, value: number?, flag: boolean?)
+	local udim = UDim.new(0, flag and 4 or 8)
 	local parent2 = Create("Frame", {
 		Size = UDim2.fromOffset(0, textSize2 + 10),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -57,7 +77,7 @@ local function statusChip(parent, p: string, value: number?)
 		LayoutOrder = value or 0,
 		Parent = parent
 	}, {
-		Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+		Create("UIPadding", { PaddingLeft = udim, PaddingRight = udim }),
 		Create("UIStroke", {
 			Color = Color3.fromRGB(14, 12, 20),
 			Thickness = 2,
@@ -69,8 +89,8 @@ local function statusChip(parent, p: string, value: number?)
 		Size = UDim2.fromScale(0, 1),
 		AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = Style.font.heavy,
-		Text = p == "match" and "In a match" or "In another camp",
-		TextSize = textSize2,
+		Text = p == "match" and "In a match" or "Other camp",
+		TextSize = flag and touch and 18 or textSize2,
 		TextColor3 = Color3.new(1, 1, 1),
 		Parent = parent2
 	})
@@ -81,10 +101,12 @@ end
 local PlayerList = {}
 PlayerList.__index = PlayerList
 
-function PlayerList.new(connections, p)
+function PlayerList.new(list, data)
 	local object = setmetatable({}, PlayerList)
 	object.myId = Players.LocalPlayer.UserId
-	object.friendsMode = p ~= nil and p.friends == true
+	object.friendsMode = data ~= nil and data.friends == true
+	object.onRow = data and data.onRow
+	object.rowBlock = data and data.rowBlock
 	object.friendInfo = {}
 	object.askedAt = {}
 	object.request = Net.get("Request")
@@ -110,7 +132,7 @@ function PlayerList.new(connections, p)
 		Parent = object.gui
 	})
 
-	Kit.fit(object.window.scale, object.gui, vector2, 16, 1.1, connections)
+	Kit.fit(object.window.scale, object.gui, vector2, 16, 1.1, list)
 	object.list = Create("ScrollingFrame", {
 		Position = UDim2.fromOffset(16, 72),
 		Size = UDim2.new(1, -32, 1, -88),
@@ -128,10 +150,38 @@ function PlayerList.new(connections, p)
 		}) })
 
 	object.list.Size = UDim2.new(1, -32 + object.list.ScrollBarThickness - 6, 1, -88)
+
+	object.note = Create("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 8, 1, -8),
+		Size = UDim2.new(1, -16, 0, 44),
+		BackgroundColor3 = Color3.fromRGB(16, 18, 28),
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 6,
+		Parent = object.window.root
+	})
+
+	object.noteText = Kit.label({
+		Size = UDim2.fromScale(1, 1),
+		FontFace = Style.font.heavy,
+		Text = "",
+		TextSize = textSize,
+		TextColor3 = color.deny,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Fit = 12,
+		ZIndex = 7,
+		Parent = object.note
+	})
+
+	object.noteToken = 0
 	object.rows = {}
 	object.friendCells = {}
-	object:watchFriends(connections)
-	table.insert(connections, UserInputService.InputBegan:Connect(function(input, gameProcessed: boolean)
+	table.insert(list, Friends.onChanged(function()
+		object:refreshFriends()
+	end))
+
+	table.insert(list, UserInputService.InputBegan:Connect(function(input, gameProcessed: boolean)
 		if not gameProcessed and input.KeyCode == Enum.KeyCode.Tab then
 			object:toggle()
 		end
@@ -154,6 +204,23 @@ function PlayerList:toggle()
 	self:refreshFriends()
 	self.window.open()
 	self:pollFriends()
+end
+
+function PlayerList:showNote(text: string)
+	Sounds.play("Denied")
+	self.noteToken += 1
+	local noteToken = self.noteToken
+	self.noteText.Text = text
+	self.note.Visible = true
+	task.delay(2.5, function()
+		if self.noteToken == noteToken then
+			self.note.Visible = false
+		end
+	end)
+end
+
+function PlayerList.isOpen(p)
+	return p.window.isOpen()
 end
 
 function PlayerList:openFriends()
@@ -197,7 +264,8 @@ function PlayerList:pollFriends()
 end
 
 function PlayerList:setFriendStatus(items)
-	table.clear(self.friendInfo)
+	local friendInfo = self.friendInfo
+	self.friendInfo = {}
 
 	if typeof(items) == "table" then
 		for k, item in items do
@@ -213,12 +281,39 @@ function PlayerList:setFriendStatus(items)
 
 	if not self.window.isOpen() then
 		self.dirty = true
-
 		return
 	end
 
-	self:build()
+	if not self:sameFriends(friendInfo) then
+		self:build()
+	end
+
 	self:scrollFriends()
+end
+
+function PlayerList:sameFriends(items): boolean
+	for k, v7 in self.friendInfo do
+		local item = items[k]
+
+		if not item or item.state ~= v7.state or item.zone ~= v7.zone or item.name ~= v7.name then
+			return false
+		end
+
+		local v8 = self.askedAt[k]
+
+		if v8 and os.clock() - v8 >= 30 then
+			self.askedAt[k] = nil
+			return false
+		end
+	end
+
+	for k in items do
+		if not self.friendInfo[k] and k > 0 then
+			return false
+		end
+	end
+
+	return true
 end
 
 function PlayerList:friendAction(p: number, p2: string)
@@ -242,7 +337,7 @@ function PlayerList:createAction(parent, p: number, p2)
 	end
 
 	if p2.state == "match" then
-		local create = Create("Frame", {
+		local parent2 = Create("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Parent = parent
@@ -253,8 +348,8 @@ function PlayerList:createAction(parent, p: number, p2)
 			})
 		})
 
-		statusChip(create, "match")
-		return create
+		statusChip(parent2, "match", nil, true)
+		return parent2
 	else
 		local v7
 
@@ -279,46 +374,35 @@ function PlayerList:createAction(parent, p: number, p2)
 	end
 end
 
-function PlayerList:watchFriends(connections)
-	task.spawn(function()
-		local set = {}
-
-		for _ = 1, 5 do
-			for _, v7 in v5 do
-				if set[v7] then
-					continue
-				end
-
-				local success, core = pcall(StarterGui.GetCore, StarterGui, v7)
-
-				if not (success and typeof(core) == "Instance" and core:IsA("BindableEvent")) then
-					continue
-				end
-
-				set[v7] = true
-				table.insert(connections, core.Event:Connect(function()
-					self:refreshFriends()
-				end))
-			end
-
-			if set[v5[1]] and set[v5[2]] then
-				break
-			end
-
-			task.wait(2)
-		end
-	end)
-end
-
 function PlayerList:refreshFriends()
 	for _, friendCell in self.friendCells do
-		if friendCell.player.Parent then
-			friendCell.set(friendStatus(friendCell.player)) -- inferred equivalent call
+		if not friendCell.player or friendCell.player.Parent then
+			friendCell.set()
 		end
 	end
 end
 
-local function createFriendCell(object, row, playerByUserId)
+function PlayerList:friendState(p: number)
+	if p < 0 then
+		for _, v7 in devRows() do
+			if v7.userId == p then
+				if v7.key == "none" or v7.key == "long" then
+					return "none"
+				end
+
+				return if v7.key == "sent" then "sent" else "friend"
+			end
+		end
+	end
+
+	if self.friendInfo[p] then
+		return "friend"
+	end
+
+	return (Friends.status(p))
+end
+
+local function createFriendCell(object, row, userId: number, player)
 	local parent = Create("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -6, 0.5, 0),
@@ -327,7 +411,7 @@ local function createFriendCell(object, row, playerByUserId)
 		Parent = row
 	})
 
-	local friendCell = { player = playerByUserId }
+	local friendCell = { userId = userId, player = player }
 	local button = Kit.button({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -336,8 +420,9 @@ local function createFriendCell(object, row, playerByUserId)
 		Text = "+",
 		TextSize = 24,
 		OnClick = function()
-			if pcall(StarterGui.SetCore, StarterGui, "PromptSendFriendRequest", playerByUserId) then
-				friendCell.set(Enum.FriendStatus.FriendRequestSent)
+			if player and pcall(StarterGui.SetCore, StarterGui, "PromptSendFriendRequest", player) then
+				Friends.markSent(userId)
+				friendCell.set()
 			end
 		end,
 		Parent = parent
@@ -363,22 +448,22 @@ local function createFriendCell(object, row, playerByUserId)
 	local v7
 
 	if object.friendsMode then
-		v7 = object:createAction(parent, playerByUserId.UserId, object.friendInfo[playerByUserId.UserId])
+		v7 = object:createAction(parent, userId, object.friendInfo[userId])
 	else
 		v7 = nil
 	end
 
-	function friendCell.set(p)
-		local visible = p == Enum.FriendStatus.Friend
-		button.root.Visible = not visible and p ~= Enum.FriendStatus.FriendRequestSent
-		label.Visible = p == Enum.FriendStatus.FriendRequestSent
-		icon.Visible = visible and v7 == nil
+	function friendCell.set()
+		local friendState = object:friendState(userId)
+		button.root.Visible = friendState == "none"
+		label.Visible = friendState == "sent"
+		icon.Visible = friendState == "friend" and v7 == nil
 
 		if v7 then
-			v7.Visible = visible
+			v7.Visible = friendState == "friend"
 		end
 	end
-	friendCell.set(friendStatus(playerByUserId)) -- inferred equivalent call
+	friendCell.set()
 	return friendCell
 end
 
@@ -489,8 +574,57 @@ local function createRow(parent, data, k: number, flag: boolean)
 	return row
 end
 
+function PlayerList:createRowHit(parent, p)
+	local create = Create("TextButton", {
+		Size = UDim2.new(1, -v3, 1, 0),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 3,
+		Parent = parent
+	})
+
+	local function lit(flag: boolean) -- 1 equivalent call inferred from this helper
+		create.BackgroundTransparency = flag and 0.9 or 1
+	end
+
+	for k, v7 in {
+		[create.MouseEnter] = true,
+		[create.MouseLeave] = false,
+		[create.SelectionGained] = true,
+		[create.SelectionLost] = false
+	} do
+		k:Connect(function()
+			lit(v7) -- inferred equivalent call
+		end)
+	end
+
+	create.Activated:Connect(function()
+		local v7 = self.rowBlock and self.rowBlock(p)
+
+		if v7 then
+			self:showNote(v7)
+			return
+		end
+
+		Sounds.play("UIClick")
+		self.window.close()
+		self.onRow(p)
+	end)
+end
+
 function PlayerList:setEntries(entries)
 	self.entries = entries
+
+	if not self.friendsMode then
+		for _, entry in entries do
+			if entry.userId and entry.userId ~= self.myId and Players:GetPlayerByUserId(entry.userId) then
+				Friends.status(entry.userId)
+			end
+		end
+	end
 
 	if self.window.isOpen() then
 		self:build()
@@ -537,6 +671,7 @@ end
 
 function PlayerList:build()
 	local entries = self.entries or {}
+	local canvasPosition = self.list.CanvasPosition
 
 	for _, row in self.rows do
 		row:Destroy()
@@ -545,6 +680,33 @@ function PlayerList:build()
 	table.clear(self.rows)
 	table.clear(self.friendCells)
 	local clone = table.clone(entries)
+	local userIdSet = {}
+
+	for _, v7 in devRows() do
+		local key = v7.key
+		userIdSet[v7.userId] = true
+
+		if key ~= "server" and key ~= "away" then
+			table.insert(clone, {
+				userId = v7.userId,
+				name = v5[key] or `{key}Friend`,
+				class = "Medic",
+				bestWave = 128
+			})
+		end
+
+		if
+			self.friendsMode
+			and (key == "truck" or key == "camp" or key == "match" or key == "server" or key == "away")
+		then
+			self.friendInfo[v7.userId] = {
+				state = key == "away" and "match" or key,
+				name = v5[key],
+				zone = 1
+			}
+		end
+	end
+
 	table.sort(clone, function(a, b)
 		local v7 = a.userId == self.myId
 
@@ -563,25 +725,30 @@ function PlayerList:build()
 		local v8 = v7.userId == self.myId
 		local row = createRow(self.list, v7, k, v8)
 		table.insert(self.rows, row)
+
+		if self.onRow then
+			self:createRowHit(row, v7)
+		end
+
 		local playerByUserId = not v8 and Players:GetPlayerByUserId(v7.userId)
 
-		if playerByUserId then
-			table.insert(self.friendCells, createFriendCell(self, row, playerByUserId))
+		if playerByUserId or userIdSet[v7.userId] then
+			table.insert(self.friendCells, createFriendCell(self, row, v7.userId, playerByUserId or nil))
 		end
 	end
 
 	if self.friendsMode then
-		local userIdSet = {}
+		local userIdSet2 = {}
 
 		for _, v7 in clone do
-			userIdSet[v7.userId] = true
+			userIdSet2[v7.userId] = true
 		end
 
 		local count = #clone
 		local v7 = {}
 
 		for k, info in self.friendInfo do
-			if userIdSet[k] or not (info.state == "server" or info.state == "match") then
+			if userIdSet2[k] or not (info.state == "server" or info.state == "match") then
 				continue
 			end
 
@@ -604,6 +771,8 @@ function PlayerList:build()
 		for _, v8 in v7 do
 			local userId = v8.userId
 			local info = v8.info
+
+			local v9 = info.state == "match" and 0 or v3
 			count += 1
 			local inset = Kit.inset({
 				Size = UDim2.new(1, -(4 + self.list.ScrollBarThickness), 0, v),
@@ -626,7 +795,7 @@ function PlayerList:build()
 
 			local parent = Create("Frame", {
 				Position = UDim2.fromOffset(v2 + 16, 0),
-				Size = UDim2.new(1, -(v2 + 16) - v3 - 6, 1, 0),
+				Size = UDim2.new(1, -(v2 + 16) - v9 - 6, 1, 0),
 				BackgroundTransparency = 1,
 				Parent = inset
 			}, { Create("UIListLayout", {
@@ -651,9 +820,9 @@ function PlayerList:build()
 				Parent = parent
 			})
 
-			local v9 = (info.state == "match" and 10 or 15) * textSize2 * 0.56 + 16 + 8
+			local v10 = textSize2 * 10 * 0.56 + 16 + 8
 			Create("UISizeConstraint", {
-				MaxSize = Vector2.new(math.max(40, 448 - (v2 + 16) - v3 - 6 - 10 - v9), 1e999),
+				MaxSize = Vector2.new(math.max(40, 448 - (v2 + 16) - v9 - 6 - 10 - v10), 1e999),
 				Parent = label
 			})
 
@@ -672,6 +841,15 @@ function PlayerList:build()
 	end
 
 	self.window.title.Text = `Players ({#clone})`
+
+	if canvasPosition.Y > 0 then
+		self.list.CanvasPosition = canvasPosition
+		task.defer(function()
+			if self.list.Parent and not self.scrollToFriends then
+				self.list.CanvasPosition = canvasPosition
+			end
+		end)
+	end
 end
 
 function PlayerList.destroy(p)

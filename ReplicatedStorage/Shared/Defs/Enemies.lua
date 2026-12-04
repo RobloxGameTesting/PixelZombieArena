@@ -113,6 +113,21 @@ local Enemies = {
 		look = "Giant",
 		color = Color3.fromRGB(120, 110, 100)
 	},
+	SandPharaoh = {
+		name = "Sand Pharaoh",
+		maxHp = 1000,
+		speed = 52,
+		damage = 22,
+		radius = 54,
+		knockbackResist = 1,
+		diamonds = 150,
+		structureDamage = 3,
+		boss = true,
+		behavior = "SandPharaoh",
+		noLap = true,
+		look = "Leaper",
+		color = Color3.fromRGB(205, 175, 120)
+	},
 	Wrecker = {
 		name = "Wrecker",
 		maxHp = 1400,
@@ -130,6 +145,7 @@ local Enemies = {
 	},
 	Junker = {
 		name = "Junker",
+		melee = true,
 		maxHp = 7.5,
 		speed = 64,
 		damage = 6,
@@ -184,6 +200,7 @@ local Enemies = {
 	},
 	PlatedBrute = {
 		name = "Plated Brute",
+		melee = true,
 		maxHp = 42.5,
 		speed = 47,
 		damage = 14,
@@ -200,6 +217,7 @@ local Enemies = {
 	},
 	DumpsterHauler = {
 		name = "Dumpster Hauler",
+		melee = true,
 		maxHp = 190,
 		speed = 46,
 		damage = 16,
@@ -475,6 +493,44 @@ for k, v2 in v do
 	if clone.split then
 		clone.split = table.clone(clone.split)
 		clone.split.into = v[clone.split.into].id
+	end
+
+	Enemies[v2.id] = clone
+end
+
+for _, v2 in {
+	{ id = "Mummy", from = "Junker", name = "Mummy" },
+	{ id = "SandRunner", from = "ScrapRat", name = "Sand Runner" },
+	{ id = "SandSpitter", from = "BoltTosser", name = "Sand Spitter" },
+	{ id = "DustJar", from = "GasCan", name = "Dust Jar" },
+	{ id = "TombBrute", from = "PlatedBrute", name = "Tomb Brute" },
+	{ id = "CoffinHauler", from = "DumpsterHauler", name = "Coffin Hauler", spill = "Mummy" },
+	{
+		id = "BasketSplitter",
+		from = "ScrapSplitter",
+		name = "Basket Splitter",
+		into = "LittleMummy"
+	},
+	{ id = "LittleMummy", from = "ScrapSplitling", name = "Little Mummy" },
+	{ id = "Scarab", from = "ScrapCrawler", name = "Scarab" },
+	{ id = "SandUrn", from = "ScrapPod", name = "Sand Urn" },
+	{ id = "DustWing", from = "ScrapRotwing", name = "Dust Wing", art = "Rotwing" },
+	{ id = "SandBurrower", from = "ScrapBurrower", name = "Sand Burrower" }
+} do
+	local clone = table.clone(Enemies[v2.from])
+	clone.name = v2.name
+	clone.set = 3
+	clone.base = v2.from
+	clone.art = v2.art or v2.from
+	clone.artFirst = v2.art ~= nil or nil
+	clone.look = v2.from
+	clone.lookScale = nil
+	clone.spill = v2.spill
+	clone.skin = "sand"
+
+	if clone.split then
+		clone.split = table.clone(clone.split)
+		clone.split.into = v2.into or clone.split.into
 	end
 
 	Enemies[v2.id] = clone

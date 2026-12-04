@@ -539,8 +539,6 @@ if v then
 
 	return class
 else
-	local Players2 = game:GetService("Players")
-
 	local abilityManagerActor = nil
 	local humanoid = nil
 	local bindableEvent = Instance.new("BindableEvent")
@@ -580,7 +578,7 @@ else
 
 		flag = true
 
-		local localPlayer = Players2.LocalPlayer
+		local localPlayer = Players.LocalPlayer
 
 		if localPlayer then
 			localPlayer.characterAdded:Connect(characterAdded)

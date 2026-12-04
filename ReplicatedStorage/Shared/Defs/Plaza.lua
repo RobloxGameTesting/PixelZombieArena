@@ -865,6 +865,29 @@ end
 local v58 = -1300 - v2
 local v59 = { -60, 60, 180, 300 }
 
+local v60 = {
+	{
+		x = v58 - 40,
+		y = 0
+	},
+	{
+		x = v58 - 80,
+		y = 60
+	},
+	{
+		x = v58 - 40,
+		y = 120
+	},
+	{
+		x = v58 - 80,
+		y = 180
+	},
+	{
+		x = v58 - 40,
+		y = 240
+	}
+}
+
 local range = {
 	enabled = true,
 	targets = {},
@@ -888,15 +911,33 @@ local range = {
 }
 
 if range.enabled then
-	for _, v61 in v59 do
-		table.insert(range.targets, { typeId = "TrainingDummy", radius = 18, x = v58, y = v61 })
+	for _, v62 in v59 do
+		table.insert(range.targets, { typeId = "TrainingDummy", radius = 18, x = v58, y = v62 })
 
 		table.insert(props, {
 			kind = "RangeTarget",
 			x = v58,
-			y = v61 - 8,
+			y = v62 - 8,
 			w = 36,
 			h = 16
+		})
+	end
+
+	for _, v62 in v60 do
+		table.insert(range.targets, {
+			typeId = "SmallDummy",
+			radius = 12,
+			x = v62.x,
+			y = v62.y,
+			small = true
+		})
+
+		table.insert(props, {
+			kind = "RangeSmall",
+			x = v62.x,
+			y = v62.y - 6,
+			w = 24,
+			h = 12
 		})
 	end
 end
@@ -1059,7 +1100,7 @@ end
 local eventHall
 
 if band then
-	local v63 = front2 + 40
+	local v64 = front2 + 40
 
 	table.insert(props, {
 		kind = "EventSleigh",
@@ -1079,7 +1120,7 @@ if band then
 	eventHall = {
 		x = -350,
 		front = front2,
-		host = { x = -350, y = v63 },
+		host = { x = -350, y = v64 },
 		snow = { x = -328, y = 535, w = 364, h = 124 }
 	}
 
@@ -1093,7 +1134,7 @@ if band then
 	eventHall.gifts = {
 		kind = "EventGifts",
 		x = -350,
-		y = v63,
+		y = v64,
 		w = 80,
 		h = 20
 	}
@@ -1173,25 +1214,25 @@ if band then
 	})
 end
 
-for _, v63 in npcs do
-	if not v63.event then
+for _, v64 in npcs do
+	if not v64.event then
 		table.insert(props, {
 			kind = "Npc",
-			x = v63.x,
-			y = v63.y,
+			x = v64.x,
+			y = v64.y,
 			w = 30,
 			h = 20
 		})
 	end
 
-	if not v63.pet or v63.event then
+	if not v64.pet or v64.event then
 		continue
 	end
 
 	table.insert(props, {
 		kind = "PetDog",
-		x = v63.x + v63.pet.dx,
-		y = v63.y + v63.pet.dy,
+		x = v64.x + v64.pet.dx,
+		y = v64.y + v64.pet.dy,
 		w = 18,
 		h = 10
 	})
@@ -1207,41 +1248,41 @@ if camp then
 	})
 end
 
-for k, v63 in { -330, -110, 110, 330 } do
+for k, v64 in { -330, -110, 110, 330 } do
 	zones[k] = {
-		x = v63,
+		x = v64,
 		y = -322,
 		w = 150,
 		h = 110,
 		seats = {
 			{
-				x = v63 - 30,
+				x = v64 - 30,
 				y = -507,
 				facing = 1
 			},
 			{
-				x = v63 + 30,
+				x = v64 + 30,
 				y = -507,
 				facing = -1
 			},
 			{
-				x = v63 - 30,
+				x = v64 - 30,
 				y = -441,
 				facing = 1
 			},
 			{
-				x = v63 + 30,
+				x = v64 + 30,
 				y = -441,
 				facing = -1
 			}
 		}
 	}
 
-	gates[k] = { x = v63, y = -600, w = 150 }
+	gates[k] = { x = v64, y = -600, w = 150 }
 	table.insert(props, {
 		kind = "Truck",
 		zone = k,
-		x = v63,
+		x = v64,
 		y = -485,
 		w = 119,
 		h = 226
@@ -1309,20 +1350,20 @@ if raid then
 end
 
 if v3 then
-	for k, v65 in decor do
-		if v65.kind == "Flowers" and v65.x == 650 and v65.y == -190 then
+	for k, v66 in decor do
+		if v66.kind == "Flowers" and v66.x == 650 and v66.y == -190 then
 			table.remove(decor, k)
 			break
 		end
 	end
 end
 
-for _, v64 in decor do
-	if v64.kind == "Lamp" then
+for _, v65 in decor do
+	if v65.kind == "Lamp" then
 		table.insert(props, {
 			kind = "Post",
-			x = v64.x,
-			y = v64.y - 5,
+			x = v65.x,
+			y = v65.y - 5,
 			w = 18,
 			h = 10
 		})
@@ -1365,27 +1406,34 @@ local Plaza = {
 	range = range,
 	benchSeats = benchSeats,
 	spawn = { x = -70, y = -115 },
+	merchant = {
+		x = -630,
+		y = 300,
+		facing = 1,
+		range = 100,
+		front = { x = -548, y = 306 }
+	},
 	pixelSpawn = { x = -70, y = -115 },
 	padsFront = { x = 0, y = -212, jitter = 70 },
 	spawnJitter = 90,
 	ground = 0,
 	decor = 0
 }
-local v64 = {
+local v65 = {
 	kind = "Stone",
 	x = (v8 + v10) / 2,
 	y = (v11 + -230) / 2,
 	w = v10 - v8,
 	h = v11 - -230
 }
-local v65 = {
+local v66 = {
 	kind = "Grass",
 	x = (v8 + -454) / 2,
 	y = -138,
 	w = -454 - v8,
 	h = 176
 }
-local v66 = {
+local v67 = {
 	kind = "Grass",
 	x = (v8 + -612) / 2,
 	y = 20,
@@ -1393,31 +1441,31 @@ local v66 = {
 	h = 140
 }
 
-local v67 = 336 + v7
-local v68 = {
+local v68 = 336 + v7
+local v69 = {
 	kind = "Grass",
 	x = (v8 + -612) / 2,
-	y = (v67 + 230) / 2,
+	y = (v68 + 230) / 2,
 	w = -612 - v8,
-	h = v67 - 230
+	h = v68 - 230
 }
 
-local v69 = zone("Grass", 612, 210, v10, 336 + v7) -- inferred equivalent call
-local v70 = {
+local v70 = zone("Grass", 612, 210, v10, 336 + v7) -- inferred equivalent call
+local v71 = {
 	kind = "Stone",
 	x = (v12 + v8) / 2,
 	y = 130,
 	w = v8 - v12,
 	h = 540
 }
-local v71 = {
+local v72 = {
 	kind = "Dirt",
 	x = (minX + v12) / 2,
 	y = 130,
 	w = v12 - minX,
 	h = 540
 }
-local v72 = {
+local v73 = {
 	kind = "Stone",
 	x = 0,
 	y = (v11 + v13) / 2,
@@ -1425,9 +1473,9 @@ local v72 = {
 	h = v13 - v11
 }
 
-local v73 = zone("Grass", -maxX, v11 + 24, -390, v13) -- inferred equivalent call
+local v74 = zone("Grass", -maxX, v11 + 24, -390, v13) -- inferred equivalent call
 Plaza.ground = {
-	v64,
+	v65,
 	{
 		kind = "Asphalt",
 		x = 0,
@@ -1449,9 +1497,9 @@ Plaza.ground = {
 		w = 409,
 		h = 232
 	},
-	v65,
 	v66,
-	v68,
+	v67,
+	v69,
 	{
 		kind = "Grass",
 		x = 698,
@@ -1459,11 +1507,11 @@ Plaza.ground = {
 		w = 176,
 		h = 202
 	},
-	v69,
 	v70,
 	v71,
 	v72,
 	v73,
+	v74,
 	zone("Grass", 390, v11 + 24, maxX, v13), -- inferred equivalent call
 	{
 		kind = "Carpet",
@@ -1477,8 +1525,8 @@ Plaza.ground = {
 Plaza.decor = decor
 
 if raid then
-	for k, v75 in Plaza.ground do
-		if v75.kind == "Grass" and v75.x == 698 and v75.y == -125 then
+	for k, v76 in Plaza.ground do
+		if v76.kind == "Grass" and v76.x == 698 and v76.y == -125 then
 			table.remove(Plaza.ground, k)
 			break
 		end
@@ -1514,18 +1562,18 @@ end
 function Plaza.hallSolids(p: string, p2: number)
 	local result = {}
 
-	for k, v75 in Plaza.hallSpots(p, p2) do
+	for k, v76 in Plaza.hallSpots(p, p2) do
 		if not (k > 1) then
 			continue
 		end
 
-		local v76 = v75.kind == "front" and 70 or 110
+		local v77 = v76.kind == "front" and 70 or 110
 		table.insert(result, {
 			kind = "HallPlinth",
-			x = v75.x,
-			y = v75.y - v76 / 2,
-			w = v75.w,
-			h = v76
+			x = v76.x,
+			y = v76.y - v77 / 2,
+			w = v76.w,
+			h = v77
 		})
 	end
 
@@ -1541,12 +1589,12 @@ function Plaza.raidTeamSpots(value: number)
 
 	local team = raid.team
 	local x = raid.ranks.x
-	local v75 = raid.ranks.y + raid.ranks.h / 2
-	local v76 = team.front[math.clamp(value, 1, 4)]
+	local v76 = raid.ranks.y + raid.ranks.h / 2
+	local v77 = team.front[math.clamp(value, 1, 4)]
 	local function side(p: number) -- 2 equivalent calls inferred from this helper
 		table.insert(result, {
 			x = x + p * team.sideDx,
-			y = v75 + team.sideDy,
+			y = v76 + team.sideDy,
 			face = -p,
 			side = true
 		})
@@ -1556,11 +1604,11 @@ function Plaza.raidTeamSpots(value: number)
 		side(-1) -- inferred equivalent call
 	end
 
-	for k, v77 in v76 do
-		local face = #v76 == 1 and 1 or k == 1 and 1 or -1
+	for k, v78 in v77 do
+		local face = #v77 == 1 and 1 or k == 1 and 1 or -1
 		table.insert(result, {
-			x = x + v77,
-			y = v75 + team.frontDy,
+			x = x + v78,
+			y = v76 + team.frontDy,
 			face = face,
 			side = false
 		})
@@ -1582,15 +1630,15 @@ function Plaza.raidTeamSolids(p: number)
 
 	local team = raid.team
 
-	for _, v75 in Plaza.raidTeamSpots(p) do
-		local v76 = v75.side and -680 or v75.y - team.frontDepth
-		local v77 = v75.y + team.plinthFoot
+	for _, v76 in Plaza.raidTeamSpots(p) do
+		local v77 = v76.side and -680 or v76.y - team.frontDepth
+		local v78 = v76.y + team.plinthFoot
 		table.insert(result, {
 			kind = "RaidPlinth",
-			x = v75.x,
-			y = (v76 + v77) / 2,
+			x = v76.x,
+			y = (v77 + v78) / 2,
 			w = team.plinthW,
-			h = v77 - v76
+			h = v78 - v77
 		})
 	end
 
@@ -1639,11 +1687,11 @@ function Plaza.winterSolids()
 	local foot = Plaza.winter.foot
 	local result = {}
 
-	for _, v75 in Plaza.winter.snowmen do
+	for _, v76 in Plaza.winter.snowmen do
 		table.insert(result, {
 			kind = "Snowman",
-			x = v75.x,
-			y = v75.y,
+			x = v76.x,
+			y = v76.y,
 			w = foot.w,
 			h = foot.h
 		})

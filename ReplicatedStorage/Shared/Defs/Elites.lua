@@ -26,7 +26,11 @@ local Elites = {
 		ScrapSplitling = true,
 		ScrapCrawler = true,
 		Burrower = true,
-		ScrapBurrower = true
+		ScrapBurrower = true,
+		DustJar = true,
+		LittleMummy = true,
+		Scarab = true,
+		SandBurrower = true
 	}
 }
 

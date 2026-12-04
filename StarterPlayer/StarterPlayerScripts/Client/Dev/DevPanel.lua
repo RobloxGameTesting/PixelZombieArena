@@ -16,6 +16,7 @@ local Mastery = require(ReplicatedStorage.Shared.Defs.Mastery)
 local Pets = require(ReplicatedStorage.Shared.Defs.Pets)
 local Ultimates = require(ReplicatedStorage.Shared.Defs.Ultimates)
 local FirstWeek = require(ReplicatedStorage.Shared.Defs.FirstWeek)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Create = require(script.Parent.Parent.UI.Create)
 local Kit = require(script.Parent.Parent.UI.Kit)
@@ -122,12 +123,12 @@ local function fitList()
 end
 local v14 = false
 
-local function send(p: string) -- 12 equivalent calls inferred from this helper
+local function send(p: string) -- 15 equivalent calls inferred from this helper
 	request:FireServer("Dev", p)
 	print(`[DevPanel] {p}`)
 end
 
-local function setNote(text: string, color2: Color3?) -- 24 equivalent calls inferred from this helper
+local function setNote(text: string, color2: Color3?) -- 29 equivalent calls inferred from this helper
 	v10.Text = text
 	v10.TextColor3 = color2 or color.textDim
 end
@@ -151,6 +152,8 @@ local v15 = {
 }
 
 local v16 = 0
+local v17 = 0
+local v18 = Reforge.tiers
 
 local function sectionTitle(text: string, layoutOrder: number)
 	Kit.label({
@@ -189,22 +192,22 @@ local function rebuild()
 	end
 
 	local count = 0
-	local function nextOrder() -- 66 equivalent calls inferred from this helper
+	local function nextOrder() -- 77 equivalent calls inferred from this helper
 		count += 1
 		return count
 	end
 
 	if v6 == "Match" then
 		local function cheatButton(data)
-			local v17
+			local v19
 
 			if data.key then
-				v17 = `{data.text}  [{data.key.Name}]`
+				v19 = `{data.text}  [{data.key.Name}]`
 			else
-				v17 = data.text
+				v19 = data.text
 			end
 
-			addButton(nextOrder(), v17, "secondary", function() -- inferred equivalent call
+			addButton(nextOrder(), v19, "secondary", function() -- inferred equivalent call
 				send(data.command) -- inferred equivalent call
 				v14 = true
 				setNote("Cheats used: only your run is affected. Squadmates still count.", color.alert) -- inferred equivalent call
@@ -214,18 +217,18 @@ local function rebuild()
 		if v7 then
 			sectionTitle("RAID", nextOrder()) -- inferred equivalent call
 
-			for _, v17 in v2 do
-				cheatButton(v17)
+			for _, v19 in v2 do
+				cheatButton(v19)
 			end
 
-			local v17 = nil
-			v17 = addButton(nextOrder(), `Head DPS: {v8 and "ON" or "OFF"}`, "secondary", function() -- inferred equivalent call
+			local v19 = nil
+			v19 = addButton(nextOrder(), `Head DPS: {v8 and "ON" or "OFF"}`, "secondary", function() -- inferred equivalent call
 				request:FireServer("Dev", "RaidDps:1")
 				print("[DevPanel] RaidDps:1")
 
 				v8 = not v8
 				v14 = true
-				v17.setText(`Head DPS: {v8 and "ON" or "OFF"}`)
+				v19.setText(`Head DPS: {v8 and "ON" or "OFF"}`)
 				setNote("Cheats used: only your run is affected. Squadmates still count.", color.alert) -- inferred equivalent call
 			end)
 		end
@@ -240,30 +243,30 @@ local function rebuild()
 				setNote("Ultimate ready: press T or the round button.", color.info) -- inferred equivalent call
 			end)
 			local function ultLabel() -- 2 equivalent calls inferred from this helper
-				local v17 = v15[v16 % #v15 + 1]
-				local v18 = Ultimates.of(v17)
+				local v19 = v15[v16 % #v15 + 1]
+				local v20 = Ultimates.of(v19)
 
-				if v18 then
-					v17 = v18.name
+				if v20 then
+					v19 = v20.name
 				end
 
-				return `Next ultimate: {v17} ({v16 % #v15 + 1}/{#v15})`
+				return `Next ultimate: {v19} ({v16 % #v15 + 1}/{#v15})`
 			end
 
-			local v17 = nil
-			v17 = addButton(nextOrder(), ultLabel(), "secondary", function() -- inferred equivalent call
+			local v19 = nil
+			v19 = addButton(nextOrder(), ultLabel(), "secondary", function() -- inferred equivalent call
 				v16 = v16 % #v15 + 1
-				local v18 = v15[v16]
-				send(`UltTest:{v18}`) -- inferred equivalent call
+				local v20 = v15[v16]
+				send(`UltTest:{v20}`) -- inferred equivalent call
 				v14 = true
-				local v19 = Ultimates.of(v18)
+				local v21 = Ultimates.of(v20)
 
-				if v19 then
-					v18 = v19.name
+				if v21 then
+					v20 = v21.name
 				end
 
-				setNote(`{v18} ready ({v16}/{#v15}): press T.`, color.info) -- inferred equivalent call
-				v17.setText(ultLabel()) -- inferred equivalent call
+				setNote(`{v20} ready ({v16}/{#v15}): press T.`, color.info) -- inferred equivalent call
+				v19.setText(ultLabel()) -- inferred equivalent call
 			end)
 			addButton(nextOrder(), "Whole squad: legendaries at once", "secondary", function() -- inferred equivalent call
 				request:FireServer("Dev", "UltAll")
@@ -282,12 +285,48 @@ local function rebuild()
 			end)
 		end
 
+		if Reforge.on() and RunService:IsStudio() then
+			sectionTitle("REFORGE (held gun)", nextOrder()) -- inferred equivalent call
+			local v19 = nil
+			local v20 = nil
+			local function traitText() -- 2 equivalent calls inferred from this helper
+				return `Next trait: {Reforge.list[v17 % #Reforge.list + 1].name} ({v17 % #Reforge.list + 1}/{#Reforge.list})`
+			end
+
+			local function apply() -- 2 equivalent calls inferred from this helper
+				local item = Reforge.list[math.max(1, v17)]
+				send(`Perk:{item.id}:{v18}`) -- inferred equivalent call
+				v14 = true
+
+				setNote(`{item.name} {Reforge.tierNames[v18]} on the held gun (nothing if it doesn't fit).`, color.info) -- inferred equivalent call
+			end
+			v19 = addButton(nextOrder(), traitText(), "accent", function() -- inferred equivalent call
+				v17 = v17 % #Reforge.list + 1
+				apply() -- inferred equivalent call
+				v19.setText(traitText()) -- inferred equivalent call
+			end)
+			v20 = addButton(nextOrder(), `Tier: {Reforge.tierNames[v18]}`, "secondary", function() -- inferred equivalent call
+				v18 = v18 % Reforge.tiers + 1
+				v20.setText(`Tier: {Reforge.tierNames[v18]}`)
+
+				if v17 > 0 then
+					apply() -- inferred equivalent call
+				end
+			end)
+			addButton(nextOrder(), "No trait", "secondary", function() -- inferred equivalent call
+				request:FireServer("Dev", "Perk:off")
+				print("[DevPanel] Perk:off")
+
+				setNote("Trait removed from the held gun.", color.info) -- inferred equivalent call
+			end)
+		end
+
 		if not v7 then
 			sectionTitle("PLAYTEST", nextOrder()) -- inferred equivalent call
 
-			for _, v17 in { 100, 200, 300 } do
-				addButton(nextOrder(), `Go to wave {v17}`, "secondary", function() -- inferred equivalent call
-					send(`GoWave:{v17}`) -- inferred equivalent call
+			for _, v19 in { 100, 200, 300 } do
+				addButton(nextOrder(), `Go to wave {v19}`, "secondary", function() -- inferred equivalent call
+					send(`GoWave:{v19}`) -- inferred equivalent call
 					v14 = true
 					setNote("Cheats used: only your run is affected. Squadmates still count.", color.alert) -- inferred equivalent call
 				end)
@@ -302,20 +341,20 @@ local function rebuild()
 			end)
 
 			if RunService:IsStudio() then
-				local v17 = nil
-				v17 = addButton(
+				local v19 = nil
+				v19 = addButton(
 					nextOrder(), -- inferred equivalent call
 					seasonRulesText(workspace:GetAttribute("SeasonRulesOn") == true), -- inferred equivalent call
 					"accent",
 					function()
-						local v18 = workspace:GetAttribute("SeasonRulesOn") ~= true
+						local v20 = workspace:GetAttribute("SeasonRulesOn") ~= true
 						request:FireServer("Dev", "SeasonRules")
 						print("[DevPanel] SeasonRules")
 
-						v17.setText(seasonRulesText(v18)) -- inferred equivalent call
+						v19.setText(seasonRulesText(v20)) -- inferred equivalent call
 
 						setNote( -- inferred equivalent call
-							"Season 3 rules (W200+ x2, mech jump wait, Burrower): this match and the next ones.",
+							"Season 3 rules (W100+ x2, mech jump wait, Burrower): this match and the next ones.",
 							color.info
 						)
 					end
@@ -325,9 +364,9 @@ local function rebuild()
 
 		sectionTitle("MATCH", nextOrder()) -- inferred equivalent call
 
-		for _, v17 in v do
-			if not (v7 and commandSet[v17.command]) then
-				cheatButton(v17)
+		for _, v19 in v do
+			if not (v7 and commandSet[v19.command]) then
+				cheatButton(v19)
 			end
 		end
 
@@ -406,32 +445,88 @@ local function rebuild()
 		end
 
 		if RunService:IsStudio() then
-			local v17 = nil
-			v17 = addButton(
+			local v19 = nil
+			v19 = addButton(
 				nextOrder(), -- inferred equivalent call
 				seasonRulesText(workspace:GetAttribute("SeasonRulesOn") == true), -- inferred equivalent call
 				"accent",
 				function()
-					local v18 = workspace:GetAttribute("SeasonRulesOn") ~= true
+					local v20 = workspace:GetAttribute("SeasonRulesOn") ~= true
 					request:FireServer("Dev", "SeasonRules")
 					print("[DevPanel] SeasonRules")
 
-					v17.setText(seasonRulesText(v18)) -- inferred equivalent call
-					setNote("Season 3 rules (W200+ x2, mech jump wait, Burrower): matches you start now.", color.info) -- inferred equivalent call
+					v19.setText(seasonRulesText(v20)) -- inferred equivalent call
+					setNote("Season 3 rules (W100+ x2, mech jump wait, Burrower): matches you start now.", color.info) -- inferred equivalent call
 				end
 			)
+
+			sectionTitle("SWITCH DAY (Studio only, save off)", nextOrder()) -- inferred equivalent call
+
+			for _, v20 in {
+				{
+					"Dec 4 switch: 30s before",
+					"Dec4",
+					"primary",
+					"Stay in camp: the switch comes in 30 seconds."
+				},
+				{
+					"Dec 4: already open",
+					"Dec4Open",
+					"secondary",
+					"Season 3 and the event are open."
+				},
+				{
+					"Jan 1 (event end): 30s before",
+					"Jan1",
+					"secondary",
+					"Stay in camp: the end comes in 30 seconds."
+				},
+				{
+					"Back to now",
+					"Now",
+					"danger",
+					"The clock is back. Stop the play and start it again."
+				}
+			} do
+				addButton(nextOrder(), v20[1], v20[3], function() -- inferred equivalent call
+					send(`Clock:{v20[2]}`) -- inferred equivalent call
+					setNote(`{v20[4]} Studio only, save off.`, color.info) -- inferred equivalent call
+				end)
+			end
 		end
 
 		if FirstWeek.on() then
-			for _, v17 in {
+			for _, v19 in {
 				{ "7-Day: start as a new account (Day 1)", "FirstWeek:New" },
 				{ "7-Day: next day", "FirstWeek:Next" },
 				{ "7-Day: open as an old account", "FirstWeek:Old:3:40:25:1" },
 				{ "7-Day: fill today's goals", "FirstWeek:Fill" }
 			} do
-				addButton(nextOrder(), v17[1], "secondary", function() -- inferred equivalent call
-					send(v17[2]) -- inferred equivalent call
+				addButton(nextOrder(), v19[1], "secondary", function() -- inferred equivalent call
+					send(v19[2]) -- inferred equivalent call
 					setNote("7-Day test: this session is not saved.", color.info) -- inferred equivalent call
+				end)
+			end
+		end
+
+		if RunService:IsStudio() then
+			sectionTitle("MERCHANT (not saved)", nextOrder()) -- inferred equivalent call
+
+			for _, v19 in {
+				{ "Merchant here now", "Merchant:Here", "The merchant is here until the next visit." },
+				{ "Here + rare slot", "Merchant:Box", "Here with a rare crate / Star Egg slot." },
+				{ "Next visit (new 4 goods)", "Merchant:Next", "Clock moved to the next visit: new goods, buys reset." },
+				{ "Send away", "Merchant:Off", "The merchant left (clock moved to after this visit)." },
+				{ "Reset my buys", "Merchant:Reset", "This visit's buys and goods list are cleared." },
+				{
+					"Restricted account view",
+					"Merchant:Restricted",
+					"Toggles: no eggs, no rare slot (like a restricted account)."
+				}
+			} do
+				addButton(nextOrder(), v19[1], "secondary", function() -- inferred equivalent call
+					send(v19[2]) -- inferred equivalent call
+					setNote(`{v19[3]} Not saved.`, color.info) -- inferred equivalent call
 				end)
 			end
 		end
@@ -463,31 +558,31 @@ local function rebuild()
 				return `Raid lock preview: {workspace:GetAttribute("RaidLockPreview") == true and "ON" or "OFF"}`
 			end
 
-			local v17 = nil
-			v17 = addButton(nextOrder(), lockText(), "secondary", function() -- inferred equivalent call
+			local v19 = nil
+			v19 = addButton(nextOrder(), lockText(), "secondary", function() -- inferred equivalent call
 				workspace:SetAttribute("RaidLockPreview", workspace:GetAttribute("RaidLockPreview") ~= true or nil)
 
-				v17.setText(lockText()) -- inferred equivalent call
+				v19.setText(lockText()) -- inferred equivalent call
 				setNote("Lock preview: this screen only. Press Play to see it.", color.info) -- inferred equivalent call
 			end)
 		end
 
-		local v17 = {}
+		local v19 = {}
 
 		for _, item in Crates.list do
 			if Crates.devOpen(item, workspace:GetServerTimeNow()) then
-				table.insert(v17, item)
+				table.insert(v19, item)
 			end
 		end
 
-		if #v17 > 0 then
+		if #v19 > 0 then
 			sectionTitle("CRATES (saved)", nextOrder()) -- inferred equivalent call
 
-			for _, v18 in v17 do
-				for _, v19 in { 10, 100 } do
-					local v20 = v19
-					addButton(nextOrder(), `+{v19} {v18.short or v18.id} Crates`, "secondary", function() -- inferred equivalent call
-						send(`Crate:{v18.id}:{v20}`) -- inferred equivalent call
+			for _, v20 in v19 do
+				for _, v21 in { 10, 100 } do
+					local v22 = v21
+					addButton(nextOrder(), `+{v21} {v20.short or v20.id} Crates`, "secondary", function() -- inferred equivalent call
+						send(`Crate:{v20.id}:{v22}`) -- inferred equivalent call
 					end)
 				end
 			end
@@ -502,23 +597,37 @@ local function rebuild()
 			end
 		end
 
+		if Reforge.on() and RunService:IsStudio() then
+			sectionTitle("REFORGE (not saved)", nextOrder()) -- inferred equivalent call
+			addButton(nextOrder(), "Reset today's reforges", "secondary", function() -- inferred equivalent call
+				request:FireServer("Dev", "ReforgeDay")
+				print("[DevPanel] ReforgeDay")
+			end)
+			addButton(nextOrder(), "Odds check (10,000 rolls)", "secondary", function() -- inferred equivalent call
+				request:FireServer("Dev", "ReforgeOdds")
+				print("[DevPanel] ReforgeOdds")
+
+				setNote("Reforge odds: see the Output window.", color.info) -- inferred equivalent call
+			end)
+		end
+
 		sectionTitle("TRY A CLASS (next match)", nextOrder()) -- inferred equivalent call
 
-		for _, v18 in v5 do
-			local class = Classes[v18]
+		for _, v20 in v5 do
+			local class = Classes[v20]
 
 			if class.crate and class.opensAt and workspace:GetServerTimeNow() < class.opensAt then
 				addButton(nextOrder(), `Preview {class.name} (select + tree)`, "primary", function() -- inferred equivalent call
-					send(`PreviewClass:{v18}`) -- inferred equivalent call
+					send(`PreviewClass:{v20}`) -- inferred equivalent call
 					setNote(`{class.name} selected. Open Classes for its mastery tree (not saved).`, color.info) -- inferred equivalent call
 				end)
 			end
 		end
 
-		for _, v18 in v5 do
-			addButton(nextOrder(), Classes[v18].name, "secondary", function() -- inferred equivalent call
-				send(`Class:{v18}`) -- inferred equivalent call
-				setNote(`Next matches use {Classes[v18].name} (not saved).`, color.info) -- inferred equivalent call
+		for _, v20 in v5 do
+			addButton(nextOrder(), Classes[v20].name, "secondary", function() -- inferred equivalent call
+				send(`Class:{v20}`) -- inferred equivalent call
+				setNote(`Next matches use {Classes[v20].name} (not saved).`, color.info) -- inferred equivalent call
 			end)
 		end
 
@@ -545,7 +654,7 @@ local function rebuild()
 		if Mastery.isEnabled() then
 			sectionTitle("MASTERY (not saved)", nextOrder()) -- inferred equivalent call
 
-			for _, v18 in {
+			for _, v20 in {
 				{ "Mastery +1 level", "Level+1" },
 				{ "Mastery +10 levels", "Level+10" },
 				{ "Mastery Max (50)", "Max" },
@@ -553,8 +662,8 @@ local function rebuild()
 				{ "Reset mastery", "Reset" },
 				{ "Reveal all", "Reveal" }
 			} do
-				addButton(nextOrder(), v18[1], "secondary", function() -- inferred equivalent call
-					send(`Mastery:{v18[2]}`) -- inferred equivalent call
+				addButton(nextOrder(), v20[1], "secondary", function() -- inferred equivalent call
+					send(`Mastery:{v20[2]}`) -- inferred equivalent call
 				end)
 			end
 
@@ -562,14 +671,14 @@ local function rebuild()
 				return `Allow all keystones: {Players.LocalPlayer:GetAttribute(Mastery.devAttribute) == true and "ON" or "OFF"}`
 			end
 
-			local v18 = addButton(nextOrder(), keystoneText(), "secondary", function() -- inferred equivalent call
+			local v20 = addButton(nextOrder(), keystoneText(), "secondary", function() -- inferred equivalent call
 				request:FireServer("Dev", "Mastery:AllKeystones")
 				print("[DevPanel] Mastery:AllKeystones")
 			end)
 			local connection = Players.LocalPlayer:GetAttributeChangedSignal(Mastery.devAttribute):Connect(function()
-				v18.setText(keystoneText()) -- inferred equivalent call
+				v20.setText(keystoneText()) -- inferred equivalent call
 			end)
-			v18.root.Destroying:Connect(function()
+			v20.root.Destroying:Connect(function()
 				connection:Disconnect()
 			end)
 		end
@@ -577,7 +686,7 @@ local function rebuild()
 		if Pets.on() then
 			sectionTitle("PETS", nextOrder()) -- inferred equivalent call
 
-			for _, v18 in {
+			for _, v20 in {
 				{ "3 of every pet", "Pet:All" },
 				{ "9 of every pet", "Pet:All:9" },
 				{ "+1 Gold Baby Dragon", "Pet:BabyDragon:Gold" },
@@ -591,8 +700,8 @@ local function rebuild()
 				{ "+1 Play Gifts egg", "PetEgg:Gift" },
 				{ "Reset pets", "PetReset" }
 			} do
-				addButton(nextOrder(), v18[1], "secondary", function() -- inferred equivalent call
-					send(v18[2]) -- inferred equivalent call
+				addButton(nextOrder(), v20[1], "secondary", function() -- inferred equivalent call
+					send(v20[2]) -- inferred equivalent call
 				end)
 			end
 		end
@@ -629,18 +738,18 @@ local function rebuild()
 		if RunService:IsStudio() then
 			sectionTitle("STORE TEST (Studio, not saved)", nextOrder()) -- inferred equivalent call
 
-			for _, v18 in v3 do
-				addButton(nextOrder(), v18.text, "secondary", function() -- inferred equivalent call
-					send(v18.command) -- inferred equivalent call
+			for _, v20 in v3 do
+				addButton(nextOrder(), v20.text, "secondary", function() -- inferred equivalent call
+					send(v20.command) -- inferred equivalent call
 				end)
 			end
 		end
 
 		sectionTitle("SEASON PASS (not saved)", nextOrder()) -- inferred equivalent call
 
-		for _, v18 in v4 do
-			addButton(nextOrder(), v18.text, "secondary", function() -- inferred equivalent call
-				send(v18.command) -- inferred equivalent call
+		for _, v20 in v4 do
+			addButton(nextOrder(), v20.text, "secondary", function() -- inferred equivalent call
+				send(v20.command) -- inferred equivalent call
 			end)
 		end
 
@@ -651,26 +760,26 @@ local function rebuild()
 		end)
 
 		sectionTitle("MY DATA", nextOrder()) -- inferred equivalent call
-		local v18 = nil
-		local v19 = nil
-		v19 = addButton(nextOrder(), "Wipe my data", "danger", function() -- inferred equivalent call
+		local v20 = nil
+		local v21 = nil
+		v21 = addButton(nextOrder(), "Wipe my data", "danger", function() -- inferred equivalent call
 			local now = os.clock()
 
-			if v18 and now - v18 < 4 then
-				v18 = nil
+			if v20 and now - v20 < 4 then
+				v20 = nil
 				request:FireServer("Dev", "WipeData")
 				print("[DevPanel] WipeData")
 
-				v19.setText("Wiping...")
+				v21.setText("Wiping...")
 				setNote("Wiping your save. You'll be kicked; rejoin to start fresh.", color.alert) -- inferred equivalent call
 			else
-				v18 = now
-				v19.setText("Press again to wipe")
+				v20 = now
+				v21.setText("Press again to wipe")
 				setNote("Deletes your save and leaderboard entry for good. Press again to confirm.", color.alert) -- inferred equivalent call
 				task.delay(4, function()
-					if v18 == now then
-						v18 = nil
-						v19.setText("Wipe my data")
+					if v20 == now then
+						v20 = nil
+						v21.setText("Wipe my data")
 					end
 				end)
 			end
@@ -680,15 +789,15 @@ local function rebuild()
 	end
 end
 
-local v17 = -1e999
+local v19 = -1e999
 local function refreshMemory()
 	local now = os.clock()
 
-	if now - v17 < 1 then
+	if now - v19 < 1 then
 		return
 	end
 
-	v17 = now
+	v19 = now
 	local count = 0
 
 	for _, sound in SoundService:GetDescendants() do
@@ -715,7 +824,7 @@ local function setOpen(visible: boolean) -- 2 equivalent calls inferred from thi
 
 	if visible then
 		rebuild()
-		v17 = -1e999
+		v19 = -1e999
 		refreshMemory()
 	end
 end
@@ -728,19 +837,19 @@ function DevPanel.setMode(p: string?, p2)
 	end
 
 	v6 = p
-	local v18
+	local v20
 
 	if p == "Match" and p2 ~= nil then
-		v18 = p2.raid == true
+		v20 = p2.raid == true
 	else
-		v18 = false
+		v20 = false
 	end
 
-	if v18 ~= v7 or p ~= "Match" then
+	if v20 ~= v7 or p ~= "Match" then
 		v8 = false
 	end
 
-	v7 = v18
+	v7 = v20
 
 	if parent and parent.Visible then
 		rebuild()
@@ -862,10 +971,10 @@ function DevPanel.start()
 		if input.KeyCode == f2 then
 			setOpen(not parent.Visible) -- inferred equivalent call
 		else
-			local v18 = commands[input.KeyCode]
+			local v20 = commands[input.KeyCode]
 
-			if v18 and v6 == "Match" and parent.Visible then
-				send(v18) -- inferred equivalent call
+			if v20 and v6 == "Match" and parent.Visible then
+				send(v20) -- inferred equivalent call
 				v14 = true
 				setNote("Cheats used: only your run is affected. Squadmates still count.", color.alert) -- inferred equivalent call
 			end

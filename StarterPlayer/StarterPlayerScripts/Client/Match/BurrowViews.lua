@@ -166,6 +166,16 @@ function BurrowViews:down(data)
 	end
 end
 
+function BurrowViews.shiftClock(p, p2: number)
+	for k, v2 in p.emerging do
+		p.emerging[k] = v2 + p2
+	end
+
+	for k, v2 in p.digging do
+		p.digging[k] = v2 + p2
+	end
+end
+
 function BurrowViews.goneUnder(p, p2: number): boolean
 	local v2 = p.digging[p2]
 

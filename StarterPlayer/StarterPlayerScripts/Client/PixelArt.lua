@@ -16,7 +16,7 @@ local v3 = false
 local set = {}
 local v4 = false
 
-local function expected(): boolean -- 1 equivalent call inferred from this helper
+local function expected(): boolean
 	if RunService:IsStudio() then
 		return workspace:GetAttribute("PixelPreview") ~= false
 	end
@@ -29,7 +29,17 @@ function PixelArt.enabled(): boolean
 	local v5 = Players.LocalPlayer:GetAttribute("PixelArt")
 
 	if v5 == nil and v4 then
-		v5 = expected() -- inferred equivalent call
+		if RunService:IsStudio() then
+			v5 = workspace:GetAttribute("PixelPreview") ~= false
+		else
+			local config = PixelSwitch.config
+
+			if typeof(config) == "table" then
+				v5 = config.mode == "on"
+			else
+				v5 = false
+			end
+		end
 	end
 
 	if v or v5 ~= true then
@@ -79,6 +89,68 @@ function PixelArt.forMap(p: string?)
 	return v5
 end
 
+local object = setmetatable({}, { __mode = "k" })
+local flag = false
+local function watchEditable(result, vector2: Vector2)
+	local v5 = debug.info(3, "s") or "?"
+	object[result] = {
+		by = string.match(v5, "([%w_]+)$") or v5,
+		bytes = vector2.X * vector2.Y * 4
+	}
+
+	if flag then
+		return
+	end
+
+	flag = true
+	local script = script
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local count = 0
+			local total = 0
+			local v6 = {}
+
+			for k, v7 in object do
+				local v8 = k
+
+				if not pcall(function()
+					return v8.Size
+				end) then
+					continue
+				end
+
+				count += 1
+				total += v7.bytes
+				local v9 = v6[v7.by] or { 0, 0 }
+				v9[1] += 1
+				v9[2] += v7.bytes
+				v6[v7.by] = v9
+			end
+
+			local v7 = {}
+
+			for k, v8 in v6 do
+				table.insert(v7, { k, v8[1], v8[2] })
+			end
+
+			table.sort(v7, function(a, b): boolean
+				return a[3] > b[3]
+			end)
+
+			local v8 = {}
+
+			for _, v9 in v7 do
+				table.insert(v8, string.format("%s:%d/%.1f", v9[1], v9[2], v9[3] / 1048576))
+			end
+
+			script:SetAttribute("EditableLive", count)
+			script:SetAttribute("EditableMb", math.round(total / 1048576 * 10) / 10)
+			script:SetAttribute("EditableBy", table.concat(v8, " "))
+		end
+	end)
+end
+
 function PixelArt.newEditable(size: Vector2, p: string)
 	if RunService:IsStudio() then
 		local pixelEditableFail = workspace:GetAttribute("PixelEditableFail")
@@ -96,6 +168,10 @@ function PixelArt.newEditable(size: Vector2, p: string)
 
 	if result == nil then
 		return nil, "CreateEditableImage returned nil"
+	end
+
+	if RunService:IsStudio() then
+		watchEditable(result, size)
 	end
 
 	return result, nil
@@ -142,8 +218,8 @@ local function reasonOf(value: string?): string
 	return "Other"
 end
 
-function PixelArt.reportFailure(p: string, value: string?, flag: boolean, p2: string?)
-	if flag then
+function PixelArt.reportFailure(p: string, value: string?, flag2: boolean, p2: string?)
+	if flag2 then
 		v = true
 	end
 
@@ -161,7 +237,7 @@ function PixelArt.reportFailure(p: string, value: string?, flag: boolean, p2: st
 
 	set[v5] = true
 	local v6 = p == "Load" and "Pixel art failed to load" or "EditableImage unavailable"
-	warn(`[Pixel] {v6} ({v5}: {value or "?"}), {flag and "using old art" or "drawing tiles and parts one by one"}`)
+	warn(`[Pixel] {v6} ({v5}: {value or "?"}), {flag2 and "using old art" or "drawing tiles and parts one by one"}`)
 
 	local v7 = reasonOf(value)
 	local v8 = count

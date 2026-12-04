@@ -3306,6 +3306,17 @@ function v2.Issen(object, state, data)
 	local ultSound = object:ultSound(state, "UltIssen", v9, 1)
 	matchView.worldFreezeFrom = matchView.time + v10
 	matchView.worldFreezeUntil = math.max(matchView.worldFreezeUntil or 0, matchView.time + v11)
+
+	local charmed = matchView.enemies.charmed
+
+	if charmed and v10 < v11 then
+		for k, v12 in charmed do
+			if matchView.time < v12 then
+				charmed[k] = v12 + (v11 - v10)
+			end
+		end
+	end
+
 	object:later(state, v10, function()
 		sound("TimeWarpStart", 0.9, 1.2) -- inferred equivalent call
 

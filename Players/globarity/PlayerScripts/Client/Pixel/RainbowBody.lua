@@ -72,35 +72,44 @@ local function paint(p, state, phase: number) -- 2 equivalent calls inferred fro
 	p.Color = sequence(height, phase)
 end
 
+local v3 = false
 local function step()
-	local v3 = math.floor(os.clock() / 0.1)
-
-	if v3 == v2 then
+	if v3 then
 		return
 	end
 
-	v2 = v3
-	local phase = LowEnd.low() and 0 or v3
+	local v4 = math.floor(os.clock() / 0.1)
+
+	if v4 == v2 then
+		return
+	end
+
+	v2 = v4
+	local phase = LowEnd.low() and 0 or v4
 
 	GuiShown.newFrame()
-	local v4 = false
+	local v5 = false
 
-	for k, v5 in v do
+	for k, v6 in v do
 		if k.Parent == nil then
 			v[k] = nil
 		else
-			v4 = true
+			v5 = true
 
 			if GuiShown.check(k) then
-				paint(k, v5, phase) -- inferred equivalent call
+				paint(k, v6, phase) -- inferred equivalent call
 			end
 		end
 	end
 
-	if not v4 and heartbeatConnection then
+	if not v5 and heartbeatConnection then
 		heartbeatConnection:Disconnect()
 		heartbeatConnection = nil
 	end
+end
+
+function RainbowBody.setPaused(flag: boolean)
+	v3 = flag
 end
 
 function RainbowBody.tint(parent)
@@ -113,9 +122,9 @@ function RainbowBody.tint(parent)
 		rainbowBody.Parent = parent
 	end
 
-	local v3 = { height = -1, phase = -1 }
-	v[rainbowBody] = v3
-	paint(rainbowBody, v3, LowEnd.low() and 0 or math.floor(os.clock() / 0.1)) -- inferred equivalent call
+	local v4 = { height = -1, phase = -1 }
+	v[rainbowBody] = v4
+	paint(rainbowBody, v4, LowEnd.low() and 0 or math.floor(os.clock() / 0.1)) -- inferred equivalent call
 
 	if not heartbeatConnection then
 		heartbeatConnection = RunService.Heartbeat:Connect(step)

@@ -284,7 +284,7 @@ Ultimates.list = {
 	},
 	Ninja = {
 		id = "Issen",
-		charge = 1.2,
+		charge = 1.5,
 		stage = 3,
 		name = "Issen",
 		short = "Time stops. Your shadows strike, and one flash cuts them all.",

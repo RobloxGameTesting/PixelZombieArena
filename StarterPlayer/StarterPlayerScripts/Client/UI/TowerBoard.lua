@@ -299,7 +299,7 @@ function TowerBoard.new(parent, options)
 	local serverTimeNow = workspace:GetServerTimeNow()
 	local _, v8 = CampEvent.state(serverTimeNow)
 	local v9 = v8 or CampEvent.lastEnded(serverTimeNow)
-	object.endsAt = v9 and v9.endsAt
+	object.endsAt = v9 and v9.endsAt - CampEvent.studioShift()
 	object.label = `HOLIDAY {not (v9 and v9.opensAt) and "" or os.date("!%Y", v9.opensAt)}`
 	object.ends.Text = object.label
 	object:update()

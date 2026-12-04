@@ -175,13 +175,7 @@ function PlayPicker:createCard(parent, data, p: number, p2: number, p3: number)
 		end
 	end)
 	parent2.SelectionGained:Connect(function()
-		Kit.tween(create2, 0.12, { Scale = 1.04 })
-		create.Color = color2
-		create.Thickness = 5
-
-		for k, v7 in v6 do
-			v7.Transparency = 0.35 + k * 0.2
-		end
+		hover(true)
 	end)
 	parent2.SelectionLost:Connect(function()
 		Kit.tween(create2, 0.12, { Scale = 1 })
@@ -193,13 +187,7 @@ function PlayPicker:createCard(parent, data, p: number, p2: number, p3: number)
 		end
 	end)
 	parent2.MouseButton1Down:Connect(function()
-		Kit.tween(create2, 0.12, { Scale = 1.04 })
-		create.Color = color2
-		create.Thickness = 5
-
-		for k, v7 in v6 do
-			v7.Transparency = 0.35 + k * 0.2
-		end
+		hover(true)
 	end)
 	parent2.Activated:Connect(function()
 		Sounds.play("UIClick")

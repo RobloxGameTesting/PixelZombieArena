@@ -539,7 +539,8 @@ function Crates.isOpen(data, p: number)
 	if data and data.event then
 		for _, item in CampEvent.list do
 			if item.id == data.event then
-				return item.opensAt <= p and (item.released or CampEvent.studioOpen()) or CampEvent.studioOpen()
+				return p + CampEvent.studioShift() >= item.opensAt and (item.released or CampEvent.studioOpen())
+					or CampEvent.studioOpen()
 			end
 		end
 
@@ -704,7 +705,7 @@ function Crates.eventOver(p, p2: number): boolean
 
 	for _, item in CampEvent.list do
 		if item.id == p.event then
-			return item.endsAt <= p2
+			return p2 + CampEvent.studioShift() >= item.endsAt
 		end
 	end
 

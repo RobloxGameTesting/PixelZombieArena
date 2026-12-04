@@ -106,6 +106,7 @@ local color13 = Color3.fromRGB(12, 8, 20)
 local color14 = Color3.fromRGB(255, 208, 84)
 local guide = color.guide
 local color15 = Color3.fromRGB(155, 122, 224)
+
 local v12 = { small = "NODE", big = "BIG NODE", synergy = "SYNERGY", keystone = "KEYSTONE" }
 local v13 = {
 	small = Color3.fromRGB(96, 104, 130),
@@ -929,8 +930,8 @@ local function setShape(p, backgroundColor: Color3, value: number?) -- 5 equival
 	end
 end
 
-local function nodeIcon(k: string, id: string) -- 1 equivalent call inferred from this helper
-	local formatted = `mastery_{k}_{id}`
+local function nodeIcon(p: string, id: string) -- 1 equivalent call inferred from this helper
+	local formatted = `mastery_{p}_{id}`
 
 	if PixelUi.sprite(`icon_{formatted}`) then
 		return formatted
@@ -947,12 +948,12 @@ end
 local MasteryTree = {}
 MasteryTree.__index = MasteryTree
 
-function MasteryTree.new(parent, lobbyView)
+function MasteryTree.new(warmParent, lobbyView)
 	local object3 = setmetatable({}, MasteryTree)
 	local full = ClassSelect.on()
 
 	if full then
-		parent = FullScreen.layer("MasteryScreen", parent, lobbyView.connections)
+		warmParent = FullScreen.layer("MasteryScreen", warmParent, lobbyView.connections)
 	end
 
 	setLayout(Kit.isTouch()) -- inferred equivalent call
@@ -968,10 +969,9 @@ function MasteryTree.new(parent, lobbyView)
 	object3.nodeViews = {}
 
 	if full then
-		object3.shop = object3:createFullShell(parent)
-		object3.backdrop = FullScreen.backdrop(object3.shop.root, 0)
+		object3.shop = object3:createFullShell(warmParent)
 	else
-		object3.shop = ShopParts.window(parent, {
+		object3.shop = ShopParts.window(warmParent, {
 			Name = "MasteryTree",
 			Title = "Mastery",
 			Icon = "classSurvivor",
@@ -984,43 +984,39 @@ function MasteryTree.new(parent, lobbyView)
 		})
 	end
 
-	local body = object3.shop.body
-	object3:createHeader()
-	object3:createBoard(body)
-	object3:createPanel(body)
-	object3:bindInput()
+	object3.warmParent = warmParent
+	object3.warmed = {}
+	object3:warmTree(lobbyView.profile and lobbyView.profile.class or "Survivor")
 
-	if full then
-		local function relayout() -- 1 equivalent call inferred from this helper
-			object3:layoutFull()
-		end
-		local layerCollector = object3.shop.root:FindFirstAncestorWhichIsA("LayerCollector")
-
-		for _, v17 in {
-			object3.shop.root:GetPropertyChangedSignal("AbsoluteSize"),
-			layerCollector:GetPropertyChangedSignal("AbsoluteSize"),
-			GuiService:GetPropertyChangedSignal("TopbarInset")
-		} do
-			table.insert(lobbyView.connections, v17:Connect(relayout))
-		end
-
-		relayout() -- inferred equivalent call
-	end
-
-	for k, tree in Mastery.trees do
-		local node = tree.nodes[1]
-
-		if node then
-			Kit.icon(nodeIcon(k, node.id), { -- inferred equivalent call
-				Name = `MasteryArtWarm{k}`,
-				Size = UDim2.fromOffset(2, 2),
-				ImageTransparency = 0.98,
-				Parent = parent
-			})
-		end
+	if RunService:IsStudio() and workspace:GetAttribute("EagerLoadOld") == true then
+		object3:warmAll()
+		object3:build()
 	end
 
 	return object3
+end
+
+function MasteryTree:warmTree(p: string)
+	local tree = Mastery.trees[p]
+	local v17 = tree and tree.nodes[1]
+
+	if not v17 or self.warmed[p] then
+		return
+	end
+
+	self.warmed[p] = true
+	Kit.icon(nodeIcon(p, v17.id), { -- inferred equivalent call
+		Name = `MasteryArtWarm{p}`,
+		Size = UDim2.fromOffset(2, 2),
+		ImageTransparency = 0.98,
+		Parent = self.warmParent
+	})
+end
+
+function MasteryTree:warmAll()
+	for k in Mastery.trees do
+		self:warmTree(k)
+	end
 end
 
 function MasteryTree:createFullShell(parent)
@@ -1319,24 +1315,24 @@ function MasteryTree:fitHeaderRow()
 	end
 
 	local v18 = not self.levelMaxed
-	local v19 = self.barText.AbsoluteSize.X / scale + (not v18 and 0 or (v8 and 29 or 22) + 12)
+	local v19 = self.barText.AbsoluteSize.X / scale + (v8 and 29 or 22) + 12
 	local v20 = self.levelText.AbsoluteSize.X / scale + 12 + 204 + 12 + self.xpCard.AbsoluteSize.X / scale
-	local visible = v20 + 12 + v19 <= shell.rowRoom
+	local v21 = v20 + (not v18 and 0 or 12 + v19) <= shell.rowRoom
 
-	local v21 = math.floor(visible and 204 or math.clamp(204 - (v20 - shell.rowRoom), 84, 204))
+	local v22 = math.floor(v21 and 204 or math.clamp(204 - (v20 - shell.rowRoom), 84, 204))
 
-	if self.bar.Size.X.Offset ~= v21 then
-		self.bar.Size = UDim2.fromOffset(v21, 20)
+	if self.bar.Size.X.Offset ~= v22 then
+		self.bar.Size = UDim2.fromOffset(v22, 20)
 	end
+
+	local visible = v21 and v18
 
 	if self.barText.Visible ~= visible then
 		self.barText.Visible = visible
 	end
 
-	local visible2 = visible and v18
-
-	if self.nextIcon.Visible ~= visible2 then
-		self.nextIcon.Visible = visible2
+	if self.nextIcon.Visible ~= visible then
+		self.nextIcon.Visible = visible
 	end
 end
 
@@ -1772,19 +1768,53 @@ function MasteryTree:createXpPass(parent)
 			end)
 		end
 
+		local v20 = false
+		local nows = {}
+		local v21 = 0
 		local function refit()
-			self:fitHeaderRow()
-			self:placeXpHit()
+			if v20 or os.clock() < v21 then
+				return
+			end
+
+			v20 = true
+			task.defer(function()
+				v20 = false
+
+				if not v18.Parent then
+					return
+				end
+
+				local now = os.clock()
+				table.insert(nows, now)
+
+				while nows[1] and now - nows[1] > 1 do
+					table.remove(nows, 1)
+				end
+
+				if #nows > 30 then
+					table.clear(nows)
+					v21 = now + 1
+					task.delay(1.05, function()
+						if v18.Parent then
+							self:fitHeaderRow()
+							self:placeXpHit()
+						end
+					end)
+				else
+					self:fitHeaderRow()
+					self:placeXpHit()
+				end
+			end)
 		end
 
-		for _, v20 in {
+		for _, v22 in {
 			v18:GetPropertyChangedSignal("AbsoluteSize"),
 			v18:GetPropertyChangedSignal("AbsolutePosition"),
 			self.levelText:GetPropertyChangedSignal("AbsoluteSize"),
 			self.barText:GetPropertyChangedSignal("AbsoluteSize"),
 			shell.title:GetPropertyChangedSignal("AbsoluteSize")
 		} do
-			table.insert(self.lobbyView.connections, v20:Connect(refit))
+			table.insert(self.lobbyView.connections, v22:Connect(refit))
 		end
 	end
 
@@ -2199,6 +2229,8 @@ function MasteryTree:createPanel(parent)
 					SortOrder = Enum.SortOrder.LayoutOrder
 				}) }
 		)
+	else
+		parent3 = nil
 	end
 
 	local v23 = {
@@ -2343,6 +2375,51 @@ function MasteryTree:createPanel(parent)
 
 	v25.Parent = parent3 or parent2
 	self.branchText = label2(v25)
+
+	if parent3 then
+		self.pickDot = Kit.label({
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+			FontFace = font.heavy,
+			Text = "·",
+			TextSize = v8 and 27 or 19,
+			TextColor3 = color.textDim,
+			LayoutOrder = 4,
+			Visible = false,
+			Parent = parent3
+		})
+
+		self.pickText = Kit.label({
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+			FontFace = font.heavy,
+			Text = "",
+			TextSize = v8 and 27 or 19,
+			Outline = 1.5,
+			LayoutOrder = 5,
+			Visible = false,
+			Parent = parent3
+		})
+
+		local uiListLayout = parent3:FindFirstChildOfClass("UIListLayout")
+		local metaFit = Create("UIScale", { Parent = parent3 })
+		local function fitMeta()
+			local x = parent3.AbsoluteSize.X
+			local x2 = uiListLayout.AbsoluteContentSize.X
+
+			if x > 0 and x2 > 0 then
+				local scale = math.floor(x / x2 * 100) / 100
+
+				if scale < 1 and scale < metaFit.Scale - 0.005 then
+					metaFit.Scale = scale
+				end
+			end
+		end
+		uiListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitMeta)
+		parent3:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitMeta)
+		self.metaFit = metaFit
+	end
+
 	local v26 = full and 110 or 134
 	local v27
 
@@ -4252,7 +4329,17 @@ function MasteryTree:refreshPanel()
 	self.resetButton.setText(v20 and "Sure?" or "Reset")
 	self.resetButton.setKind(v20 and "danger" or "secondary")
 
-	self.levelText.Text = `Lv {summary.level}`
+	self.levelText.RichText = true
+	local levelText = self.levelText
+	local text
+
+	if summary.xpNext > 0 then
+		text = `Lv {summary.level}<font color="#8c93b4"> / {Mastery.maxLevel}</font>`
+	else
+		text = `Lv {summary.level} <font color="#ffd65c">· MAX</font>`
+	end
+
+	levelText.Text = text
 
 	if summary.xpNext > 0 then
 		self.barFill.Size = UDim2.fromScale(math.clamp(summary.xpInLevel / summary.xpNext, 0, 1), 1)
@@ -4260,8 +4347,12 @@ function MasteryTree:refreshPanel()
 		self.nextIcon.Visible = true
 	else
 		self.barFill.Size = UDim2.fromScale(1, 1)
-		self.barText.Text = "Max level"
+		self.barText.Text = ""
 		self.nextIcon.Visible = false
+	end
+
+	if not self.full then
+		self.barText.Visible = summary.xpNext > 0
 	end
 
 	if self.full then
@@ -4324,15 +4415,15 @@ function MasteryTree:refreshPanel()
 		self.nodeName.Text = v23 and "???" or v21.name
 		local branchName = tree.branchNames[v21.branch]
 		local branchText = self.branchText
-		local text
+		local text2
 
 		if v21.partner then
-			text = `{branchName} + {tree.branchNames[v21.partner]} · {v21.branch}`
+			text2 = `{branchName} + {tree.branchNames[v21.partner]} · {v21.branch}`
 		else
-			text = `{branchName} · {v21.branch}`
+			text2 = `{branchName} · {v21.branch}`
 		end
 
-		branchText.Text = text
+		branchText.Text = text2
 
 		local branchText2 = self.branchText
 		local v25
@@ -4345,6 +4436,7 @@ function MasteryTree:refreshPanel()
 
 		branchText2.TextColor3 = v25:Lerp(color2, 0.2)
 
+		self:setPick(v21)
 		self.descText.Text = v22 and "A hidden keystone. Learn the node before it to find out what it is."
 			or v23 and "A hidden node. Learn the node before it to find out what it is."
 			or v21.text
@@ -4360,11 +4452,11 @@ function MasteryTree:refreshPanel()
 			end
 		end
 
-		local text2 = count == 1 and "Learn it to open 1 new node"
+		local text3 = count == 1 and "Learn it to open 1 new node"
 			or not (count > 1) and ""
 			or `Learn it to open {count} new nodes`
 
-		self.revealText.Text = text2
+		self.revealText.Text = text3
 		self:hideEmptyLines()
 
 		local costChip = self.costChip
@@ -4383,9 +4475,27 @@ function MasteryTree:refreshPanel()
 		self.lockCard.Visible = false
 
 		if state == "learned" then
-			learnButton.setText("LEARNED")
-			learnButton.setEnabled(false)
-			self:setReason(nil, "")
+			local canRemove = Mastery.canRemove
+			local v26, v27
+
+			if canRemove then
+				v26, v27 = canRemove(tree, picks, v21)
+			else
+				v26 = true
+			end
+
+			learnButton.setText("REMOVE")
+			learnButton.setKind("secondary")
+			learnButton.setEnabled(v26 == true)
+
+			if v26 then
+				self:setReason(
+					color8:Lerp(color2, 0.4),
+					v21.cost == 1 and "Free · get 1 point back" or `Free · get {v21.cost} points back`
+				)
+			else
+				self:setReason(color9, v27 or "Other nodes need this one. Remove them first.")
+			end
 		else
 			local canLearn, v26, v27 = Mastery.canLearn(tree, picks, seen, v21, summary.level)
 			learnButton.setText("LEARN")
@@ -4445,6 +4555,7 @@ function MasteryTree:refreshPanel()
 		self.nodeName.Text = class.name
 		self.branchText.Text = `{tree.branches.Q} · {tree.branches.E} · {tree.branches.R}`
 		self.branchText.TextColor3 = color.textDim
+		self:setPick(nil)
 		self.descText.Text = "Pick a node to see what it does. Learn nodes to make your skills stronger."
 		self.effectText.Text = ""
 		self.weakText.Text = ""
@@ -4453,9 +4564,57 @@ function MasteryTree:refreshPanel()
 		self:hideEmptyLines()
 		self:setReason(nil, "")
 		learnButton.setText("LEARN")
+		learnButton.setKind("primary")
 		learnButton.setEnabled(false)
 		self.costChip.Visible = false
 		self.lockCard.Visible = false
+	end
+end
+
+function MasteryTree:setPick(p)
+	local v17 = nil
+	local textColor = color.accent
+
+	if p and p.kind == "keystone" and not self.picks[p.id] then
+		local count = 0
+
+		for _, node in self.tree.nodes do
+			if node.kind == "keystone" then
+				count += 1
+			end
+		end
+
+		local keystones = Mastery.rulesOf().keystones
+		local _, _, v18 = Mastery.spentOf(self.tree, self.picks)
+
+		if keystones < count then
+			if keystones <= v18 then
+				v17 = `{v18}/{keystones} picked`
+			else
+				v17 = `Pick {keystones} of {count}`
+			end
+
+			if keystones <= v18 then
+				textColor = color.textDim
+			else
+				textColor = color.accent
+			end
+		end
+	end
+
+	if self.pickText then
+		self.pickText.Text = v17 or ""
+		self.pickText.TextColor3 = textColor
+		self.pickText.Visible = v17 ~= nil
+		self.pickDot.Visible = v17 ~= nil
+		local formatted = `{self.kindText.Text}|{self.branchText.Text}|{v17 or ""}`
+
+		if formatted ~= self.metaKey then
+			self.metaKey = formatted
+			self.metaFit.Scale = 1
+		end
+	elseif v17 then
+		self.branchText.Text = `{self.branchText.Text} · {v17}`
 	end
 end
 
@@ -4571,7 +4730,19 @@ end
 function MasteryTree:onLearn()
 	local selected = self.selected
 
-	if not selected or selected == "root" then
+	if
+		not selected
+		or selected == "root"
+		or selected == self.lastPressId and self.time - (self.lastPressAt or -1) < 0.5
+	then
+		return
+	end
+
+	self.lastPressId = selected
+	self.lastPressAt = self.time
+
+	if self.picks and self.picks[selected] then
+		self.lobbyView:masteryRequest("Remove", { class = self.classId, node = selected })
 		return
 	end
 
@@ -4906,7 +5077,7 @@ function MasteryTree:reveal(list, duration: number)
 	end)
 end
 
-function MasteryTree:resetDrain(options)
+function MasteryTree:resetDrain(options, flag: boolean?)
 	local spots = self.spots
 	local count = 0
 
@@ -4921,27 +5092,45 @@ function MasteryTree:resetDrain(options)
 		local v17 = math.min(count * 0.03, 0.4)
 		task.delay(v17, function()
 			local v18 = glow(self.fxLayer, spot.x, spot.y, 60, Color3.fromRGB(255, 160, 60), 0.9, 44)
-			Kit.tween(
-				v18,
-				0.45,
-				{
-					Position = UDim2.fromOffset(1300, 1200),
-					Size = UDim2.fromOffset(22, 22),
-					ImageTransparency = 0.3
-				},
-				Enum.EasingStyle.Quad,
-				Enum.EasingDirection.In
-			)
+
+			if flag then
+				Kit.tween(
+					v18,
+					0.45,
+					{ Size = UDim2.fromOffset(110, 110), ImageTransparency = 1 },
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.Out
+				)
+			else
+				Kit.tween(
+					v18,
+					0.45,
+					{
+						Position = UDim2.fromOffset(1300, 1200),
+						Size = UDim2.fromOffset(22, 22),
+						ImageTransparency = 0.3
+					},
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.In
+				)
+			end
+
 			task.delay(0.47, function()
 				v18:Destroy()
 			end)
 		end)
 	end
 
-	if Sounds.has("MasteryReset") then
+	if flag then
+		Sounds.play("UIClick", 1, 0.85)
+	elseif Sounds.has("MasteryReset") then
 		Sounds.play("MasteryReset", 1)
 	else
 		Sounds.play("Disintegrate", 1, 0.7)
+	end
+
+	if flag then
+		return
 	end
 
 	task.delay(math.min(count * 0.03, 0.4) + 0.45, function()
@@ -4972,6 +5161,10 @@ function MasteryTree:onResult(data)
 	if data.kind == "MasteryReset" then
 		self:centerOn(1300, 1000)
 		self:resetDrain(self.lastPicks)
+	elseif data.kind == "MasteryRemove" then
+		if typeof(data.id) == "string" then
+			self:resetDrain({ [data.id] = true }, true)
+		end
 	else
 		local v17 = data.kind == "MasteryAuto"
 		local v18
@@ -5055,12 +5248,51 @@ function MasteryTree:setProfile(profile)
 	end
 end
 
+function MasteryTree:build()
+	if self.built then
+		return
+	end
+
+	self.built = true
+	local lobbyView = self.lobbyView
+
+	if self.full then
+		self.backdrop = FullScreen.backdrop(self.shop.root, 0)
+	end
+
+	local body = self.shop.body
+	self:createHeader()
+	self:createBoard(body)
+	self:createPanel(body)
+	self:bindInput()
+
+	if self.full then
+		local function relayout() -- 1 equivalent call inferred from this helper
+			self:layoutFull()
+		end
+		local layerCollector = self.shop.root:FindFirstAncestorWhichIsA("LayerCollector")
+
+		for _, v17 in {
+			self.shop.root:GetPropertyChangedSignal("AbsoluteSize"),
+			layerCollector:GetPropertyChangedSignal("AbsoluteSize"),
+			GuiService:GetPropertyChangedSignal("TopbarInset")
+		} do
+			table.insert(lobbyView.connections, v17:Connect(relayout))
+		end
+
+		relayout() -- inferred equivalent call
+	end
+end
+
 function MasteryTree:open(p: string?)
 	local classId = p or self.profile.class
 
 	if not Mastery.treeOf(classId) then
 		return
 	end
+
+	self:build()
+	self:warmAll()
 
 	if classId ~= self.classId then
 		self.selected = nil

@@ -348,7 +348,7 @@ end
 
 function FirstWeekWindow.opensText(p: number)
 	if p <= 0 then
-		return "Opens after a match"
+		return "Opening..."
 	end
 
 	return `Opens in {FirstWeekWindow.timeText(p)}`
@@ -380,6 +380,42 @@ end
 
 function FirstWeekWindow:leftNow(p)
 	return (math.max(0, (p.left or 0) - (os.clock() - self.clockAt)))
+end
+
+local function goTo(lobbyView, stat: string?)
+	if stat == "gunUpgrade" or stat == "skillUpgrade" then
+		return function()
+			lobbyView:openMenu("UpgradeShop", stat)
+		end
+	end
+
+	if stat == "otherClass" then
+		return function()
+			lobbyView:openMenu("ClassShop")
+		end
+	elseif stat == "dailyQuests" then
+		return function()
+			lobbyView:openMenu("Quests", "Daily")
+		end
+	elseif stat == "raid" then
+		return function()
+			local openMenu = lobbyView:getOpenMenu()
+
+			if openMenu then
+				openMenu:close()
+			end
+
+			lobbyView:goToRaid()
+		end
+	end
+
+	if stat == "wave" or stat == "hardWave" or stat == "skills" or stat == "squad" or stat == "ult" then
+		return function()
+			lobbyView:play()
+		end
+	end
+
+	return nil
 end
 
 function FirstWeekWindow:goalRow(parent, data, p: number, p2: number, callback)
@@ -591,6 +627,24 @@ function FirstWeekWindow:goalRow(parent, data, p: number, p2: number, callback)
 			Outline = 2,
 			Parent = parent2
 		})
+	else
+		local v13 = data.open and not (data.done or text) and goTo(self.lobbyView, v7 and v7.stat)
+
+		if v13 then
+			Kit.button({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -16, 0.5, 0),
+				Size = UDim2.fromOffset(150, 60),
+				Kind = "primary",
+				Text = "Go",
+				TextSize = 28,
+				OnClick = function()
+					Sounds.play("UIOpen", 0.6)
+					v13()
+				end,
+				Parent = parent2
+			})
+		end
 	end
 end
 

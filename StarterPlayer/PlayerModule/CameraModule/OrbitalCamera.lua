@@ -1,7 +1,6 @@
 local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))
 local userFlag = CommonUtils.get("FlagUtil").getUserFlag("UserFixOrbitalCameraAzimuth")
 
-require(script.Parent:WaitForChild("CameraUtils"))
 local CameraInput = require(script.Parent:WaitForChild("CameraInput"))
 
 local Players = game:GetService("Players")

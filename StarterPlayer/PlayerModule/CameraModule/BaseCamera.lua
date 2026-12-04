@@ -5,7 +5,6 @@ local UserGameSettings = UserSettings():GetService("UserGameSettings")
 
 local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))
 local connectionUtil = CommonUtils.get("ConnectionUtil")
-CommonUtils.get("FlagUtil")
 
 local CameraUtils = require(script.Parent:WaitForChild("CameraUtils"))
 local ZoomController = require(script.Parent:WaitForChild("ZoomController"))

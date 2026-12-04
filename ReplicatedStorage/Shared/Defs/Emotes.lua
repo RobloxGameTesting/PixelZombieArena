@@ -1,3 +1,5 @@
+local Thumbs = require(script.Parent.Thumbs)
+
 local Emotes = {
 	gap = 0.6,
 	list = {
@@ -7,7 +9,15 @@ local Emotes = {
 		{ id = "Yay", name = "Yay!", icon = "emoteYay", color = Color3.fromRGB(255, 160, 64) },
 		{ id = "Cry", name = "Cry", icon = "emoteCry", color = Color3.fromRGB(100, 175, 255) },
 		{ id = "Angry", name = "Angry", icon = "emoteAngry", color = Color3.fromRGB(255, 90, 72) },
-		{ id = "Huh", name = "Huh?", icon = "emoteHuh", color = Color3.fromRGB(130, 235, 190) }
+		{ id = "Huh", name = "Huh?", icon = "emoteHuh", color = Color3.fromRGB(130, 235, 190) },
+		{
+			id = "ThumbsUp",
+			name = "Thumbs Up",
+			icon = "emoteThumb",
+			color = Color3.new(1, 1, 1),
+			textColor = Color3.fromRGB(255, 196, 70),
+			thumbs = Thumbs.emoteAt
+		}
 	},
 	byId = {}
 }

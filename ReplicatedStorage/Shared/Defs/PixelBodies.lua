@@ -9,6 +9,7 @@ return {
 	Giant = { top = -164, bottom = 58 },
 	FrostGiant = { top = -149, bottom = 51 },
 	Leaper = { top = -160, bottom = 60 },
+	SandPharaoh = { top = -196, bottom = 44 },
 	Wrecker = { top = -169, bottom = 56 },
 	Junker = { top = -71, bottom = 18 },
 	ScrapRat = { top = -71, bottom = 16 },
@@ -17,8 +18,17 @@ return {
 	PlatedBrute = { top = -102, bottom = 29 },
 	DumpsterHauler = { top = -136, bottom = 36 },
 	TrainingDummy = { top = -80, bottom = 0 },
+	SmallDummy = { top = -69, bottom = 0 },
 	Rotwing = { top = -89, bottom = -38 },
 	ScrapRotwing = { top = -89, bottom = -38 },
 	ScrapBurrower = { top = -89, bottom = 16 },
-	Burrower = { top = -89, bottom = 16 }
+	Burrower = { top = -89, bottom = 16 },
+	Mummy = { top = -73, bottom = 18 },
+	SandRunner = { top = -78, bottom = 16 },
+	SandSpitter = { top = -67, bottom = 16 },
+	DustJar = { top = -66, bottom = 20 },
+	TombBrute = { top = -89, bottom = 29 },
+	CoffinHauler = { top = -125, bottom = 34 },
+	DustWing = { top = -89, bottom = -38 },
+	SandBurrower = { top = -100, bottom = 18 }
 }

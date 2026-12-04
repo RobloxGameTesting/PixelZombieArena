@@ -94,7 +94,7 @@ function GearLevels.at(p: string, value: number?)
 end
 
 function GearLevels.upgradePrice(p, p2: number)
-	return Guns.rarities[p.rarity].upgradeBase * (Guns.upgradeLevelScale[p2 + 1] or p2 + 1)
+	return Guns.rarities[p.rarity].upgradeBase * Guns.upgradeScale(p2)
 end
 
 function GearLevels.classOf(p: string, p2)

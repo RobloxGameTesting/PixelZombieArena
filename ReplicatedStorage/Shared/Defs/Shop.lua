@@ -37,7 +37,15 @@ Shop.supply = {
 	pickupRadius = 36,
 	distance = { 220, 560 },
 	healChance = 0.5,
-	heal = 0.25
+	heal = 0.25,
+	battery = {
+		fromWave = 30,
+		mix = { heal = 0.5, diamonds = 0.25, battery = 0.25 },
+		gain = 15,
+		deepFrom = 100,
+		deepGain = 25,
+		maxOnGround = 1
+	}
 }
 
 function Shop.supplyDiamonds(p: number)

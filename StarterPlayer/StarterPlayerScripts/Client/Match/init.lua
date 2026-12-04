@@ -1,8 +1,8 @@
-local v = game:GetService("ReplicatedStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Weekend
 
-if v.Shared.Defs:FindFirstChild("Weekend") then
-	Weekend = require(v.Shared.Defs.Weekend)
+if ReplicatedStorage.Shared.Defs:FindFirstChild("Weekend") then
+	Weekend = require(ReplicatedStorage.Shared.Defs.Weekend)
 else
 	Weekend = nil
 end
@@ -11,33 +11,34 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local isStudio = RunService:IsStudio()
 
-local Achievements = require(v.Shared.Defs.Achievements)
-local Cards = require(v.Shared.Defs.Cards)
-local Classes = require(v.Shared.Defs.Classes)
-local Difficulty = require(v.Shared.Defs.Difficulty)
-local Emotes = require(v.Shared.Defs.Emotes)
-local v2 = require(v.Shared.Defs.Poison)
-local Enemies = require(v.Shared.Defs.Enemies)
-local Gear = require(v.Shared.Defs.Gear)
-local GearLevels = require(v.Shared.GearLevels)
-local Mastery = require(v.Shared.Defs.Mastery)
-local Pets = require(v.Shared.Defs.Pets)
-local GunFeel = require(v.Shared.GunFeel)
-local Guns = require(v.Shared.Defs.Guns)
-local MapGeometry = require(v.Shared.MapGeometry)
-local Maps = require(v.Shared.Defs.Maps)
-local Net = require(v.Shared.Net)
-local Onboarding = require(v.Shared.Defs.Onboarding)
-local Waves = require(v.Shared.Defs.Waves)
-local PixelBodies = require(v.Shared.Defs.PixelBodies)
-local Player = require(v.Shared.Defs.Player)
-local Shop = require(v.Shared.Defs.Shop)
-local Rescue = require(v.Shared.Defs.Rescue)
-local Raid = require(v.Shared.Defs.Raid)
-local Ultimates = require(v.Shared.Defs.Ultimates)
-local Snapshot = require(v.Shared.Snapshot)
-local Store = require(v.Shared.Defs.Store)
-local Stats = require(v.Shared.Stats)
+local Achievements = require(ReplicatedStorage.Shared.Defs.Achievements)
+local Cards = require(ReplicatedStorage.Shared.Defs.Cards)
+local Classes = require(ReplicatedStorage.Shared.Defs.Classes)
+local Difficulty = require(ReplicatedStorage.Shared.Defs.Difficulty)
+local Emotes = require(ReplicatedStorage.Shared.Defs.Emotes)
+local Poison = require(ReplicatedStorage.Shared.Defs.Poison)
+local Enemies = require(ReplicatedStorage.Shared.Defs.Enemies)
+local Gear = require(ReplicatedStorage.Shared.Defs.Gear)
+local GearLevels = require(ReplicatedStorage.Shared.GearLevels)
+local Mastery = require(ReplicatedStorage.Shared.Defs.Mastery)
+local Pets = require(ReplicatedStorage.Shared.Defs.Pets)
+local GunFeel = require(ReplicatedStorage.Shared.GunFeel)
+local Guns = require(ReplicatedStorage.Shared.Defs.Guns)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
+local MapGeometry = require(ReplicatedStorage.Shared.MapGeometry)
+local Maps = require(ReplicatedStorage.Shared.Defs.Maps)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Onboarding = require(ReplicatedStorage.Shared.Defs.Onboarding)
+local Waves = require(ReplicatedStorage.Shared.Defs.Waves)
+local PixelBodies = require(ReplicatedStorage.Shared.Defs.PixelBodies)
+local Player = require(ReplicatedStorage.Shared.Defs.Player)
+local Shop = require(ReplicatedStorage.Shared.Defs.Shop)
+local Rescue = require(ReplicatedStorage.Shared.Defs.Rescue)
+local Raid = require(ReplicatedStorage.Shared.Defs.Raid)
+local Ultimates = require(ReplicatedStorage.Shared.Defs.Ultimates)
+local Snapshot = require(ReplicatedStorage.Shared.Snapshot)
+local Store = require(ReplicatedStorage.Shared.Defs.Store)
+local Stats = require(ReplicatedStorage.Shared.Stats)
 
 local Create = require(script.Parent.UI.Create)
 local HolidayDeco = require(script.Parent.UI.HolidayDeco)
@@ -58,9 +59,9 @@ local PlayerList = require(script.Parent.UI.PlayerList)
 local Pool = require(script.Parent.Util.Pool)
 local SnapLerp = require(script.Parent.Util.SnapLerp)
 local Purchases = require(script.Parent.Purchases)
-local Profiler = require(v.Shared.Util.Profiler)
-local PixelBody = require(v.Shared.Util.PixelBody)
-local withCommas = require(v.Shared.Util.withCommas)
+local Profiler = require(ReplicatedStorage.Shared.Util.Profiler)
+local PixelBody = require(ReplicatedStorage.Shared.Util.PixelBody)
+local withCommas = require(ReplicatedStorage.Shared.Util.withCommas)
 local FirstWeekWindow = require(script.Parent.UI.FirstWeekWindow)
 local ResultScreen = require(script.Parent.UI.ResultScreen)
 local Recoil = require(script.Parent.Pixel.Recoil)
@@ -83,6 +84,8 @@ local Crosshair = require(script.Crosshair)
 local DashViews = require(script.DashViews)
 local DojoViews = require(script.DojoViews)
 local BeamViews = require(script.BeamViews)
+local GunLoops = require(script.GunLoops)
+local SoloPause = require(script.SoloPause)
 local DroneViews = require(script.DroneViews)
 local PetSkillViews = require(script.PetSkillViews)
 local DropViews = require(script.DropViews)
@@ -119,7 +122,8 @@ local ShipView = require(script.ShipView)
 local SubwayView = require(script.SubwayView)
 local StructureViews = require(script.StructureViews)
 
-local wave = Style.color.wave
+local v = {}
+v.WAVE_COLOR = Style.color.wave
 
 local function themeColor(p) -- 2 equivalent calls inferred from this helper
 	local color = p.color
@@ -128,57 +132,59 @@ local function themeColor(p) -- 2 equivalent calls inferred from this helper
 		return (Color3.fromRGB(color[1], color[2], color[3]))
 	end
 
-	return wave
+	return v.WAVE_COLOR
 end
 
-local deny = Style.color.deny
-local clear = Style.color.clear
-local color = Color3.fromRGB(255, 220, 60)
-local clear2 = Style.color.clear
+v.BOSS_COLOR = Style.color.deny
+v.CLEAR_COLOR = Style.color.clear
+v.WAVE_CLEAR_COLOR = Color3.fromRGB(255, 220, 60)
+v.SURVIVED_COLOR = Style.color.clear
 
-local alert = Style.color.alert
-local revive = Style.color.revive
-local buy = Style.color.buy
-local deny2 = Style.color.deny
-local color2 = Color3.fromRGB(255, 70, 70)
-local selected = Style.color.selected
-local color3 = Color3.fromRGB(180, 170, 150)
+v.ALERT_COLOR = Style.color.alert
+v.REVIVE_COLOR = Style.color.revive
+v.BUY_COLOR = Style.color.buy
+v.DENY_COLOR = Style.color.deny
+v.BLOOD_MOON_COLOR = Color3.fromRGB(255, 70, 70)
+v.UNLOCK_COLOR = Style.color.selected
+v.PLACE_DUST = Color3.fromRGB(180, 170, 150)
 
-local color4 = Color3.new(1, 1, 1)
+v.LAST_KILL_FLASH = Color3.new(1, 1, 1)
 
-local color5 = Color3.new(1, 1, 1)
+v.MARKER_COLOR = Color3.new(1, 1, 1)
 
-local color6 = Color3.fromRGB(255, 120, 110)
+v.LOCK_TRACER = Color3.fromRGB(255, 120, 110)
 
-local color7 = Color3.fromRGB(255, 252, 236)
+v.RAIL_CORE = Color3.fromRGB(255, 252, 236)
 
-local selected2 = Style.color.selected
-local color8 = Color3.fromRGB(255, 214, 96)
+v.STORE_COLOR = Style.color.selected
+v.REVIVE_RING = Color3.fromRGB(255, 214, 96)
 
-local color9 = Color3.fromRGB(120, 240, 150)
+v.HEAL_COLOR = Color3.fromRGB(120, 240, 150)
 
-local color10 = Color3.fromRGB(255, 255, 255)
+v.SHIELD_WHITE = Color3.fromRGB(255, 255, 255)
 
-local color11 = Color3.fromRGB(255, 230, 140)
-local color12 = Color3.fromRGB(255, 150, 60)
-local color13 = Color3.fromRGB(255, 200, 90)
-local color14 = Color3.fromRGB(220, 220, 235)
+v.CARD_BOUNCE_SPARK = Color3.fromRGB(255, 230, 140)
+v.PERK_ARC = Reforge.byId.Shock.color
 
-local color15 = Color3.fromRGB(150, 150, 160)
+v.CARD_LINK_COLOR = Color3.fromRGB(255, 150, 60)
+v.DRILL_SPARK = Color3.fromRGB(255, 200, 90)
+v.TIME_COLOR = Color3.fromRGB(220, 220, 235)
 
-local color16 = Color3.fromRGB(255, 214, 90)
+v.WARP_WASH = Color3.fromRGB(150, 150, 160)
 
-local color17 = Color3.fromRGB(120, 210, 255)
+v.MASTERY_GOLD = Color3.fromRGB(255, 214, 90)
 
-local color18 = Color3.fromRGB(90, 230, 130)
+v.MASTERY_UP_COLOR = Color3.fromRGB(120, 210, 255)
 
-local color19 = Color3.fromRGB(150, 222, 255)
+v.HEAL_TINT = Color3.fromRGB(90, 230, 130)
 
-local gas = v2.colors.gas
+v.FROST_TINT = Color3.fromRGB(150, 222, 255)
 
-local color20 = Color3.fromRGB(170, 230, 255)
+v.OUTBREAK_TINT = Poison.colors.gas
 
-local v3 = {
+v.ICE_COLOR = Color3.fromRGB(170, 230, 255)
+
+local v2 = {
 	color = Color3.fromRGB(190, 235, 255),
 	edgeColor = Color3.fromRGB(120, 200, 245),
 	fill = 0.22,
@@ -188,7 +194,7 @@ local v3 = {
 	highlight = Color3.fromRGB(222, 245, 255)
 }
 
-local v4 = {
+local v3 = {
 	color = Color3.fromRGB(236, 248, 255),
 	edgeColor = Color3.fromRGB(236, 248, 255),
 	fill = 0.5,
@@ -197,17 +203,17 @@ local v4 = {
 	ratio = 0.75
 }
 
-local color21 = Color3.fromRGB(180, 235, 255)
+v.SNOW_GLOW_COLOR = Color3.fromRGB(180, 235, 255)
 
-local color22 = Color3.fromRGB(150, 222, 255)
+v.FREEZE_GLOW = Color3.fromRGB(150, 222, 255)
 
-local color23 = Color3.fromRGB(255, 96, 84)
+v.MARKER_BLOCKED = Color3.fromRGB(255, 96, 84)
 
 local PlayerFlag = Snapshot.PlayerFlag
-v = Gear.AutoTurret
-v2 = Gear.Drone
+local AutoTurret = Gear.AutoTurret
+local Drone = Gear.Drone
 
-local v5 = {
+local v4 = {
 	speed = Gear.ShurikenStorm.speed,
 	range = Gear.ShurikenStorm.range,
 	pierce = 0,
@@ -220,65 +226,65 @@ local v5 = {
 	sparkColor = Color3.fromRGB(255, 170, 200)
 }
 
-local v6 = {
-	speed = v2.bulletSpeed,
-	range = v2.range * 1.25 + 40,
+local v5 = {
+	speed = Drone.bulletSpeed,
+	range = Drone.range * 1.25 + 40,
 	pierce = 0,
-	bulletRadius = v2.bulletRadius,
-	color = v2.color,
+	bulletRadius = Drone.bulletRadius,
+	color = Drone.color,
 	machine = true
 }
 
-local v7 = {
+local v6 = {
 	speed = 2600,
 	range = 2000,
 	pierce = 0,
 	bulletRadius = 4,
 	slot = 3,
 	casing = false,
-	color = color6
+	color = v.LOCK_TRACER
 }
 
-local v8 = { pierce = 0, ding = false }
-local clone = table.clone(v7)
+local v7 = { pierce = 0, ding = false }
+local clone = table.clone(v6)
 clone.bulletSprite = "fx_bullet_hail"
 
-local color24 = Color3.fromRGB(206, 190, 160)
+v.WALL_SLAM_DUST = Color3.fromRGB(206, 190, 160)
 
-local color25 = Color3.fromRGB(120, 200, 255)
+v.OVERLOAD_COLOR = Color3.fromRGB(120, 200, 255)
 
-local color26 = Color3.fromRGB(44, 232, 245)
+v.FOLLOW_RING_COLOR = Color3.fromRGB(44, 232, 245)
 
-local v9 = {
+local v8 = {
 	color = Color3.fromRGB(70, 140, 255),
-	edgeColor = color26,
+	edgeColor = v.FOLLOW_RING_COLOR,
 	fill = 0.84,
 	edge = 0.3,
 	z = 1
 }
 
-local v10 = {
-	speed = v.bulletSpeed,
+local v9 = {
+	speed = AutoTurret.bulletSpeed,
 	range = GearLevels.at("AutoTurret", GearLevels.maxLevel).range + 40,
-	pierce = v.pierce,
-	bulletRadius = v.bulletRadius,
-	color = v.color,
+	pierce = AutoTurret.pierce,
+	bulletRadius = AutoTurret.bulletRadius,
+	color = AutoTurret.color,
 	machine = true
 }
 
-local clone2 = table.clone(v10)
+local clone2 = table.clone(v9)
 clone2.range = (Ultimates.of("Sentinel").gunRange or 420) + 40
 
-local clone3 = table.clone(v10)
+local clone3 = table.clone(v9)
 clone3.range = (Ultimates.of("Survivor").fireRange or 500) + 60
 clone3.bulletScale = 2
 clone3.machineSprite = "fx_ult_sentry_bullet"
-local clone4 = table.clone(v10)
+local clone4 = table.clone(v9)
 clone4.machine = nil
 clone4.bulletSprite = "fx_bullet_pierce"
-clone4.pierce = (v.pierce or 0) + 1
+clone4.pierce = (AutoTurret.pierce or 0) + 1
 
-local v11 = { [Enum.KeyCode.C] = "Health", [Enum.KeyCode.V] = "Gun" }
+local v10 = { [Enum.KeyCode.C] = "Health", [Enum.KeyCode.V] = "Gun" }
 
 local z = Enum.KeyCode.Z
 local x = Enum.KeyCode.X
@@ -286,9 +292,9 @@ local t = Enum.KeyCode.T
 
 local set = { [Enum.KeyCode.LeftShift] = true, [Enum.KeyCode.RightShift] = true }
 
-local v12 = { Mech = true, Leap = true, Cuts = true, Decoy = true }
+local v11 = { Mech = true, Leap = true, Cuts = true, Decoy = true }
 
-local v13 = {
+local v12 = {
 	[Enum.KeyCode.One] = 1,
 	[Enum.KeyCode.Two] = 2,
 	[Enum.KeyCode.Three] = 3,
@@ -296,23 +302,25 @@ local v13 = {
 	[Enum.KeyCode.Five] = 5,
 	[Enum.KeyCode.Six] = 6,
 	[Enum.KeyCode.Seven] = 7,
+	[Enum.KeyCode.Eight] = 8,
 	[Enum.KeyCode.KeypadOne] = 1,
 	[Enum.KeyCode.KeypadTwo] = 2,
 	[Enum.KeyCode.KeypadThree] = 3,
 	[Enum.KeyCode.KeypadFour] = 4,
 	[Enum.KeyCode.KeypadFive] = 5,
 	[Enum.KeyCode.KeypadSix] = 6,
-	[Enum.KeyCode.KeypadSeven] = 7
+	[Enum.KeyCode.KeypadSeven] = 7,
+	[Enum.KeyCode.KeypadEight] = 8
 }
 
-local v14 = { [Enum.KeyCode.Q] = 1, [Enum.KeyCode.E] = 2, [Enum.KeyCode.R] = 3 }
+local v13 = { [Enum.KeyCode.Q] = 1, [Enum.KeyCode.E] = 2, [Enum.KeyCode.R] = 3 }
 
 local pad = InputMode.PAD
-local v15 = { [pad.nextGun] = "Gun", [pad.health] = "Health" }
-local v16 = { [pad.gear[1]] = 1, [pad.gear[2]] = 2, [pad.gear[3]] = 3 }
-local v17 = { [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.ButtonR1] = 1 }
+local v14 = { [pad.nextGun] = "Gun", [pad.health] = "Health" }
+local v15 = { [pad.gear[1]] = 1, [pad.gear[2]] = 2, [pad.gear[3]] = 3 }
+local v16 = { [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.ButtonR1] = 1 }
 
-local v18 = {
+local v17 = {
 	[Enum.KeyCode.A] = -1,
 	[Enum.KeyCode.Left] = -1,
 	[Enum.KeyCode.D] = 1,
@@ -322,9 +330,9 @@ local v18 = {
 local function pierceOf(p)
 	local total = 0
 
-	for _, v19 in p.modifiers or {} do
-		if v19.stat == "pierce" then
-			total += v19.add or 0
+	for _, v18 in p.modifiers or {} do
+		if v18.stat == "pierce" then
+			total += v18.add or 0
 		end
 	end
 
@@ -342,14 +350,14 @@ local function findMap(map: string) -- 1 equivalent call inferred from this help
 end
 
 local function clampCamera(value: number, p: number, p2: number, p3: number, p4: number) -- 2 equivalent calls inferred from this helper
-	local v19 = p - p4 + p3 / 2
-	local v20 = p2 + p4 - p3 / 2
+	local v18 = p - p4 + p3 / 2
+	local v19 = p2 + p4 - p3 / 2
 
-	if v20 < v19 then
+	if v19 < v18 then
 		return (p + p2) / 2
 	end
 
-	return (math.clamp(value, v19, v20))
+	return (math.clamp(value, v18, v19))
 end
 
 local Match = {}
@@ -370,6 +378,7 @@ function Match.new(data, handlers)
 	end
 
 	object.slot = data.slot
+	object.thumbs = tonumber(data.thumbs) or 0
 	object.loadout = data.loadout
 	object.levels = data.levels
 	object.class = not Classes[data.class] and "Survivor" or data.class
@@ -454,13 +463,13 @@ function Match.new(data, handlers)
 	object.dressTarget = 0
 	object.dressMeasureAt = nil
 
-	local v19 = object.map.theme
+	local v18 = object.map.theme
 
-	if object.difficulty.night and Themes[v19 .. "Night"] then
-		v19 ..= "Night"
+	if object.difficulty.night and Themes[v18 .. "Night"] then
+		v18 ..= "Night"
 	end
 
-	local theme = Themes[v19]
+	local theme = Themes[v18]
 
 	object.view = View.new(PixelArt.forMap(object.map.id) and { vignette = 1 } or nil)
 	object.view:setBackgroundColor(theme.background)
@@ -531,6 +540,7 @@ function Match.new(data, handlers)
 	object.cardLevels = {}
 	object.builds = {}
 	object.rangeScales = {}
+	object.perks = {}
 	object.warpStart = 0
 	object.warpUntil = 0
 	object.warpScaleValue = 1
@@ -547,6 +557,8 @@ function Match.new(data, handlers)
 	object.bullets = Bullets.new(object)
 	object.dojo = DojoViews.new(object)
 	object.beams = BeamViews.new(object)
+	object.gunLoops = GunLoops.new()
+	object.soloPause = SoloPause.new(object, data.pause)
 	object.ninja = NinjaViews.new(object)
 	object.titan = TitanViews.new(object)
 	object.dashViews = DashViews.new(object)
@@ -558,12 +570,13 @@ function Match.new(data, handlers)
 	object.dropPods:restore(data.pods)
 	object.burrows = BurrowViews.new(object)
 	object.burrows:restore(data.burrows)
+	object:restoreCharm(data.charm)
 	object.petSkillViews = PetSkillViews.new(object)
 	object.airStrikes = AirStrikeViews.new(object)
 	object.cardPicker = CardPicker.new(object)
 
-	for _, v20 in data.drops or {} do
-		object.dropViews:spawn(v20, object.time)
+	for _, v19 in data.drops or {} do
+		object.dropViews:spawn(v19, object.time)
 	end
 
 	object.controls = Controls.new(object.view.hudGui, object.connections)
@@ -667,41 +680,41 @@ function Match.new(data, handlers)
 	local raidViews
 
 	if data.raid then
-		local v20
+		local v19
 
 		if data.raid.engine == "Lab" then
-			v20 = LabViews
+			v19 = LabViews
 		else
-			v20 = RaidViews
+			v19 = RaidViews
 		end
 
-		raidViews = v20.new(object, data.raid)
+		raidViews = v19.new(object, data.raid)
 	end
 
 	object.raidViews = raidViews
 
-	local v20 = Weekend and Weekend.active(workspace:GetServerTimeNow())
-	local v21
+	local v19 = Weekend and Weekend.active(workspace:GetServerTimeNow())
+	local v20
 
-	if v20 == nil or data.tutorial or data.rescue or data.trial or v20.kind == "RaidMedals" and not data.raid then
-		v21 = nil
-	elseif typeof(v20.banner) == "string" then
-		v21 = v20.banner
-	elseif v20.kind == "SeasonXp" then
-		v21 = "2x SEASON XP WEEKEND!"
-	elseif v20.kind == "MasteryXp" then
-		v21 = "2x MASTERY XP WEEKEND!"
-	elseif v20.kind == "RaidMedals" and data.raid then
-		v21 = "2x RAID MEDALS WEEKEND!"
+	if v19 == nil or data.tutorial or data.rescue or data.trial or v19.kind == "RaidMedals" and not data.raid then
+		v20 = nil
+	elseif typeof(v19.banner) == "string" then
+		v20 = v19.banner
+	elseif v19.kind == "SeasonXp" then
+		v20 = "2x SEASON XP WEEKEND!"
+	elseif v19.kind == "MasteryXp" then
+		v20 = "2x MASTERY XP WEEKEND!"
+	elseif v19.kind == "RaidMedals" and data.raid then
+		v20 = "2x RAID MEDALS WEEKEND!"
 	else
-		v21 = nil
+		v20 = nil
 	end
 
-	if v21 then
+	if v20 then
 		object:queueLateBanner(function()
-			object.hud:showBanner(v21, Color3.fromRGB(255, 214, 92), 4)
+			object.hud:showBanner(v20, Color3.fromRGB(255, 214, 92), 4)
 			object.hud:toast(
-				v20.kind == "SeasonXp" and "Every match gives double Season XP this weekend!" or v20.kind == "MasteryXp" and "Every match gives double Mastery XP this weekend!" or "Raids give double Medals this weekend!",
+				v19.kind == "SeasonXp" and "Every match gives double Season XP this weekend!" or v19.kind == "MasteryXp" and "Every match gives double Mastery XP this weekend!" or "Raids give double Medals this weekend!",
 				Color3.fromRGB(255, 214, 92)
 			)
 
@@ -747,7 +760,7 @@ function Match.new(data, handlers)
 	end
 
 	local vNudge2 = vNudge ~= nil and (not vNudgeTouchOnly or Kit.isTouch()) or data.vNudge == "R"
-	local v22 = (data.hints or data.boostTip or data.guided or vNudge2) and {
+	local v21 = (data.hints or data.boostTip or data.guided or vNudge2) and {
 		full = data.hints == true or data.guided == true,
 		boostTip = data.boostTip == true,
 		guided = data.guided == true,
@@ -766,14 +779,14 @@ function Match.new(data, handlers)
 	local deferredHints
 
 	if object.lookBefore then
-		deferredHints = v22
+		deferredHints = v21
 	end
 
 	object.deferredHints = deferredHints
 	local hints
 
-	if v22 and not object.lookBefore then
-		hints = Hints.new(object, v22)
+	if v21 and not object.lookBefore then
+		hints = Hints.new(object, v21)
 	end
 
 	object.hints = hints
@@ -813,18 +826,45 @@ function Match.new(data, handlers)
 		leave = function()
 			object.controls:release()
 			object.settingsWindow:askBackToCamp(true)
+		end,
+		pause = function()
+			object.soloPause:toggle()
 		end
 	})
 
 	object.leaveShown = false
-	Sounds.preload()
+
+	local sounds = {}
+
+	for _, v22 in object.loadout or {} do
+		local item = Guns.list[v22]
+
+		if item and item.sound then
+			table.insert(sounds, item.sound)
+		end
+	end
+
+	local preload = Sounds.preload
+	local raid
+
+	if data.raid then
+		raid = data.raid.boss
+	end
+
+	preload({
+		raid = raid,
+		classes = { object.class },
+		sounds = sounds
+	})
+
+	GunLoops.warm(sounds)
 	Music.play(object.map.music or "BattleMusic")
 	Music.preload({ object.map.bossMusic, "VictorySting" })
 	Music.warm({ object.map.bossMusic, object.map.escapeMusic })
 
 	object.profiler = Profiler.new(script.Parent)
 
-	for k, v23 in {
+	for k, v22 in {
 		me = object.localPlayer,
 		map = object.mapView,
 		enemies = object.enemies,
@@ -847,7 +887,7 @@ function Match.new(data, handlers)
 		results = object.results,
 		hints = object.hints
 	} do
-		object.profiler:wrap(k, v23, "update")
+		object.profiler:wrap(k, v22, "update")
 	end
 
 	object.profiler:wrap("locks", object, "updateLocks")
@@ -857,27 +897,32 @@ function Match.new(data, handlers)
 	object.profiler:wrap("placeMarker", object, "updatePlaceMarker")
 
 	table.insert(object.connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if input.KeyCode == Enum.KeyCode.P and not (gameProcessed or SoloPause.keyBlocked()) then
+			object.soloPause:toggle()
+			return
+		end
+
 		if gameProcessed or object.dressing or object.paused then
 			return
 		end
 
-		local v23 = v18[input.KeyCode]
+		local v22 = v17[input.KeyCode]
 
-		if v23 and object.me.downed and not object.over then
-			object:cycleSpectate(v23)
+		if v22 and object.me.downed and not object.over then
+			object:cycleSpectate(v22)
 			return
 		end
 
-		local v24 = v11[input.KeyCode]
+		local v23 = v10[input.KeyCode]
 
-		if v24 then
-			object:buy(v24)
+		if v23 then
+			object:buy(v23)
 		end
 
-		local v25 = v14[input.KeyCode]
+		local v24 = v13[input.KeyCode]
 
-		if v25 then
-			object:useGear(v25)
+		if v24 then
+			object:useGear(v24)
 		end
 
 		if input.KeyCode == Enum.KeyCode.F then
@@ -890,8 +935,8 @@ function Match.new(data, handlers)
 			object:toggleAutoFire()
 		elseif set[input.KeyCode] then
 			object:dash()
-		elseif v13[input.KeyCode] then
-			object:emote(v13[input.KeyCode])
+		elseif v12[input.KeyCode] then
+			object:emote(v12[input.KeyCode])
 		end
 	end))
 
@@ -912,12 +957,12 @@ function Match.new(data, handlers)
 
 	object:setWaveTheme(data.theme)
 
-	for _, v23 in typeof(data.elites) ~= "table" and {} or data.elites do
-		if not (typeof(v23) == "table" and typeof(v23.id) == "number" and typeof(v23.affix) == "string") then
+	for _, v22 in typeof(data.elites) ~= "table" and {} or data.elites do
+		if not (typeof(v22) == "table" and typeof(v22.id) == "number" and typeof(v22.affix) == "string") then
 			continue
 		end
 
-		object.enemies:setElite(v23.id, v23.affix)
+		object.enemies:setElite(v22.id, v22.affix)
 	end
 
 	local cards = data.cards
@@ -936,52 +981,62 @@ function Match.new(data, handlers)
 end
 
 function Match:onPadPress(p)
-	if self.over or self.dressing or self.paused then
-		return
-	end
-
-	if self.me.downed then
-		local v19 = v17[p]
-
-		if v19 then
-			self:cycleSpectate(v19)
-		end
-	elseif p == pad.players then
-		if self:inTraining() then
-			self.tutorial:skipFromPad()
-		else
-			self.playerList:toggle()
-		end
-	else
-		if Gamepad.isFocused() then
-			return
-		end
-
-		local v19 = v15[p]
-
-		if v19 then
-			self:buy(v19)
-			return
-		end
-
-		local v20 = v16[p]
-
-		if v20 then
-			self:useGear(v20)
-		elseif p == pad.bunker then
-			self:toggleBunker()
-		elseif p == pad.dash then
-			self:dash()
-		elseif p == pad.boost then
-			self:useBoost()
-		elseif p == pad.ult then
-			self:useUlt()
-		elseif p == pad.autoFire then
-			self:toggleAutoFire()
-		elseif p == pad.skip and not self:inTraining() then
-			self.request:FireServer("SkipWave")
+	if self.soloPause.frozen then
+		if p == pad.players then
+			self.soloPause:resume()
 		elseif p == pad.settings then
 			self:toggleSettings()
+		end
+	else
+		if self.over or self.dressing or self.paused then
+			return
+		end
+
+		if self.me.downed then
+			local v18 = v16[p]
+
+			if v18 then
+				self:cycleSpectate(v18)
+			end
+		elseif p == pad.players then
+			if self:inTraining() then
+				self.tutorial:skipFromPad()
+			elseif self.soloPause:usable() then
+				self.soloPause:toggle()
+			else
+				self.playerList:toggle()
+			end
+		else
+			if Gamepad.isFocused() then
+				return
+			end
+
+			local v18 = v14[p]
+
+			if v18 then
+				self:buy(v18)
+				return
+			end
+
+			local v19 = v15[p]
+
+			if v19 then
+				self:useGear(v19)
+			elseif p == pad.bunker then
+				self:toggleBunker()
+			elseif p == pad.dash then
+				self:dash()
+			elseif p == pad.boost then
+				self:useBoost()
+			elseif p == pad.ult then
+				self:useUlt()
+			elseif p == pad.autoFire then
+				self:toggleAutoFire()
+			elseif p == pad.skip and not self:inTraining() then
+				self.request:FireServer("SkipWave")
+			elseif p == pad.settings then
+				self:toggleSettings()
+			end
 		end
 	end
 end
@@ -991,21 +1046,25 @@ function Match:sendRequest(p: string, p2, p3: string?)
 		return
 	end
 
-	local v19 = p3 or `{p}:{p2}`
+	local v18 = p3 or `{p}:{p2}`
 	local now = os.clock()
 
-	if now - (self.lastRequest[v19] or 0) < 0.15 then
+	if now - (self.lastRequest[v18] or 0) < 0.15 then
 		return
 	end
 
-	self.lastRequest[v19] = now
+	self.lastRequest[v18] = now
 	self.request:FireServer(p, p2)
+end
+
+function Match:emoteLocked(p): boolean
+	return p.thumbs ~= nil and self.thumbs < p.thumbs
 end
 
 function Match:emote(p: number)
 	local item = Emotes.list[p]
 
-	if not item or self.me.downed or self.over or self.paused then
+	if not item or self.me.downed or self.over or self.paused or self:emoteLocked(item) then
 		return
 	end
 
@@ -1039,22 +1098,22 @@ function Match:tileResult(p, flag: boolean, p2: number?)
 end
 
 function Match:serverTileResult(p, flag: boolean)
-	local v19 = self.tilePending[p]
+	local v18 = self.tilePending[p]
 
-	if v19 and os.clock() - v19.at <= 2 then
-		local v20
+	if v18 and os.clock() - v18.at <= 2 then
+		local v19
 
 		if flag then
-			v20 = v19.price
+			v19 = v18.price
 		end
 
-		self:tileResult(p, flag, v20)
+		self:tileResult(p, flag, v19)
 	end
 end
 
 function Match:denyShort(p)
 	Sounds.play("Denied")
-	self.hud:toast("Not enough diamonds", deny2)
+	self.hud:toast("Not enough diamonds", v.DENY_COLOR)
 	self:tileResult(p, false)
 end
 
@@ -1083,6 +1142,10 @@ function Match:buyPrice(p: string)
 end
 
 function Match:buy(p: string)
+	if self.paused then
+		return
+	end
+
 	local buyPrice = self:buyPrice(p)
 	self:pressTile(p, buyPrice)
 
@@ -1112,7 +1175,7 @@ function Match:useBoost()
 		self:tileResult("Boost", false)
 	elseif self.me.downed or self.lastStand then
 		Sounds.play("Denied")
-		self.hud:toast("You can't use a boost while down", deny2)
+		self.hud:toast("You can't use a boost while down", v.DENY_COLOR)
 		self.boostReadyAt = now + Store.boostGap
 		self:tileResult("Boost", false)
 	else
@@ -1131,21 +1194,21 @@ end
 
 function Match:canDash()
 	local localPlayer = self.localPlayer
-	local v19 = not (self.over or self.paused or self.lastStand or self.me.downed or self.me.sheltered)
+	local v18 = not (self.over or self.paused or self.lastStand or self.me.downed or self.me.sheltered)
 
-	if not v19 then
-		return v19
+	if not v18 then
+		return v18
 	end
 
 	if self.shelterExpect == nil then
-		v19 = not self.titan:hasMech(self.slot) or self.titan:isPiloting(self.slot)
+		v18 = not self.titan:hasMech(self.slot) or self.titan:isPiloting(self.slot)
 
-		if v19 then
+		if v18 then
 			if localPlayer.leap == nil then
-				v19 = (not localPlayer:isDashing() or self.grabbedMe)
+				v18 = (not localPlayer:isDashing() or self.grabbedMe)
 					and not (self.ninja:isCutting(self.slot) or self.jailedAt or self.boardedAt)
 
-				if v19 then
+				if v18 then
 					if self.time - localPlayer.settledAt >= 0.3 and self.time >= self.dashHoldUntil then
 						return not Gamepad.isFocused()
 					end
@@ -1160,7 +1223,7 @@ function Match:canDash()
 		return false
 	end
 
-	return v19
+	return v18
 end
 
 function Match:dash()
@@ -1169,34 +1232,34 @@ function Match:dash()
 	end
 
 	local localPlayer = self.localPlayer
-	local move, v19 = self.controls:getMove()
-	local v20 = math.sqrt(move * move + v19 * v19)
+	local move, v18 = self.controls:getMove()
+	local v19 = math.sqrt(move * move + v18 * v18)
 	local dx, dy
 
-	if v20 < 0.001 then
+	if v19 < 0.001 then
 		dx = math.cos(localPlayer.aim)
 		dy = math.sin(localPlayer.aim)
 	else
-		dx = move / v20
-		dy = v19 / v20
+		dx = move / v19
+		dy = v18 / v19
 	end
 
-	local v21 = self.titan:isPiloting(self.slot)
+	local v20 = self.titan:isPiloting(self.slot)
 
-	if v21 then
+	if v20 then
 		local gearDefFor = self:gearDefFor(self.slot, "TitanMech")
 		local mechCharge = gearDefFor and gearDefFor.mastery and gearDefFor.mastery.mechCharge
 
 		if mechCharge then
-			v21 = mechCharge.dash
+			v20 = mechCharge.dash
 		end
 	end
 
 	self.grabbedMe = false
-	local v22, v23, v24, v25 = localPlayer:startDash(dx, dy, v21)
+	local v21, v22, v23, v24 = localPlayer:startDash(dx, dy, v20)
 	self.dashReadyAt = self.time + self.dashCooldown
-	self.request:FireServer("Dash", { x = v22, y = v23, dx = dx, dy = dy })
-	self.dashViews:play(self.slot, v22, v23, v24, v25, true)
+	self.request:FireServer("Dash", { x = v21, y = v22, dx = dx, dy = dy })
+	self.dashViews:play(self.slot, v21, v22, v23, v24, true)
 
 	if self.hints then
 		self.hints.dashed = true
@@ -1265,8 +1328,8 @@ function Match:setUltCharge(data)
 		ult:setIcon(ult2.class)
 		ult:setVisible(true)
 		self.ultState = nil
-		local v19 = self.ultQueuedUntil ~= nil and os.clock() < self.ultQueuedUntil
-		ult:setState(ult2.unlocked and (v19 and "queued" or "ready") or "locked", ultLockText(ult2)) -- inferred equivalent call
+		local v18 = self.ultQueuedUntil ~= nil and os.clock() < self.ultQueuedUntil
+		ult:setState(ult2.unlocked and (v18 and "queued" or "ready") or "locked", ultLockText(ult2)) -- inferred equivalent call
 		ult:setValue(ult2.value)
 	end
 end
@@ -1305,8 +1368,8 @@ function Match:toggleAutoFire()
 		return
 	end
 
-	local v19 = Settings.get("autoFire") < 0.5
-	Settings.set("autoFire", v19 and 1 or 0)
+	local v18 = Settings.get("autoFire") < 0.5
+	Settings.set("autoFire", v18 and 1 or 0)
 	Sounds.play("UIClick")
 end
 
@@ -1320,32 +1383,32 @@ function Match:useUlt(flag: boolean?)
 
 	if ult.unlocked and not ((ult.value or 0) < Ultimates.max or self:ultBlocked()) then
 		local localPlayer = self.localPlayer
-		local v19
+		local v18
 
 		if InputMode.isGamepad() then
-			v19 = InputMode.screenStick(Enum.KeyCode.Thumbstick2)
+			v18 = InputMode.screenStick(Enum.KeyCode.Thumbstick2)
 		else
-			v19 = Vector2.zero
+			v18 = Vector2.zero
 		end
 
-		local v20, v21
+		local v19, v20
 
-		if v19.Magnitude > 0.35 then
-			v20 = localPlayer.x + v19.Unit.X * 300
-			v21 = localPlayer.y + v19.Unit.Y * 300
+		if v18.Magnitude > 0.35 then
+			v19 = localPlayer.x + v18.Unit.X * 300
+			v20 = localPlayer.y + v18.Unit.Y * 300
 		elseif flag or self.controls:isAssisted() or InputMode.isGamepad() then
-			v20, v21 = AimAssist.cluster(self, localPlayer.x, localPlayer.y, 500, 150)
+			v19, v20 = AimAssist.cluster(self, localPlayer.x, localPlayer.y, 500, 150)
 
-			if not v20 then
-				v20 = localPlayer.x + math.cos(localPlayer.aim) * 250
-				v21 = localPlayer.y + math.sin(localPlayer.aim) * 250
+			if not v19 then
+				v19 = localPlayer.x + math.cos(localPlayer.aim) * 250
+				v20 = localPlayer.y + math.sin(localPlayer.aim) * 250
 			end
 		else
 			local mouseLocation = UserInputService:GetMouseLocation()
-			v20, v21 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
+			v19, v20 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
 		end
 
-		self:sendRequest("Ult", { x = v20, y = v21 }, "Ult")
+		self:sendRequest("Ult", { x = v19, y = v20 }, "Ult")
 	else
 		ult2:pressFx(false)
 		Sounds.play("Denied")
@@ -1355,7 +1418,7 @@ function Match:useUlt(flag: boolean?)
 			local class = Classes[ult.class]
 			self.hud:toast(
 				`{not class and "This class" or class.name} Mastery Lv {ult.need or Ultimates.unlockLevel} unlocks your Ultimate (now Lv {math.max(ult.level or 1, 1)})`,
-				selected
+				v.UNLOCK_COLOR
 			)
 		end
 	end
@@ -1430,13 +1493,13 @@ function Match:useGear(p: number, flag: boolean?)
 	end
 
 	local gear = Classes[self.class].gears[p]
-	local v19 = gear and Gear[gear]
+	local v18 = gear and Gear[gear]
 
-	if not v19 or self.ninja:isCutting(self.slot) then
+	if not v18 or self.ninja:isCutting(self.slot) then
 		return
 	end
 
-	local price = (self:gearStatus()[p] or {}).price or v19.price
+	local price = (self:gearStatus()[p] or {}).price or v18.price
 
 	if not flag then
 		self:pressTile(p, price)
@@ -1448,28 +1511,28 @@ function Match:useGear(p: number, flag: boolean?)
 	end
 
 	local gearTimer = self.gearTimers[gear]
-	local v20
+	local v19
 
-	if v19.kind == "Decoy" and self.swapBackUntil ~= nil then
-		v20 = self.time < self.swapBackUntil
+	if v18.kind == "Decoy" and self.swapBackUntil ~= nil then
+		v19 = self.time < self.swapBackUntil
 	else
-		v20 = false
+		v19 = false
 	end
 
-	if gearTimer and self.time < gearTimer.readyAt and not v20 then
+	if gearTimer and self.time < gearTimer.readyAt and not v19 then
 		if not gearTimer.quiet then
 			Sounds.play("Denied")
 			self:tileResult(p, false)
 		end
-	elseif v19.charges and self:chargeState(gear) <= 0 then
+	elseif v18.charges and self:chargeState(gear) <= 0 then
 		Sounds.play("Denied")
 		self:tileResult(p, false)
-	elseif price and self.me.diamonds < price and not (self.me.downed or self:mayBeFree(gear) or v20) then
+	elseif price and self.me.diamonds < price and not (self.me.downed or self:mayBeFree(gear) or v19) then
 		self.queuedUses[p] = nil
 		self:denyShort(p)
 	else
-		local useInterval = v19.useInterval
-			and ((self:gearDefFor(self.slot, gear) or v19).useInterval or v19.useInterval)
+		local useInterval = v18.useInterval
+			and ((self:gearDefFor(self.slot, gear) or v18).useInterval or v18.useInterval)
 
 		if useInterval then
 			if self.time < (self.useReady[gear] or 0) then
@@ -1480,17 +1543,17 @@ function Match:useGear(p: number, flag: boolean?)
 			self.useReady[gear] = self.time + useInterval
 		end
 
+		local v20 = nil
 		local v21 = nil
-		local v22 = nil
-		local kind = v19.kind
-		local v23
+		local kind = v18.kind
+		local v22
 
 		if kind == "Trap" then
-			v23 = self:gearDefFor(self.slot, gear)
+			v22 = self:gearDefFor(self.slot, gear)
 		end
 
-		local shockToss = v23 and v23.mastery and v23.mastery.shockToss
-		local v24 = v19.range or v19.length or shockToss and shockToss.range or kind == "Combo" and 200 or nil
+		local shockToss = v22 and v22.mastery and v22.mastery.shockToss
+		local v23 = v18.range or v18.length or shockToss and shockToss.range or kind == "Combo" and 200 or nil
 
 		if
 			shockToss
@@ -1499,7 +1562,7 @@ function Match:useGear(p: number, flag: boolean?)
 			or kind == "Rail"
 			or kind == "Leap"
 			or kind == "Rockets"
-			or kind == "March"
+			or kind == "Charm"
 			or kind == "Decoy"
 			or kind == "Wave"
 			or kind == "Whirl"
@@ -1510,134 +1573,150 @@ function Match:useGear(p: number, flag: boolean?)
 			or kind == "Glacier"
 		then
 			local localPlayer = self.localPlayer
-			local move, v25 = self.controls:getMove()
+			local move, v24 = self.controls:getMove()
 			local assisted = self.controls:isAssisted()
-			local v26
+			local v25
 
 			if InputMode.isGamepad() then
-				v26 = InputMode.screenStick(Enum.KeyCode.Thumbstick2)
+				v25 = InputMode.screenStick(Enum.KeyCode.Thumbstick2)
 			else
-				v26 = Vector2.zero
+				v25 = Vector2.zero
 			end
 
-			if kind == "Wyrm" and (assisted or InputMode.isGamepad()) and v26.Magnitude <= 0.35 then
-				local v27 = (v19.half or 55) + 20
-				local range = v19.range or 640
+			if kind == "Wyrm" and (assisted or InputMode.isGamepad()) and v25.Magnitude <= 0.35 then
+				v21 = localPlayer.y
+				local aimRise = v18.aimRise
+
+				if aimRise then
+					local _, v26 = AimAssist.cluster(
+						self,
+						localPlayer.x,
+						localPlayer.y,
+						aimRise + (v18.half or 55),
+						v18.half or 55
+					)
+
+					if v26 then
+						v21 = math.clamp(v26, localPlayer.y - aimRise, localPlayer.y + aimRise)
+					end
+				end
+
+				local v26 = (v18.half or 55) + 20
+				local range = v18.range or 640
 				local count = 0
 				local count2 = 0
 
 				for _, view in self.enemies.views do
-					local v28 = view.x - localPlayer.x
+					local v27 = view.x - localPlayer.x
 
-					if not (math.abs(view.y - localPlayer.y) <= v27 and math.abs(v28) <= range) then
+					if not (math.abs(view.y - v21) <= v26 and math.abs(v27) <= range) then
 						continue
 					end
 
-					if v28 < 0 then
+					if v27 < 0 then
 						count += 1
 					else
 						count2 += 1
 					end
 				end
 
-				local v28
+				local v27
 
 				if count2 < count then
-					v28 = -1
+					v27 = -1
 				elseif count < count2 then
-					v28 = 1
+					v27 = 1
 				elseif math.cos(localPlayer.aim) < 0 then
-					v28 = -1
+					v27 = -1
 				else
-					v28 = 1
+					v27 = 1
 				end
 
-				v21 = localPlayer.x + v28 * 100
-				v22 = localPlayer.y
-			elseif assisted and (kind == "Leap" or kind == "Decoy") and (move ~= 0 or v25 ~= 0) then
-				v21 = localPlayer.x + move * v19.range
-				v22 = localPlayer.y + v25 * v19.range
-			elseif assisted and kind == "Decoy" and v26.Magnitude <= 0.35 then
-				v21 = localPlayer.x + math.cos(localPlayer.aim) * v19.range
-				v22 = localPlayer.y + math.sin(localPlayer.aim) * v19.range
-			elseif v26.Magnitude > 0.35 then
-				local v27 = (v24 or 400) * 0.6
-				v21 = localPlayer.x + v26.Unit.X * v27
-				v22 = localPlayer.y + v26.Unit.Y * v27
+				v20 = localPlayer.x + v27 * 100
+			elseif assisted and (kind == "Leap" or kind == "Decoy") and (move ~= 0 or v24 ~= 0) then
+				v20 = localPlayer.x + move * v18.range
+				v21 = localPlayer.y + v24 * v18.range
+			elseif assisted and kind == "Decoy" and v25.Magnitude <= 0.35 then
+				v20 = localPlayer.x + math.cos(localPlayer.aim) * v18.range
+				v21 = localPlayer.y + math.sin(localPlayer.aim) * v18.range
+			elseif v25.Magnitude > 0.35 then
+				local v26 = (v23 or 400) * 0.6
+				v20 = localPlayer.x + v25.Unit.X * v26
+				v21 = localPlayer.y + v25.Unit.Y * v26
 
 				if kind == "Ki" then
 					local snapped = AimAssist.snap(
 						self,
 						localPlayer.x,
 						localPlayer.y,
-						math.atan2(v26.Unit.Y, v26.Unit.X),
-						{ range = v19.range }
+						math.atan2(v25.Unit.Y, v25.Unit.X),
+						{ range = v18.range }
 					)
 
 					if snapped then
-						v21 = snapped.x
-						v22 = snapped.y
+						v20 = snapped.x
+						v21 = snapped.y
 					end
 				end
 			elseif assisted then
 				if kind == "Rail" then
-					v24 = v19.range * 0.4
+					v23 = v18.range * 0.4
 				end
 
-				local v27
+				local v26
 
 				if kind == "Rail" then
-					v27 = v19.width * 4
+					v26 = v18.width * 4
 				elseif kind == "Lock" or kind == "Rockets" then
-					v27 = v19.radius
+					v26 = v18.radius
 				elseif kind == "Leap" then
-					v27 = v19.landRadius
-				elseif kind == "March" then
-					v27 = v19.burstRadius + v19.spread * 0.5
+					v26 = v18.landRadius
+				elseif kind == "Charm" then
+					v26 = v18.burstRadius
 				elseif kind == "Wave" then
-					v27 = v19.width * 0.5
+					v26 = v18.width * 0.5
 				elseif kind == "Whirl" then
-					v27 = v19.radius
+					v26 = v18.radius
 				elseif kind == "Combo" then
-					v27 = 120
+					v26 = 120
 				elseif kind == "Ki" then
-					v27 = v19.burstRadius
+					v26 = v18.burstRadius
 				elseif kind == "Orb" then
-					v27 = 120
+					v26 = 120
 				elseif kind == "Wyrm" then
-					v27 = v19.half
+					v26 = v18.half
 				elseif kind == "Glacier" then
-					v27 = v19.radius
+					v26 = v18.radius
 				else
-					v27 = v19.fireRadius or v19.blastRadius
+					v26 = v18.fireRadius or v18.blastRadius
 				end
 
-				v21, v22 = AimAssist.cluster(self, localPlayer.x, localPlayer.y, v24, v27)
+				v20, v21 = AimAssist.cluster(self, localPlayer.x, localPlayer.y, v23, v26)
 
-				if kind == "Rail" and v22 then
-					v22 += Player.muzzleHeight
+				if kind == "Rail" and v21 then
+					v21 += Player.muzzleHeight
 				end
 			else
 				local mouseLocation = UserInputService:GetMouseLocation()
-				v21, v22 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
+				v20, v21 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
 			end
 		end
 
-		if v21 then
-			self:sendRequest("Place", { index = p, x = v21, y = v22 }, `Place:{p}`)
+		if v20 then
+			self:sendRequest("Place", { index = p, x = v20, y = v21 }, `Place:{p}`)
 		else
 			self:sendRequest("Place", p)
 		end
 
-		if v12[kind] then
+		if v11[kind] then
 			self.dashHoldUntil = self.time + 0.5
 		end
 	end
 end
 
 function Match:chargeState(p: string)
-	local v19 = Gear[p]
-	local charges = v19 and v19.charges or 0
+	local v18 = Gear[p]
+	local charges = v18 and v18.charges or 0
 	local gearCharge = self.gearCharges[p]
 
 	if not gearCharge then
@@ -1666,94 +1745,93 @@ function Match:chargeState(p: string)
 	end
 
 	local count = gearCharge.count
-	local v20
+	local v19
 
 	if gearCharge.nextAt then
-		v20 = gearCharge.nextAt - self.time
+		v19 = gearCharge.nextAt - self.time
 	end
 
-	return count, v20, gearCharge.max
+	return count, v19, gearCharge.max
 end
 
 function Match:gearStatus()
 	local result = {}
 
 	for k, gear in Classes[self.class].gears do
-		local v19 = Mastery.applyGear(Gear[gear], gear, self.class, self.masteryPicks)
+		local v18 = Mastery.applyGear(Gear[gear], gear, self.class, self.masteryPicks)
 
-		if Shop.isPlaced(v19) then
+		if Shop.isPlaced(v18) then
 			local count = self.structures:countOf(self.slot, gear)
 			result[k] = {
 				count = count,
-				price = Shop.gearPrice(v19, count),
-				maxCount = v19.maxCount
+				price = Shop.gearPrice(v18, count),
+				maxCount = v18.maxCount
 			}
-		elseif v19.kind == "Drone" or v19.kind == "Spark" then
+		elseif v18.kind == "Drone" or v18.kind == "Spark" then
 			local drones = self.me.drones or 0
 			result[k] = {
 				count = drones,
-				price = Shop.gearPrice(v19, drones),
-				maxCount = v19.maxCount,
+				price = Shop.gearPrice(v18, drones),
+				maxCount = v18.maxCount,
 				drone = true
 			}
-		elseif v19.kind == "Whirl" then
+		elseif v18.kind == "Whirl" then
 			local whirlCount = self.tideViews:whirlCount(self.slot)
 			result[k] = {
 				count = whirlCount,
-				price = Shop.gearPrice(v19, whirlCount)
+				price = Shop.gearPrice(v18, whirlCount)
 			}
-		elseif v19.kind == "Abomination" then
+		elseif v18.kind == "Abomination" then
 			local aboms = self.necro.mine.aboms
 			result[k] = {
 				count = aboms,
-				price = Shop.gearPrice(v19, aboms),
-				maxCount = v19.maxCount
+				price = Shop.gearPrice(v18, aboms),
+				maxCount = v18.maxCount
 			}
-		elseif v19.kind == "Outbreak" then
+		elseif v18.kind == "Outbreak" then
 			local poisonedNear = self.poisonedNear or 0
 			result[k] = {
 				count = poisonedNear,
-				price = v19.price,
+				price = v18.price,
 				blocked = poisonedNear == 0
 			}
-		elseif v19.kind == "Raise" then
+		elseif v18.kind == "Raise" then
 			result[k] = {
 				count = self.necro.mine.ghouls,
-				cap = v19.maxGhouls,
-				price = v19.price,
-				blocked = self.necro.raisable == 0
+				cap = self.necro:ghoulCap(v18),
+				price = v18.price
 			}
-		elseif v19.charges then
+		elseif v18.charges then
 			local chargeState, nextCharge, chargeMax = self:chargeState(gear)
 			result[k] = {
-				price = v19.price,
+				price = v18.price,
 				active = 0,
 				cooldown = chargeState <= 0 and nextCharge or 0,
 				charges = chargeState,
 				chargeMax = chargeMax,
 				nextCharge = nextCharge
 			}
-		elseif v19.followFree then
-			local v20
+		elseif v18.followFree then
+			local v19
 
-			if self.brawlAt == nil or not (self.time - self.brawlAt <= v19.comboWindow - 0.15) then
-				v20 = false
+			if self.brawlAt == nil or not (self.time - self.brawlAt <= v18.comboWindow - 0.15) then
+				v19 = false
 			else
-				v20 = (self.brawlStep or 0) < #v19.steps
+				v19 = (self.brawlStep or 0) < #v18.steps
 			end
 
 			result[k] = {
-				price = v20 and 0 or v19.price,
+				price = v19 and 0 or v18.price,
 				active = 0,
 				cooldown = 0,
-				step = not v20 and 1 or self.brawlStep + 1
+				step = not v19 and 1 or self.brawlStep + 1
 			}
 		else
 			local gearTimer = self.gearTimers[gear]
-			local price = v19.price
+			local price = v18.price
 			local kiKick = self.kiKick
 
-			if v19.kind == "Ki" and kiKick and self.time < kiKick.untilTime then
+			if v18.kind == "Ki" and kiKick and self.time < kiKick.untilTime then
 				price = math.max(0, price - kiKick.amount)
 			end
 
@@ -1801,19 +1879,19 @@ function Match:cameraKick(angle: number, gap: number)
 end
 
 function Match:shake(p: number)
-	local v19 = p * Settings.get("shake")
+	local v18 = p * Settings.get("shake")
 
-	if v19 <= 0 then
+	if v18 <= 0 then
 		return
 	end
 
-	self.shakeAmount = math.min(14, (math.max(self.shakeAmount, v19)))
+	self.shakeAmount = math.min(14, (math.max(self.shakeAmount, v18)))
 end
 
 function Match:volumeAt(p: number, p2: number)
-	local v19 = p - self.focusX
-	local v20 = p2 - self.focusY
-	return (math.clamp(1 - math.sqrt(v19 * v19 + v20 * v20) / 900, 0, 1))
+	local v18 = p - self.focusX
+	local v19 = p2 - self.focusY
+	return (math.clamp(1 - math.sqrt(v18 * v18 + v19 * v19) / 900, 0, 1))
 end
 
 function Match:livingSlots()
@@ -1918,6 +1996,7 @@ function Match:onSnapshot(buf: buffer)
 	self.necro:beginSnapshot()
 	self.structures:beginSnapshot()
 	Snapshot.decode(buf, self)
+	self.soloPause:onSnapshot(self.serverTime)
 	self.enemies:endSnapshot()
 	self.necro:endSnapshot()
 
@@ -1956,22 +2035,22 @@ function Match:onSnapshot(buf: buffer)
 	self:updateSpectate()
 end
 
-function Match:header(serverTime: number, wave2: number, p: number, p2: number, remaining: number, p3: number, p4: number)
+function Match:header(serverTime: number, wave: number, p: number, p2: number, remaining: number, p3: number, p4: number)
 	self.fullStructures = bit32.band(p4, Snapshot.Section.Structures) ~= 0
 	local time = self.time
 	self.serverTime = serverTime
 	self.serverTimeAt = time
 	SnapLerp.arrive(serverTime)
-	self.hud:setStatus(wave2, p, p2, remaining, p3)
+	self.hud:setStatus(wave, p, p2, remaining, p3)
 	self.remaining = remaining
-	self.wave = wave2
+	self.wave = wave
 end
 
 function Match:player(p: number, p2: number, p3: number, p4: number, hp: number, maxHp: number, p5: number, gun: number, diamonds: number, healthLevel: number, drones: number)
 	local downed = bit32.band(p5, PlayerFlag.Downed) ~= 0
-	local v19 = p == self.slot
+	local v18 = p == self.slot
 
-	if v19 then
+	if v18 then
 		p5 = self:updateShelter(p5, p2, p3)
 	end
 
@@ -1981,17 +2060,17 @@ function Match:player(p: number, p2: number, p3: number, p4: number, hp: number,
 	local mechanist = self.mechanistViews:isMechanist(p)
 	self.drones:setCount(p, mechanist and 0 or drones)
 	self.mechanistViews:setSparks(p, not mechanist and 0 or drones)
-	self.hud:setPlayer(p, hp, maxHp, downed, gun, v19)
+	self.hud:setPlayer(p, hp, maxHp, downed, gun, v18)
 
-	if v19 then
+	if v18 then
 		local me = self.me
 
 		if hp < me.hp and not (downed or self.jailedAt) then
-			local v20 = (me.hp - hp) / math.max(1, maxHp)
-			self.hud:flashHurt(v20)
+			local v19 = (me.hp - hp) / math.max(1, maxHp)
+			self.hud:flashHurt(v19)
 			self:shake(7)
 			Sounds.play("Hurt")
-			Haptics.play("hit", 0.35 + v20 * 2)
+			Haptics.play("hit", 0.35 + v19 * 2)
 
 			if self.hints then
 				self.hints:onHurt()
@@ -2057,9 +2136,22 @@ function Match.structure(p, p2: number, p3: number, p4: number, p5: number, p6: 
 	p.structures:apply(p2, p3, p4, p5, p6, p7, p8, p9, p10)
 end
 
-function Match.leveledGun(data, p)
-	local index = table.find(data.loadout, p.index)
-	return Guns.withRange(Guns.at(p, not index and 0 or data.levels[index]), data.cardStats:get("gunRange"))
+function Match:leveledGun(p)
+	local index = table.find(self.loadout, p.index)
+	local perk = self:perkOf(self.slot, p)
+
+	local v18 = self.cardStats:get("gunRange") * (1 + (not (perk and perk.gunRange) and 0 or perk.gunRange))
+	return Reforge.drawn(Guns.withRange(Guns.at(p, not index and 0 or self.levels[index]), v18), perk)
+end
+
+function Match:perkOf(p: number, p2)
+	local perk = self.perks[p]
+
+	if perk and p2 and p2.index then
+		return perk[p2.index]
+	end
+
+	return nil
 end
 
 function Match.warpScale(data)
@@ -2073,12 +2165,12 @@ function Match.warpScale(data)
 end
 
 function Match:updateWarp()
-	local v19 = self.time - self.warpLag
-	local v20 = self.warpUntil - v19
+	local v18 = self.time - self.warpLag
+	local v19 = self.warpUntil - v18
 	local warpMusic
 
-	if v20 > 0 then
-		warpMusic = self.warpStart <= v19
+	if v19 > 0 then
+		warpMusic = self.warpStart <= v18
 	else
 		warpMusic = false
 	end
@@ -2094,7 +2186,7 @@ function Match:updateWarp()
 
 	local warpWash = self.warpWash
 
-	if v20 <= -0.3 then
+	if v19 <= -0.3 then
 		if warpWash and warpWash.Visible then
 			warpWash.Visible = false
 		end
@@ -2103,7 +2195,7 @@ function Match:updateWarp()
 			warpWash = Create("Frame", {
 				Name = "TimeWarpWash",
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = color15,
+				BackgroundColor3 = v.WARP_WASH,
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
 				ZIndex = 3,
@@ -2113,20 +2205,16 @@ function Match:updateWarp()
 			self.warpWash = warpWash
 		end
 
-		local v21 = math.clamp(math.min(v20 + 0.3, v19 - self.warpStart) / 0.3, 0, 1)
+		local v20 = math.clamp(math.min(v19 + 0.3, v18 - self.warpStart) / 0.3, 0, 1)
 		warpWash.Visible = true
-		warpWash.BackgroundTransparency = 1 - v21 * 0.28
+		warpWash.BackgroundTransparency = 1 - v20 * 0.28
 	end
 end
 
 function Match:rangedGunOf(p: number, p2)
-	local rangeScale = self.rangeScales[p]
-
-	if rangeScale then
-		return (Guns.withRange(p2, rangeScale))
-	end
-
-	return p2
+	local perk = self:perkOf(p, p2)
+	local v18 = (self.rangeScales[p] or 1) * (1 + (not (perk and perk.gunRange) and 0 or perk.gunRange))
+	return Reforge.drawn(Guns.withRange(p2, v18), perk)
 end
 
 function Match:setCardBuilds(p)
@@ -2134,35 +2222,35 @@ function Match:setCardBuilds(p)
 	self.rangeScales = {}
 
 	for k, build in self.builds do
-		local v19 = tonumber(k)
+		local v18 = tonumber(k)
 
-		if not (v19 and typeof(build) == "table") then
+		if not (v18 and typeof(build) == "table") then
 			continue
 		end
 
-		local v20
+		local v19
 
-		if v19 == self.slot then
-			v20 = self.cardStats
+		if v18 == self.slot then
+			v19 = self.cardStats
 		else
-			v20 = Stats.new(Player.baseStats)
+			v19 = Stats.new(Player.baseStats)
 		end
 
-		if v19 == self.slot then
+		if v18 == self.slot then
 			self.cardLevels = build
 			self.adrenalineOn = Cards.adrenalineOn(build, self.me.hp / math.max(self.me.maxHp, 1))
-			Cards.applyTo(v20, build, {
+			Cards.applyTo(v19, build, {
 				adrenaline = self.adrenalineOn,
 				overdrive = self.overdriveOn
 			})
 		else
-			Cards.applyTo(v20, build)
+			Cards.applyTo(v19, build)
 		end
 
-		local gunRange = v20:get("gunRange")
+		local gunRange = v19:get("gunRange")
 
 		if math.abs(gunRange - 1) > 1e-6 then
-			self.rangeScales[v19] = gunRange
+			self.rangeScales[v18] = gunRange
 		end
 	end
 
@@ -2180,7 +2268,7 @@ function Match:openCardWindow(cardWindow)
 end
 
 function Match:closeCardWindow()
-	self.paused = false
+	self.paused = self.soloPause.frozen
 	self.cardWindow = nil
 	self.hud:setCardWindow(nil)
 	self.cardPicker:close()
@@ -2198,23 +2286,23 @@ end
 
 function Match:shotOnScreen(p: number, p2: number, p3: number, p4: number)
 	local view = self.view
-	local visibleSize, v19 = view:getVisibleSize()
-	local v20 = visibleSize / 2 + 60
-	local v21 = v19 / 2 + 60
+	local visibleSize, v18 = view:getVisibleSize()
+	local v19 = visibleSize / 2 + 60
+	local v20 = v18 / 2 + 60
 	local cameraX = view.cameraX
 	local cameraY = view.cameraY
 
-	if math.abs(p - cameraX) <= v20 and math.abs(p2 - cameraY) <= v21 then
+	if math.abs(p - cameraX) <= v19 and math.abs(p2 - cameraY) <= v20 then
 		return true
 	end
 
 	local shotBox = self.shotBox
-	local minX = cameraX - v20
-	local maxX = cameraX + v20
+	local minX = cameraX - v19
+	local maxX = cameraX + v19
 	shotBox.minX = minX
 	shotBox.maxX = maxX
-	local minY = cameraY - v21
-	local maxY = cameraY + v21
+	local minY = cameraY - v20
+	local maxY = cameraY + v20
 	shotBox.minY = minY
 	shotBox.maxY = maxY
 	return MapGeometry.segmentHitsBox(shotBox, p, p2, p + math.cos(p3) * p4, p2 + math.sin(p3) * p4)
@@ -2231,21 +2319,21 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 		local volumeAt = self:volumeAt(p2, p3)
 
 		if p == Snapshot.DRONE_GUN then
-			if self:shotOnScreen(p2, p3, p4, v6.range) then
-				self.bullets:spawn(p2, p3, p4, v6)
+			if self:shotOnScreen(p2, p3, p4, v5.range) then
+				self.bullets:spawn(p2, p3, p4, v5)
 				self.effects:muzzleFlash(p2, p3, p4, 7)
 			end
 
 			Sounds.play("Drone", volumeAt)
 		elseif p == Snapshot.ULT_TURRET_GUN then
-			local turretShot, v19, v20 = self.ultViews:turretShot(p2, p3, p4)
+			local turretShot, v18, v19 = self.ultViews:turretShot(p2, p3, p4)
 
 			if turretShot then
-				p3 = v19
+				p3 = v18
 				p2 = turretShot
 			end
 
-			if v20 == "sentry" then
+			if v19 == "sentry" then
 				if self:shotOnScreen(p2, p3, p4, clone3.range) then
 					self.bullets:spawn(p2, p3, p4, clone3)
 					self.effects:muzzleFlash(p2, p3, p4, 18)
@@ -2269,22 +2357,22 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 		elseif p == Snapshot.TURRET_GUN then
 			local turretShot = self.structures:turretShot(p2, p3, p4)
 
-			if self:shotOnScreen(p2, p3, p4, v10.range) then
-				local v19 = turretShot and bit32.band(turretShot.look or 0, Snapshot.StructureLook.Piercing) ~= 0
+			if self:shotOnScreen(p2, p3, p4, v9.range) then
+				local v18 = turretShot and bit32.band(turretShot.look or 0, Snapshot.StructureLook.Piercing) ~= 0
 				local bullets = self.bullets
-				local v20 = if v19 then clone4 else v10
-				bullets:spawn(p2, p3, p4, v20)
+				local v19 = if v18 then clone4 else v9
+				bullets:spawn(p2, p3, p4, v19)
 				self.effects:muzzleFlash(p2, p3, p4, 12)
 			end
 
 			Sounds.play("Turret", volumeAt)
 		elseif p == Snapshot.SPLINTER_GUN then
-			local v19 = self.lastSplinterX ~= p2 or self.lastSplinterY ~= p3
+			local v18 = self.lastSplinterX ~= p2 or self.lastSplinterY ~= p3
 			self.lastSplinterX = p2
 			self.lastSplinterY = p3
 
 			if self:shotOnScreen(p2, p3, p4, Guns.boneSplinter.range) then
-				if v19 then
+				if v18 then
 					self.effects:boneCrack(p2, p3)
 					Sounds.play("Break", volumeAt * 0.55, 1.75)
 				end
@@ -2295,18 +2383,18 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 			local iceShardLevel = Snapshot.iceShardLevel(p)
 
 			if iceShardLevel then
-				local v19 = -(Guns.byId.Shatterblast.muzzleHeight or Player.muzzleHeight)
-				local v20 = self.lastShatterX ~= p2 or self.lastShatterY ~= p3
+				local v18 = -(Guns.byId.Shatterblast.muzzleHeight or Player.muzzleHeight)
+				local v19 = self.lastShatterX ~= p2 or self.lastShatterY ~= p3
 				self.lastShatterX = p2
 				self.lastShatterY = p3
 				local shardReach = Guns.shardReach(iceShardLevel)
 
 				if self:shotOnScreen(p2, p3, p4, shardReach) then
-					if v20 then
-						self.winterGuns:shatterBurst(p2, p3 - v19)
+					if v19 then
+						self.winterGuns:shatterBurst(p2, p3 - v18)
 					end
 
-					self.bullets:spawn(p2, p3 - v19, p4, Guns.iceShard, nil, shardReach, nil, nil, v19)
+					self.bullets:spawn(p2, p3 - v18, p4, Guns.iceShard, nil, shardReach, nil, nil, v18)
 				end
 			elseif p == Snapshot.SHURIKEN_GUN then
 				local stormStar = self:stormStarOf(lastShotSlot)
@@ -2315,7 +2403,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 					self.bullets:spawn(p2, p3, p4, stormStar, nil, nil, nil, nil, 20)
 				end
 			else
-				local v19 = Guns.list[p]
+				local v18 = Guns.list[p]
 
 				if p == Snapshot.BIG_SWING_GUN then
 					if lastShotSlot == self.slot then
@@ -2326,24 +2414,24 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 					local gunOfSlot = self:gunOfSlot(lastShotSlot)
 
 					if gunOfSlot and gunOfSlot.bigEvery then
-						v19 = Guns.bigSwing(gunOfSlot)
+						v18 = Guns.bigSwing(gunOfSlot)
 					else
-						v19 = nil
+						v18 = nil
 					end
 				end
 
-				if lastShotSlot == self.slot or not v19 then
+				if lastShotSlot == self.slot or not v18 then
 					return
 				end
 
-				local rangedGun = self:rangedGunOf(lastShotSlot, v19)
-				local v20 = GunFeel.of(rangedGun)
-				local v21
+				local rangedGun = self:rangedGunOf(lastShotSlot, v18)
+				local v19 = GunFeel.of(rangedGun)
+				local v20
 
 				if self.lastShotSlot == lastShotSlot and self.lastShotX == p2 then
-					v21 = self.lastShotY == p3
+					v20 = self.lastShotY == p3
 				else
-					v21 = false
+					v20 = false
 				end
 
 				self.lastShotSlot = lastShotSlot
@@ -2352,42 +2440,42 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 
 				if rangedGun.flame then
 					self.structures:flameShot(lastShotSlot, rangedGun)
-					self.players:kick(lastShotSlot, v20.kick, rangedGun.interval)
+					self.players:kick(lastShotSlot, v19.kick, rangedGun.interval)
 				elseif rangedGun.beam then
 					self.beams:hold(lastShotSlot, rangedGun)
-					self.players:kick(lastShotSlot, v20.kick, rangedGun.interval)
+					self.players:kick(lastShotSlot, v19.kick, rangedGun.interval)
 				else
 					local view = self.players:getView(lastShotSlot)
-					local v22
+					local v21
 
 					if view == nil then
-						v22 = false
+						v21 = false
 					else
-						v22 = view.sheltered == true
+						v21 = view.sheltered == true
 					end
 
-					if v22 then
-						local bunkerShot, v23 = self.structures:bunkerShot(lastShotSlot, view.x, view.y, p4)
+					if v21 then
+						local bunkerShot, v22 = self.structures:bunkerShot(lastShotSlot, view.x, view.y, p4)
 
 						if bunkerShot then
-							p3 = v23
+							p3 = v22
 							p2 = bunkerShot
 						end
 					end
 
-					if not v21 then
-						self.players:kick(lastShotSlot, v20.kick, rangedGun.interval, nil, rangedGun.gesture)
+					if not v20 then
+						self.players:kick(lastShotSlot, v19.kick, rangedGun.interval, nil, rangedGun.gesture)
 					end
 
 					if self:shotOnScreen(p2, p3, p4, rangedGun.range) then
 						local goldShot = self:goldShot(lastShotSlot, false)
-						local v23
+						local v22
 
-						if view and not v22 then
-							v23 = view
+						if view and not v21 then
+							v22 = view
 						end
 
-						local v24 = -(rangedGun.muzzleHeight or Player.muzzleHeight)
+						local v23 = -(rangedGun.muzzleHeight or Player.muzzleHeight)
 						self.bullets:spawn(
 							p2,
 							p3,
@@ -2395,41 +2483,48 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 							rangedGun,
 							goldShot,
 							nil,
-							v23 and v23.x,
-							v23 and v23.y,
-							v24,
+							v22 and v22.x,
+							v22 and v22.y,
+							v23,
 							lastShotSlot
 						)
 
-						if not v21 then
-							local v25
+						if not v20 then
+							local v24
 
 							if rangedGun.gesture then
-								v25 = self.effects:release(p2, p3, p4, rangedGun.gesture)
+								v24 = self.effects:release(p2, p3, p4, rangedGun.gesture)
 							else
-								v25 = self.effects:muzzleFlash(
-									p2,
-									p3,
-									p4,
-									v20.flash.size,
-									goldShot ~= nil,
-									v20.flash.color,
-									rangedGun
-								)
+								local effects = self.effects
+
+								local size = v19.flash.size
+								local v25 = goldShot ~= nil
+								local v26
+
+								if rangedGun.element then
+									v26 = rangedGun.bulletColor
+								else
+									v26 = v19.flash.color
+								end
+
+								v24 = effects:muzzleFlash(p2, p3, p4, size, v25, v26, rangedGun)
 							end
 
-							if view and not v22 then
-								self.effects:followFlash(v25, lastShotSlot, view.x, view.y)
+							if view and not v21 then
+								self.effects:followFlash(v24, lastShotSlot, view.x, view.y)
 
-								if v20.casing ~= false then
+								if v19.casing ~= false then
 									self.effects:casing(view.x + math.cos(p4) * 8, p3, p4, rangedGun)
 								end
 							end
 						end
 					end
 
-					if not v21 then
-						Sounds.play(v20.sound.shot, volumeAt * 0.7, v20.sound.pitch)
+					local perk = self:perkOf(lastShotSlot, rangedGun)
+					local v22 = not (perk and perk.fireRate) and 1 or 1 + perk.fireRate
+
+					if not (v20 or self.gunLoops:remoteShot(lastShotSlot, rangedGun, v19.sound, volumeAt * 0.7, v22)) then
+						Sounds.play(v19.sound.shot, volumeAt * 0.7, v19.sound.pitch)
 					end
 				end
 			end
@@ -2472,6 +2567,18 @@ function Match:noteKills(p: number): boolean
 	return true
 end
 
+function Match:restoreCharm(list)
+	if not list then
+		return
+	end
+
+	local time = self.time or 0
+
+	for i = 1, #list - 2, 3 do
+		self.enemies:charm(list[i], time + (tonumber(list[i + 1]) or 0))
+	end
+end
+
 function Match:gunOfSlot(p: number)
 	local gun
 
@@ -2496,59 +2603,59 @@ end
 
 function Match:updateLocks()
 	local locks = self.locks
-	local v19 = 1
+	local v18 = 1
 
-	while v19 <= #locks do
-		local lock = locks[v19]
+	while v18 <= #locks do
+		local lock = locks[v18]
 		local view = self.enemies.views[lock.id]
 
 		if view then
-			local v20 = math.clamp((self.time - lock.start) / math.max(0.05, lock.at - lock.start), 0, 1)
-			local v21 = (v20 * -0.8 + 1.8) * 28
+			local v19 = math.clamp((self.time - lock.start) / math.max(0.05, lock.at - lock.start), 0, 1)
+			local v20 = (v19 * -0.8 + 1.8) * 28
 			lock.reticle.Position = UDim2.fromScale(view.x, view.y - view.radius * 0.7)
-			lock.reticle.Size = UDim2.fromOffset(v21, v21)
-			lock.reticle.Rotation = (1 - v20) * 90
+			lock.reticle.Size = UDim2.fromOffset(v20, v20)
+			lock.reticle.Rotation = (1 - v19) * 90
 		end
 
 		if self.time < lock.at and view then
-			v19 += 1
+			v18 += 1
 		else
 			local view2 = self.players:getView(lock.slot)
 
 			if view and view2 and not view2.downed then
-				local v20 = view2.gun and Guns.list[view2.gun]
-				local muzzle = v20 and v20.muzzle or Player.muzzleDistance
+				local v19 = view2.gun and Guns.list[view2.gun]
+				local muzzle = v19 and v19.muzzle or Player.muzzleDistance
 				local x2 = view2.x
-				local v21 = view2.y + (v20 and v20.muzzleHeight or Player.muzzleHeight)
+				local v20 = view2.y + (v19 and v19.muzzleHeight or Player.muzzleHeight)
 				local x3 = view.x
-				local v22 = view.y - view.radius * 0.6
-				local v23 = math.atan2(v22 - v21, x3 - x2)
-				local v24 = x2 + math.cos(v23) * muzzle
-				local v25 = v21 + math.sin(v23) * muzzle
+				local v21 = view.y - view.radius * 0.6
+				local v22 = math.atan2(v21 - v20, x3 - x2)
+				local v23 = x2 + math.cos(v22) * muzzle
+				local v24 = v20 + math.sin(v22) * muzzle
 
 				if self.pixel then
-					local v26 = math.sqrt((x3 - v24) ^ 2 + (v22 - v25) ^ 2)
-					local v27 = if lock.hail then clone else v7
+					local v25 = math.sqrt((x3 - v23) ^ 2 + (v21 - v24) ^ 2)
+					local v26 = if lock.hail then clone else v6
 
 					if lock.double then
-						for _, v28 in { -0.035, 0.035 } do
-							self.bullets:spawn(v24, v25, v23 + v28, v27, v8, v26 + 8, nil, nil, nil, lock.slot)
+						for _, v27 in { -0.035, 0.035 } do
+							self.bullets:spawn(v23, v24, v22 + v27, v26, v7, v25 + 8, nil, nil, nil, lock.slot)
 						end
 					else
-						self.bullets:spawn(v24, v25, v23, v27, v8, v26 + 8, nil, nil, nil, lock.slot)
+						self.bullets:spawn(v23, v24, v22, v26, v7, v25 + 8, nil, nil, nil, lock.slot)
 					end
 				else
-					self.effects:arcPiece(v24, v25, x3, v22, color6, 3, 0.12)
+					self.effects:arcPiece(v23, v24, x3, v21, v.LOCK_TRACER, 3, 0.12)
 				end
 
-				local muzzleFlash = self.effects:muzzleFlash(v24, v25, v23, 16)
+				local muzzleFlash = self.effects:muzzleFlash(v23, v24, v22, 16)
 				self.effects:followFlash(muzzleFlash, lock.slot, view2.x, view2.y)
 				self.players:kick(lock.slot, 7, 0.08)
-				Sounds.play("SniperRifle", self:volumeAt(v24, v25) * 0.55, 1.3)
+				Sounds.play("SniperRifle", self:volumeAt(v23, v24) * 0.55, 1.3)
 			end
 
 			self.lockReticles:release(lock.reticle)
-			locks[v19] = locks[#locks]
+			locks[v18] = locks[#locks]
 			locks[#locks] = nil
 		end
 	end
@@ -2615,24 +2722,24 @@ function Match:updatePatientEye()
 		self.patientMovedAt = self.time
 	end
 
-	local v19 = not self.me.downed
+	local v18 = not self.me.downed
 
-	if v19 then
+	if v18 then
 		if self.time - (self.patientMovedAt or 0) >= patient.still then
-			v19 = self.time >= (self.patientReadyAt or 0)
+			v18 = self.time >= (self.patientReadyAt or 0)
 		else
-			v19 = false
+			v18 = false
 		end
 	end
 
-	if v19 and not self.patientEye then
+	if v18 and not self.patientEye then
 		self.patientEye = fx:play("fx_patient_eye", localPlayer.x, localPlayer.y, {
 			loop = true,
 			first = 2,
 			count = 1,
 			z = 2
 		})
-	elseif v19 or not self.patientEye then
+	elseif v18 or not self.patientEye then
 		if self.patientEye then
 			fx:move(self.patientEye, localPlayer.x, localPlayer.y)
 		end
@@ -2643,28 +2750,28 @@ function Match:updatePatientEye()
 end
 
 function Match:setBuffStats(p: string, p2, p3: number)
-	local v19 = {}
+	local v18 = {}
 
-	for _, v20 in p2.modifiers or {} do
-		if v20.stat == "fireRate" then
-			table.insert(v19, v20)
+	for _, v19 in p2.modifiers or {} do
+		if v19.stat == "fireRate" then
+			table.insert(v18, v19)
 		end
 	end
 
 	local longShot = p2.mastery and p2.mastery.longShot
 
 	if longShot then
-		table.insert(v19, {
+		table.insert(v18, {
 			stat = "gunRange",
 			mult = longShot.range - 1
 		})
 	end
 
-	if #v19 == 0 then
+	if #v18 == 0 then
 		return
 	end
 
-	self.cardStats:setSource(`mastery:{p}`, v19)
+	self.cardStats:setSource(`mastery:{p}`, v18)
 	self.buffStats[p] = p3
 end
 
@@ -2676,78 +2783,78 @@ function Match:floorRing(p: number, p2: number, p3: number, data)
 	end
 
 	local unit = sprites.unit
-	local v19 = math.max(4, (math.round(p3 * 2 / unit)))
-	local v20
+	local v18 = math.max(4, (math.round(p3 * 2 / unit)))
+	local v19
 
 	if PixelUi.canBake() then
-		v20 = unit
+		v19 = unit
 	else
-		v20 = unit * math.max(1, (math.ceil(v19 / LowEnd.pick(100, 100, 40))))
+		v19 = unit * math.max(1, (math.ceil(v18 / LowEnd.pick(100, 100, 40))))
 	end
 
-	local v21 = math.max(4, (math.round(p3 * 2 / v20)))
-	local v22 = math.max(4, (math.round(v21 * (data.ratio or 1))))
+	local v20 = math.max(4, (math.round(p3 * 2 / v19)))
+	local v21 = math.max(4, (math.round(v20 * (data.ratio or 1))))
 	local parts = {}
-	table.insert(parts, PixelUi.ellipse(nil, v21, v22, data.color, data.edgeColor, v20, data.z, data.fill, data.edge))
+	table.insert(parts, PixelUi.ellipse(nil, v20, v21, data.color, data.edgeColor, v19, data.z, data.fill, data.edge))
 
 	if data.highlight then
+		local v22 = v20 / 2 - 1
 		local v23 = v21 / 2 - 1
-		local v24 = v22 / 2 - 1
 		local function inside(p4: number, p5: number): boolean -- 4 equivalent calls inferred from this helper
-			if p4 < 0 or p5 < 0 or v21 <= p4 or v22 <= p5 then
+			if p4 < 0 or p5 < 0 or v20 <= p4 or v21 <= p5 then
 				return false
 			end
 
-			local v25 = (p4 + 0.5 - v21 / 2) / v23
-			local v26 = (p5 + 0.5 - v22 / 2) / v24
-			return v25 * v25 + v26 * v26 <= 1
+			local v24 = (p4 + 0.5 - v20 / 2) / v22
+			local v25 = (p5 + 0.5 - v21 / 2) / v23
+			return v24 * v24 + v25 * v25 <= 1
 		end
 
-		table.insert(parts, PixelUi.shape(nil, v21, v22, function(p4, p5)
-			local v25 = inside(p4, p5) -- inferred equivalent call
+		table.insert(parts, PixelUi.shape(nil, v20, v21, function(p4, p5)
+			local v24 = inside(p4, p5) -- inferred equivalent call
 
-			if not v25 then
-				return v25
+			if not v24 then
+				return v24
 			end
 
-			local v26 = inside(p4, p5 - 1) -- inferred equivalent call
+			local v25 = inside(p4, p5 - 1) -- inferred equivalent call
 
-			if v26 then
-				v26 = inside(p4 - 1, p5) and inside(p4 + 1, p5) -- inferred equivalent call
+			if v25 then
+				v25 = inside(p4 - 1, p5) and inside(p4 + 1, p5) -- inferred equivalent call
 			end
 
-			return not v26
-		end, data.highlight, data.highlight, v20, data.z + 1, data.highlightAlpha or 0, 1, `hl{v21}x{v22}`))
+			return not v25
+		end, data.highlight, data.highlight, v19, data.z + 1, data.highlightAlpha or 0, 1, `hl{v20}x{v21}`))
 	end
 
-	for _, v23 in parts do
-		v23.AnchorPoint = Vector2.new(0.5, 0.5)
-		v23.Size = UDim2.fromScale(v21 * v20, v22 * v20)
-		v23.Parent = self.view.layers.Aura
+	for _, v22 in parts do
+		v22.AnchorPoint = Vector2.new(0.5, 0.5)
+		v22.Size = UDim2.fromScale(v20 * v19, v21 * v19)
+		v22.Parent = self.view.layers.Aura
 	end
 
-	local v23 = {
+	local v22 = {
 		holder = parts[1],
 		parts = parts,
 		unit = unit,
-		radius = v21 * v20 / 2,
-		ratio = v22 / v21
+		radius = v20 * v19 / 2,
+		ratio = v21 / v20
 	}
-	self:moveFloorRing(v23, p, p2)
-	return v23
+	self:moveFloorRing(v22, p, p2)
+	return v22
 end
 
 function Match:moveFloorRing(state, p: number, p2: number)
 	local unit = state.unit
-	local v19 = math.round(p / unit) * unit
-	local v20 = math.round(p2 / unit) * unit
+	local v18 = math.round(p / unit) * unit
+	local v19 = math.round(p2 / unit) * unit
 
-	if state.x ~= v19 or state.y ~= v20 then
-		state.x = v19
-		state.y = v20
+	if state.x ~= v18 or state.y ~= v19 then
+		state.x = v18
+		state.y = v19
 
 		for _, part in state.parts do
-			part.Position = UDim2.fromScale(v19, v20)
+			part.Position = UDim2.fromScale(v18, v19)
 		end
 	end
 end
@@ -2813,21 +2920,22 @@ function Match.comboPitch(p)
 	return math.min(p.combo, 50) / 50 * 0.25 + 1
 end
 
-local v19 = {}
-local v20 = { 0.55, 0.55 }
+local v18 = {}
+local v19 = { 0.55, 0.55 }
 
-local v21 = {
+local v20 = {
 	long = "fx_arc_long",
 	thick = "fx_arc_thick",
 	tower = "fx_arc_thick",
 	fortress = "fx_arc_thick"
 }
+local v21 = { 18, 12, 6 }
 
 for _, v22 in { RaidViews, LabViews } do
 	for k in v22.handlers do
 		local v23 = k
 
-		v19[k] = function(p, p2)
+		v18[k] = function(p, p2)
 			local raidViews = p.raidViews
 			local v24 = raidViews and raidViews.handlers[v23]
 
@@ -2838,8 +2946,8 @@ for _, v22 in { RaidViews, LabViews } do
 	end
 end
 
-local droneDash = v19.DroneDash
-function v19:DroneDash(data)
+local droneDash = v18.DroneDash
+function v18:DroneDash(data)
 	if typeof(data) ~= "table" then
 		return
 	end
@@ -2866,7 +2974,7 @@ function v19:DroneDash(data)
 end
 
 for k, handler in MechanistViews.handlers do
-	v19[k] = function(p, p2)
+	v18[k] = function(p, p2)
 		if typeof(p2) == "table" then
 			p.mechanistViews[handler](p.mechanistViews, p2)
 		end
@@ -2874,7 +2982,7 @@ for k, handler in MechanistViews.handlers do
 end
 
 for k, handler in BrawlerViews.handlers do
-	v19[k] = function(p, p2)
+	v18[k] = function(p, p2)
 		if typeof(p2) == "table" then
 			p.brawlerViews[handler](p.brawlerViews, p2)
 		end
@@ -2882,7 +2990,7 @@ for k, handler in BrawlerViews.handlers do
 end
 
 for k, handler in WinterGunViews.handlers do
-	v19[k] = function(p, p2)
+	v18[k] = function(p, p2)
 		if typeof(p2) == "table" then
 			p.winterGuns[handler](p.winterGuns, p2)
 		end
@@ -2890,21 +2998,21 @@ for k, handler in WinterGunViews.handlers do
 end
 
 for k, handler in UltViews.handlers do
-	v19[k] = function(p, p2)
+	v18[k] = function(p, p2)
 		if typeof(p2) == "table" then
 			p.ultViews[handler](p.ultViews, p2)
 		end
 	end
 end
 
-function v19.UltCharge(object, p)
+function v18.UltCharge(object, p)
 	if typeof(p) == "table" then
 		object:setUltCharge(p)
 	end
 end
 
 for k, handler in FrostViews.handlers do
-	v19[k] = function(p, p2)
+	v18[k] = function(p, p2)
 		if typeof(p2) == "table" then
 			p.frostViews[handler](p.frostViews, p2)
 		end
@@ -2912,7 +3020,7 @@ for k, handler in FrostViews.handlers do
 end
 
 for k, handler in TideViews.handlers do
-	v19[k] = function(p, p2)
+	v18[k] = function(p, p2)
 		if typeof(p2) == "table" then
 			p.tideViews[handler](p.tideViews, p2)
 		end
@@ -2920,14 +3028,14 @@ for k, handler in TideViews.handlers do
 end
 
 for k, handler in LabGunViews.handlers do
-	v19[k] = function(p, p2)
+	v18[k] = function(p, p2)
 		if typeof(p2) == "table" then
 			p.labGunViews[handler](p.labGunViews, p2)
 		end
 	end
 end
 
-function v19.Emote(data, data2)
+function v18.Emote(data, data2)
 	if typeof(data2) == "table" and data2.cheer then
 		data.players:playEmote(data2.slot, data2.id, data2.delay, true)
 	elseif typeof(data2) == "table" and data2.slot ~= data.slot then
@@ -2939,30 +3047,72 @@ function v19.Emote(data, data2)
 	end
 end
 
-function v19:Roster(options)
+function v18:Roster(options)
 	self.players:setRoster(options)
 	self.hud:setRoster(options, self.slot)
 	self.playerList:setEntries(options)
 	self.titan:setRoster(options)
 	self.necro:setRoster(options)
 	self.mechanistViews:setRoster(options)
+	local classes = {}
 
-	if self.hud.ultCutIn then
-		local classes = {}
-
-		for _, v22 in options or {} do
-			if not (typeof(v22) == "table" and typeof(v22.class) == "string") then
-				continue
-			end
-
-			table.insert(classes, v22.class)
+	for _, v22 in options or {} do
+		if not (typeof(v22) == "table" and typeof(v22.class) == "string") then
+			continue
 		end
 
+		table.insert(classes, v22.class)
+	end
+
+	Sounds.warmClasses(classes)
+
+	if self.hud.ultCutIn then
 		self.hud.ultCutIn:warm(classes)
 	end
 
 	self.structures:setRoster(options)
+	self.perks = {}
+
+	for _, v22 in options or {} do
+		if not (typeof(v22) == "table" and typeof(v22.slot) == "number" and v22.reforge) then
+			continue
+		end
+
+		self.perks[v22.slot] = Reforge.decode(v22.reforge)
+	end
+
+	self:warmElements()
 	self.patient = nil
+end
+
+function Match:warmElements()
+	local shots = self.pixel and self.pixel.fx and self.pixel.fx.shots
+
+	if not shots then
+		return
+	end
+
+	for _, perk in self.perks do
+		for k, v22 in perk do
+			local item = Guns.list[k]
+
+			if not (item and v22.color) then
+				continue
+			end
+
+			local drawn = Reforge.drawn(item, v22)
+
+			if item.beam then
+				self.beams:warmTint(v22.color)
+			else
+				shots:warmElement(drawn)
+
+				if item.bigEvery then
+					shots:warmElement(Guns.bigSwing(drawn))
+				end
+			end
+		end
+	end
 end
 
 local function waveBonusText(bonus: number, p: number?) -- 2 equivalent calls inferred from this helper
@@ -2973,7 +3123,7 @@ local function waveBonusText(bonus: number, p: number?) -- 2 equivalent calls in
 	return `Wave bonus +{bonus} diamonds`
 end
 
-function v19:Wave(data)
+function v18:Wave(data)
 	if typeof(data.wave) == "number" and not self.raidViews then
 		LowEnd.setScene(LowEnd.waveScene(data.wave))
 	end
@@ -3012,7 +3162,7 @@ function v19:Wave(data)
 
 	local function announce()
 		if self.rescue and data.wave == Rescue.finalWave then
-			self.hud:showBanner("FINAL WAVE!", wave, 3)
+			self.hud:showBanner("FINAL WAVE!", v.WAVE_COLOR, 3)
 			Sounds.play("Boss")
 			Haptics.play("alarm", 0.8)
 		else
@@ -3039,14 +3189,14 @@ function v19:Wave(data)
 				Sounds.play(v22.sound[1], 1, v22.sound[2])
 				Haptics.play("notify", 0.4)
 			else
-				self.hud:showBanner(`WAVE {data.wave}`, wave, nil, v23)
+				self.hud:showBanner(`WAVE {data.wave}`, v.WAVE_COLOR, nil, v23)
 				Sounds.play("WaveStart")
 			end
 		end
 	end
 
 	if leftover > 0 and data.wave > 1 and not self.rescue then
-		self.hud:showBanner(`WAVE {data.wave - 1} SURVIVED!`, clear2, 1.5)
+		self.hud:showBanner(`WAVE {data.wave - 1} SURVIVED!`, v.SURVIVED_COLOR, 1.5)
 		Sounds.play("WaveClear", 0.7, 1.15)
 		Haptics.play("notify", 0.3)
 		local waveBannerToken = {}
@@ -3062,7 +3212,7 @@ function v19:Wave(data)
 	end
 
 	if data.bonus then
-		self.hud:toast(waveBonusText(data.bonus, data.skips and data.skips[tostring(self.slot)]), buy) -- inferred equivalent call
+		self.hud:toast(waveBonusText(data.bonus, data.skips and data.skips[tostring(self.slot)]), v.BUY_COLOR) -- inferred equivalent call
 	end
 
 	if self.hints then
@@ -3080,34 +3230,34 @@ function v19:Wave(data)
 				return
 			end
 
-			self.hud:showBanner(`NEW BEST! WAVE {data.wave}`, selected, 2.5)
+			self.hud:showBanner(`NEW BEST! WAVE {data.wave}`, v.UNLOCK_COLOR, 2.5)
 			Sounds.play("LevelUp")
 			Haptics.play("notify", 0.8)
 		end)
 	end
 end
 
-function v19.HardUnlocked(object)
+function v18.HardUnlocked(object)
 	object:queueLateBanner(function()
-		object.hud:showBanner("HARD MODE UNLOCKED!", selected, 3)
-		object.hud:toast("Pick Hard at the squad pads for bigger rewards", selected)
+		object.hud:showBanner("HARD MODE UNLOCKED!", v.UNLOCK_COLOR, 3)
+		object.hud:toast("Pick Hard at the squad pads for bigger rewards", v.UNLOCK_COLOR)
 		Sounds.play("LevelUp")
 		Haptics.play("notify", 1)
 	end)
 end
 
-function v19.RaidUnlocked(object, p)
+function v18.RaidUnlocked(object, p)
 	local boss = typeof(p) == "table" and p.boss or Raid.defaultBoss
 	local boss2 = Raid.bossOf(boss)
 	local v22 = boss == Raid.defaultBoss
 	object:queueLateBanner(function()
 		if v22 or not boss2 then
-			object.hud:showBanner("RAID UNLOCKED!", selected, 3, "Find the helicopter in camp")
-			object.hud:toast("Raids are open! Press Play in camp and pick Kraken Raid", selected)
+			object.hud:showBanner("RAID UNLOCKED!", v.UNLOCK_COLOR, 3, "Find the helicopter in camp")
+			object.hud:toast("Raids are open! Press Play in camp and pick Kraken Raid", v.UNLOCK_COLOR)
 		else
 			local name = boss2.name or boss2.id
-			object.hud:showBanner("NEW RAID UNLOCKED!", selected, 3, name)
-			object.hud:toast(`{name} is open! Pick it at the heliport in camp`, selected)
+			object.hud:showBanner("NEW RAID UNLOCKED!", v.UNLOCK_COLOR, 3, name)
+			object.hud:toast(`{name} is open! Pick it at the heliport in camp`, v.UNLOCK_COLOR)
 		end
 
 		Sounds.play("LevelUp")
@@ -3115,7 +3265,7 @@ function v19.RaidUnlocked(object, p)
 	end)
 end
 
-function v19.RespawnWait(object, p)
+function v18.RespawnWait(object, p)
 	object:setRespawnWait(p)
 end
 
@@ -3144,7 +3294,7 @@ function Match:setRespawnWait(p)
 
 	if v24 and v24 >= 2 and not self.respawnRuleShown then
 		self.respawnRuleShown = true
-		hud:toast("Each fall adds one wave (up to 4)", alert)
+		hud:toast("Each fall adds one wave (up to 4)", v.ALERT_COLOR)
 	end
 
 	if hud.setPartyRespawnWaits then
@@ -3152,7 +3302,7 @@ function Match:setRespawnWait(p)
 	end
 end
 
-function v19:WaveCleared(data)
+function v18:WaveCleared(data)
 	self.players:petHop()
 	local function announce()
 		if self.lobbyOnly and (data.wave == 1 or self.rescue and data.wave == Rescue.finalWave) then
@@ -3160,9 +3310,9 @@ function v19:WaveCleared(data)
 			Sounds.play("LevelUp")
 		elseif data.rest then
 			self.hud:setRest(data.wave, data.rest)
-			self.hud:bigBanner(`WAVE {data.wave} CLEAR!`, color, 3, "Take a breather!")
+			self.hud:bigBanner(`WAVE {data.wave} CLEAR!`, v.WAVE_CLEAR_COLOR, 3, "Take a breather!")
 		else
-			self.hud:bigBanner(`WAVE {data.wave} CLEAR!`, color)
+			self.hud:bigBanner(`WAVE {data.wave} CLEAR!`, v.WAVE_CLEAR_COLOR)
 		end
 
 		Sounds.play("WaveClear")
@@ -3172,8 +3322,8 @@ function v19:WaveCleared(data)
 		announce()
 	else
 		self.slowUntil = os.clock() + 0.3
-		self:screenFlash(color4, 0.8, 0.2)
-		Sounds.play("Explosion", v20[1], v20[2])
+		self:screenFlash(v.LAST_KILL_FLASH, 0.8, 0.2)
+		Sounds.play("Explosion", v19[1], v19[2])
 		task.delay(0.3, function()
 			if self.hud.banner.Parent then
 				announce()
@@ -3184,7 +3334,7 @@ function v19:WaveCleared(data)
 	Haptics.play("notify", 0.5)
 
 	if data.bonus and data.bonus > 0 then
-		self.hud:toast(waveBonusText(data.bonus, data.skips and data.skips[tostring(self.slot)]), buy) -- inferred equivalent call
+		self.hud:toast(waveBonusText(data.bonus, data.skips and data.skips[tostring(self.slot)]), v.BUY_COLOR) -- inferred equivalent call
 	end
 
 	if self.hints then
@@ -3192,13 +3342,13 @@ function v19:WaveCleared(data)
 	end
 end
 
-function v19.AirStrike(object, p)
+function v18.AirStrike(object, p)
 	LowEnd.setScene("Strike")
 	object.airStrikes:start(p)
 	object:bossMusic(false)
 end
 
-local color27 = Color3.fromRGB(255, 60, 50)
+v.BOSS_CALL_COLOR = Color3.fromRGB(255, 60, 50)
 
 function Match:setWaveTheme(waveTheme: string?)
 	local v22
@@ -3230,7 +3380,7 @@ function Match:setWaveTheme(waveTheme: string?)
 	return v22
 end
 
-function v19:Elite(p)
+function v18:Elite(p)
 	if typeof(p.id) ~= "number" or typeof(p.affix) ~= "string" then
 		return
 	end
@@ -3243,27 +3393,27 @@ function v19:Elite(p)
 	end
 end
 
-local color28 = Color3.fromRGB(255, 214, 64)
-function v19.EliteKill(p, data)
+v.ELITE_GOLD = Color3.fromRGB(255, 214, 64)
+function v18.EliteKill(p, data)
 	if data.slot ~= p.slot or typeof(data.x) ~= "number" or typeof(data.y) ~= "number" then
 		return
 	end
 
 	local x2 = data.x
 	local y = data.y
-	p.effects:ring(x2, y, 46, color28)
-	p.effects:pulse(x2, y, 72, color28, 0.35)
+	p.effects:ring(x2, y, 46, v.ELITE_GOLD)
+	p.effects:pulse(x2, y, 72, v.ELITE_GOLD, 0.35)
 
-	p.effects:sparks(x2, y - 20, -2.4707963267948965, color28, 5)
-	p.effects:sparks(x2, y - 20, -1.5707963267948966, color28, 5)
-	p.effects:sparks(x2, y - 20, -0.6707963267948965, color28, 5)
+	p.effects:sparks(x2, y - 20, -2.4707963267948965, v.ELITE_GOLD, 5)
+	p.effects:sparks(x2, y - 20, -1.5707963267948966, v.ELITE_GOLD, 5)
+	p.effects:sparks(x2, y - 20, -0.6707963267948965, v.ELITE_GOLD, 5)
 
 	p.effects:word({
 		text = `+{data.amount or 0}`,
 		x = x2,
 		y = y - 70,
 		size = 30,
-		color = color28,
+		color = v.ELITE_GOLD,
 		vy = -36,
 		drag = 1.4,
 		life = 1.3
@@ -3273,43 +3423,43 @@ function v19.EliteKill(p, data)
 	Haptics.play("notify", 0.5)
 end
 
-function v19.PodWarn(p, p2)
+function v18.PodWarn(p, p2)
 	p.dropPods:warn(p2, p.time)
 end
 
-function v19.PodLand(p, p2)
+function v18.PodLand(p, p2)
 	p.dropPods:land(p2)
 end
 
-function v19.PodOpen(p, p2)
+function v18.PodOpen(p, p2)
 	p.dropPods:open(p2)
 end
 
-function v19.PodEnd(p, p2)
+function v18.PodEnd(p, p2)
 	p.dropPods:finish(p2)
 end
 
-function v19.Split(p, p2)
+function v18.Split(p, p2)
 	p.dropPods:split(p2)
 end
 
-function v19.BurrowWarn(p, p2)
+function v18.BurrowWarn(p, p2)
 	p.burrows:warn(p2)
 end
 
-function v19.BurrowUp(p, p2)
+function v18.BurrowUp(p, p2)
 	p.burrows:up(p2)
 end
 
-function v19.BurrowDown(p, p2)
+function v18.BurrowDown(p, p2)
 	p.burrows:down(p2)
 end
 
-function v19.BurrowGone(p, p2)
+function v18.BurrowGone(p, p2)
 	p.burrows:endWarn(p2.id)
 end
 
-function v19.EliteSplit(p, p2)
+function v18.EliteSplit(p, p2)
 	if typeof(p2.x) == "number" and typeof(p2.y) == "number" then
 		p.effects:ring(p2.x, p2.y, 40, Color3.fromRGB(255, 150, 50))
 	end
@@ -3319,11 +3469,11 @@ function Match:bossBanner(p: string, p2: number, flag: boolean, p3: string?)
 	local enemy = Enemies[p]
 
 	if flag then
-		self.hud:showBanner(`BLOOD MOON · {not enemy and "Boss" or enemy.name} appears!`, color2, 3.5, p3)
+		self.hud:showBanner(`BLOOD MOON · {not enemy and "Boss" or enemy.name} appears!`, v.BLOOD_MOON_COLOR, 3.5, p3)
 
-		self.hud:toast("Zombies run faster. Kills drop 2x diamonds!", color2)
+		self.hud:toast("Zombies run faster. Kills drop 2x diamonds!", v.BLOOD_MOON_COLOR)
 	else
-		self.hud:showBanner(`WAVE {p2} · {not enemy and "Boss" or enemy.name} appears!`, deny, 3, p3)
+		self.hud:showBanner(`WAVE {p2} · {not enemy and "Boss" or enemy.name} appears!`, v.BOSS_COLOR, 3, p3)
 	end
 
 	Sounds.play("Boss")
@@ -3357,7 +3507,7 @@ function Match:runEndSting()
 	end
 end
 
-function v19.DoorOpen(p, p2)
+function v18.DoorOpen(p, p2)
 	local extra = p.mapView and p.mapView.extra
 
 	if extra and extra.onDoorOpen then
@@ -3365,7 +3515,7 @@ function v19.DoorOpen(p, p2)
 	end
 end
 
-function v19:BossDoor(p)
+function v18:BossDoor(p)
 	local pendingBoss = self.pendingBoss
 	self.pendingBoss = nil
 
@@ -3381,7 +3531,7 @@ function v19:BossDoor(p)
 	end
 end
 
-function v19.BossCall(object, data)
+function v18.BossCall(object, data)
 	if typeof(data) ~= "table" or typeof(data.x) ~= "number" or typeof(data.y) ~= "number" then
 		return
 	end
@@ -3390,10 +3540,10 @@ function v19.BossCall(object, data)
 		object.enemies:roar(data.id, Waves.bossCall.roar)
 	end
 
-	object.effects:pulse(data.x, data.y, 400, color27, Waves.bossCall.roar)
+	object.effects:pulse(data.x, data.y, 400, v.BOSS_CALL_COLOR, Waves.bossCall.roar)
 	object:shake(10)
 	Haptics.play("alarm", 0.6)
-	object:screenFlash(color27, 0.82, 0.25)
+	object:screenFlash(v.BOSS_CALL_COLOR, 0.82, 0.25)
 
 	if object.hud.bossCall then
 		object.hud:bossCall()
@@ -3403,7 +3553,7 @@ function v19.BossCall(object, data)
 	Sounds.play("Boss", nil, 0.9)
 	task.delay(0.1, function()
 		if object.hud.banner.Parent then
-			object.hud:showBanner("THE HORDE IS COMING!", deny, 1.6, "The boss called for help. Finish it!")
+			object.hud:showBanner("THE HORDE IS COMING!", v.BOSS_COLOR, 1.6, "The boss called for help. Finish it!")
 		end
 	end)
 end
@@ -3451,7 +3601,7 @@ function Match:updateCallFlash()
 	end
 end
 
-function v19.Tutorial(p, p2)
+function v18.Tutorial(p, p2)
 	if p.tutorial then
 		p.tutorial:onEvent(p2)
 	end
@@ -3470,7 +3620,7 @@ local function showAchievement(p)
 		return
 	end
 
-	p.hud:toast(`Achievement: {v22}`, clear)
+	p.hud:toast(`Achievement: {v22}`, v.CLEAR_COLOR)
 	Sounds.play("LevelUp", 0.6)
 	Haptics.play("notify", 0.5)
 	task.delay(1.6, function()
@@ -3478,7 +3628,7 @@ local function showAchievement(p)
 		showAchievement(p)
 	end)
 end
-function v19:Achievement(data)
+function v18:Achievement(data)
 	if typeof(data) ~= "table" or typeof(data.text) ~= "string" then
 		return
 	end
@@ -3504,7 +3654,7 @@ function v19:Achievement(data)
 	end
 end
 
-function v19.Goal(p, p2)
+function v18.Goal(p, p2)
 	if typeof(p2) ~= "table" or typeof(p2.text) ~= "string" then
 		return
 	end
@@ -3514,7 +3664,7 @@ function v19.Goal(p, p2)
 			return
 		end
 
-		p.hud:showBanner("GOAL COMPLETE!", clear, 2.5)
+		p.hud:showBanner("GOAL COMPLETE!", v.CLEAR_COLOR, 2.5)
 		local hud = p.hud
 		local v22
 
@@ -3524,14 +3674,14 @@ function v19.Goal(p, p2)
 			v22 = p2.text
 		end
 
-		hud:toast(v22, clear)
+		hud:toast(v22, v.CLEAR_COLOR)
 
 		Sounds.play("LevelUp", 0.9)
 		Haptics.play("notify", 0.8)
 	end)
 end
 
-function v19.Invite(p, p2)
+function v18.Invite(p, p2)
 	if typeof(p2) ~= "table" or typeof(p2.money) ~= "number" then
 		return
 	end
@@ -3541,20 +3691,20 @@ function v19.Invite(p, p2)
 			return
 		end
 
-		p.hud:showBanner("FRIEND BONUS!", clear, 2.5)
+		p.hud:showBanner("FRIEND BONUS!", v.CLEAR_COLOR, 2.5)
 		local v22 = `You and your friend both get +{withCommas(p2.money)} money`
 
 		if typeof(p2.costume) == "string" then
 			v22 ..= `  ·  New look: {p2.costume}`
 		end
 
-		p.hud:toast(v22, clear)
+		p.hud:toast(v22, v.CLEAR_COLOR)
 		Sounds.play("LevelUp", 0.9)
 		Haptics.play("notify", 0.8)
 	end)
 end
 
-function v19.HolidayTokens(object, data)
+function v18.HolidayTokens(object, data)
 	if typeof(data) ~= "table" or typeof(data.amount) ~= "number" then
 		return
 	end
@@ -3592,15 +3742,15 @@ function v19.HolidayTokens(object, data)
 					drag = 1.2,
 					life = 1.3
 				}
-				local color29
+				local color
 
 				if Kit.hasIcon(HolidayDeco.TOKEN_ICON) then
-					color29 = Color3.new(1, 1, 1)
+					color = Color3.new(1, 1, 1)
 				else
-					color29 = HolidayDeco.TOKEN_COLOR
+					color = HolidayDeco.TOKEN_COLOR
 				end
 
-				v24.color = color29
+				v24.color = color
 				v24.x = shooterPosition
 				v24.y = v23 - 84
 				effects:glyph(v24)
@@ -3622,10 +3772,10 @@ function v19.HolidayTokens(object, data)
 	end)
 end
 
-function v19:SkipVotes(p)
+function v18:SkipVotes(p)
 	if p.fast ~= self.fast then
 		if p.fast then
-			self.hud:showBanner("Skip on! Waves keep coming nonstop", alert, 2)
+			self.hud:showBanner("Skip on! Waves keep coming nonstop", v.ALERT_COLOR, 2)
 		else
 			self.hud:toast("Skip off")
 		end
@@ -3636,16 +3786,16 @@ function v19:SkipVotes(p)
 	self.hud:setSkipVotes(p, self.slot)
 end
 
-function v19.Projectile(p, p2)
+function v18.Projectile(p, p2)
 	p.hazards:onProjectile(p2)
 	p.enemies:onSpit(p2.x, p2.y)
 end
 
-function v19.ProjectileEnd(p, p2)
+function v18.ProjectileEnd(p, p2)
 	p.hazards:onProjectileEnd(p2)
 end
 
-function v19.Arc(object, data)
+function v18.Arc(object, data)
 	object.enemies:noteShock(data.points)
 	local clone5 = table.clone(data.points)
 
@@ -3668,7 +3818,7 @@ function v19.Arc(object, data)
 		clone5[2] -= v22 - 14
 	end
 
-	object.effects:arc(clone5, look and v21[look])
+	object.effects:arc(clone5, look and v20[look])
 
 	if data.fork then
 		return
@@ -3691,91 +3841,127 @@ function v19.Arc(object, data)
 	end
 end
 
-function v19.Zone(p, p2)
+function v18.Zone(p, p2)
 	p.hazards:onZone(p2)
 end
 
-function v19.ZoneEnd(p, p2)
+function v18.ZoneEnd(p, p2)
 	p.hazards:onZoneEnd(p2)
 end
 
-function v19.Pool(p, p2)
+function v18.Pool(p, p2)
 	p.hazards:onPool(p2)
 end
 
-function v19.Cloud(p, p2)
+function v18.Cloud(p, p2)
 	p.hazards:onCloud(p2)
 end
 
-function v19.CloudEnd(p, p2)
+function v18.CloudEnd(p, p2)
 	p.hazards:onCloudEnd(p2)
 end
 
-function v19.Telegraph(p, p2)
+function v18.Telegraph(p, p2)
 	p.hazards:onTelegraph(p2)
 end
 
-function v19.BossLeap(p, p2)
+function v18.BossLeap(p, p2)
 	p.bossViews:onLeap(p2)
 end
 
-function v19.WreckerPoke(p, p2)
+function v18.WreckerPoke(p, p2)
 	p.bossViews:onPoke(p2)
 end
 
-function v19.WreckerSlam(p, p2)
+function v18.WreckerSlam(p, p2)
 	p.bossViews:onSlam(p2)
 end
 
-function v19.WreckerHit(p, p2)
+function v18.WreckerHit(p, p2)
 	p.bossViews:onWreckerHit(p2)
 end
 
-function v19.WreckerStagger(p, p2)
+function v18.WreckerStagger(p, p2)
 	p.bossViews:onStagger(p2)
 end
 
-function v19.Pushed(p, p2)
+function v18.Pushed(p, p2)
 	p.bossViews:onPushed(p2)
 end
 
-function v19.Lunge(p, p2)
+function v18.SandCast(p, p2)
+	p.bossViews:onSandCast(p2)
+end
+
+function v18.SandWave(p, p2)
+	p.bossViews:onSandWave(p2)
+end
+
+function v18.SandHit(p, p2)
+	p.bossViews:onSandHit(p2)
+end
+
+function v18.SandWaveEnd(p, p2)
+	p.bossViews:onSandWaveEnd(p2)
+end
+
+function v18.Lunge(p, p2)
 	p.scrapViews:onLunge(p2)
 end
 
-function v19.Lob(p, p2)
+function v18.Lob(p, p2)
 	p.scrapViews:onLob(p2)
 end
 
-function v19.PlateDrop(p, p2)
+function v18.PlateDrop(p, p2)
 	p.scrapViews:onPlateDrop(p2)
 end
 
-function v19.DumpsterBreak(p, p2)
+function v18.DumpsterBreak(p, p2)
 	p.scrapViews:onDumpsterBreak(p2)
 end
 
-function v19.Oil(p, p2)
+function v18.Oil(p, p2)
 	p.hazards:onOil(p2)
 end
 
-function v19.OilEnd(p, p2)
+function v18.OilEnd(p, p2)
 	p.hazards:onOilEnd(p2)
 end
 
-function v19.NewHorde(p)
+function v18.NewHorde(p, p2)
+	local v22
+
+	if typeof(p2) == "table" then
+		v22 = p2.set == 3
+	else
+		v22 = false
+	end
+
+	if v22 and not (p.pixel and p.pixel:isArt("zombie_Mummy")) then
+		return
+	end
+
+	local color
+
+	if v22 then
+		color = Color3.fromRGB(240, 205, 130)
+	else
+		color = Color3.fromRGB(127, 220, 190)
+	end
+
 	task.delay(1.2, function()
 		if p.hud then
-			p.hud:showBanner("NEW HORDE!", Color3.fromRGB(127, 220, 190), 1.6)
+			p.hud:showBanner("NEW HORDE!", color, 1.6)
 		end
 	end)
 end
 
-function v19.Burst(p, data)
+function v18.Burst(p, data)
 	p.effects:burst(data.x, data.y, data.radius, data.color)
 end
 
-function v19.Downed(data, p)
+function v18.Downed(data, p)
 	Sounds.play("Downed", p.slot == data.slot and 1 or 0.6)
 
 	if p.slot == data.slot then
@@ -3783,19 +3969,19 @@ function v19.Downed(data, p)
 	end
 
 	if p.slot ~= data.slot then
-		data.hud:showBanner(`{data.players:getName(p.slot)} is down! Back next wave`, alert)
+		data.hud:showBanner(`{data.players:getName(p.slot)} is down! Back next wave`, v.ALERT_COLOR)
 	end
 end
 
-function v19.CardOpen(object, p)
+function v18.CardOpen(object, p)
 	object:openCardWindow(p)
 end
 
-function v19.CardStatus(p, p2)
+function v18.CardStatus(p, p2)
 	p.cardPicker:setStatus(p2)
 end
 
-function v19.CardGo(object, p)
+function v18.CardGo(object, p)
 	object:setCardBuilds(p.builds)
 	object.cardPicker:go(p)
 	local fx = object.pixel and object.pixel.fx
@@ -3821,7 +4007,7 @@ function v19.CardGo(object, p)
 	end
 end
 
-function v19:Overdrive(p)
+function v18:Overdrive(p)
 	if p.on == nil then
 		self.titan:overdrive(p.slot)
 		return
@@ -3838,7 +4024,27 @@ function v19:Overdrive(p)
 	})
 end
 
-function v19:ComboHold(p)
+function v18.Pause(p, p2)
+	p.soloPause:onPause(p2)
+end
+
+function v18.PauseCount(p, p2)
+	p.soloPause:onCount(p2)
+end
+
+function v18.PauseEnd(p)
+	p.soloPause:onEnd()
+end
+
+function v18.PauseDenied(p, p2)
+	p.soloPause:onDenied(p2)
+end
+
+function v18.PauseOff(p)
+	p.soloPause:onOff()
+end
+
+function v18:ComboHold(p)
 	local comboHold = self.comboHold
 	self.comboHold = p.on == true
 
@@ -3876,7 +4082,7 @@ function Match:updateFireHops(p: number)
 	end
 end
 
-function v19.Thorns(p, p2)
+function v18.Thorns(p, p2)
 	local fx = p.pixel and p.pixel.fx
 
 	if fx then
@@ -3893,7 +4099,7 @@ function Match:stormStarOf(p: number)
 	local gearDefFor = self:gearDefFor(p, "ShurikenStorm")
 
 	if not gearDefFor or gearDefFor == Gear.ShurikenStorm then
-		return v5
+		return v4
 	end
 
 	local v22 = object[gearDefFor]
@@ -3902,7 +4108,7 @@ function Match:stormStarOf(p: number)
 		return v22
 	end
 
-	v22 = table.clone(v5)
+	v22 = table.clone(v4)
 	local speed = gearDefFor.speed
 	local range = gearDefFor.range
 	v22.speed = speed
@@ -3921,11 +4127,11 @@ local function masterySparkle(object2, x2: number, p: number)
 	local fx = object2.pixel and object2.pixel.fx
 
 	if not (fx and fx:play("fx_mastery_sparkle", x2, p, { z = 7 })) then
-		object2.effects:sparks(x2, p, 0, color16, 6)
+		object2.effects:sparks(x2, p, 0, v.MASTERY_GOLD, 6)
 	end
 end
 
-function v19.DevLineup(p, p2)
+function v18.DevLineup(p, p2)
 	p.structures:devLineup(p2.list)
 
 	for _, item in p2.list do
@@ -3958,7 +4164,7 @@ function v19.DevLineup(p, p2)
 		local textColor
 
 		if v23 then
-			textColor = color16
+			textColor = v.MASTERY_GOLD
 		else
 			textColor = Color3.new(1, 1, 1)
 		end
@@ -3972,7 +4178,7 @@ function v19.DevLineup(p, p2)
 	end
 end
 
-function v19.Tripwire(object2, data)
+function v18.Tripwire(object2, data)
 	if not object2:shotOnScreen(data.x, data.y, 0, 0) then
 		return
 	end
@@ -3985,12 +4191,12 @@ function v19.Tripwire(object2, data)
 		end
 
 		local v23 = view.y - 14
-		object2.effects:arcPiece(data.x, data.y, view.x, v23, color16, 3, 0.3)
+		object2.effects:arcPiece(data.x, data.y, view.x, v23, v.MASTERY_GOLD, 3, 0.3)
 		masterySparkle(object2, view.x, v23)
 	end
 end
 
-function v19.Famous(object2, p)
+function v18.Famous(object2, p)
 	local view = object2.structures.views[p.id]
 
 	if view and view.x and object2:shotOnScreen(view.x, view.y, 0, 0) then
@@ -3998,14 +4204,14 @@ function v19.Famous(object2, p)
 	end
 end
 
-function v19.Refund(p, data)
+function v18.Refund(p, data)
 	if data.slot == p.slot and (data.amount or 0) > 0 then
 		p.effects:diamondPopup(data.x, data.y, data.amount)
 	end
 end
 
-function v19.Rebuilt(p, p2)
-	v19.Famous(p, p2)
+function v18.Rebuilt(p, p2)
+	v18.Famous(p, p2)
 end
 
 function Match:updateCardPops(p: number)
@@ -4033,13 +4239,13 @@ function Match:updateCardPops(p: number)
 	end
 end
 
-function v19.CardEnd(object2, p)
+function v18.CardEnd(object2, p)
 	if object2.cardWindow == nil or p.id == nil or object2.cardWindow.id == nil or object2.cardWindow.id == p.id then
 		object2:closeCardWindow()
 	end
 end
 
-function v19.CardJoin(p, p2)
+function v18.CardJoin(p, p2)
 	local names = {}
 
 	for _, name in p2.cards or {} do
@@ -4058,15 +4264,15 @@ function v19.CardJoin(p, p2)
 	end
 end
 
-function v19.CardBuilds(object2, p)
+function v18.CardBuilds(object2, p)
 	object2:setCardBuilds(p.builds)
 end
 
-function v19.CardAirStrike(p, p2)
+function v18.CardAirStrike(p, p2)
 	p.airStrikes:support(p2)
 end
 
-function v19:TimeWarp(data)
+function v18:TimeWarp(data)
 	self.warpStart = self.time
 	self.warpUntil = self.time + (data.time or 0)
 	self.warpScaleValue = data.scale or 1
@@ -4086,12 +4292,12 @@ function v19:TimeWarp(data)
 	end
 end
 
-function v19:TimeWarpEnd()
+function v18:TimeWarpEnd()
 	self.warpUntil = self.time
 	self.warpScaleValue = 1
 end
 
-function v19:CardBounce(data)
+function v18:CardBounce(data)
 	local gunOfSlot = self:gunOfSlot(data.s)
 
 	if not gunOfSlot or gunOfSlot.flame or gunOfSlot.beam then
@@ -4119,12 +4325,73 @@ function v19:CardBounce(data)
 		local fx = self.pixel and self.pixel.fx
 
 		if not (fx and fx:play("fx_ricochet_spark", x2, v23, { z = 7 })) then
-			self.effects:sparks(x2, v23, data.a, color11, 4)
+			self.effects:sparks(x2, v23, data.a, v.CARD_BOUNCE_SPARK, 4)
 		end
 	end
 end
 
-function v19.CardDrill(object2, data)
+function v18.PerkIce(object2, p)
+	if typeof(p.ids) == "table" and typeof(p.time) == "number" then
+		object2.enemies:perkIce(p.ids, p.time)
+
+		for i = 1, math.min(#p.ids, 10) do
+			local position, v22 = object2.enemies:positionOf(p.ids[i])
+
+			if not (position and v22 and object2:shotOnScreen(position, v22, 0, 60)) then
+				continue
+			end
+
+			object2:frostFlake(position, v22 - 24, 46)
+			object2:frostFlake(position, v22 - 10, 46)
+		end
+	end
+end
+
+function Match:frostFlake(p: number, p2: number, p3: number)
+	local v22 = math.random() * 3.141592653589793 * 2
+	self.frostViews:snowFlake(p, p2, math.cos(v22) * p3, math.sin(v22) * p3 * 0.6 - 18, 0.45 + math.random() * 0.3)
+end
+
+function v18.PerkArc(object2, p)
+	if typeof(p.list) ~= "table" then
+		return
+	end
+
+	local v22 = LowEnd.pick(v21[1], v21[2], v21[3])
+	local maxValue = 0
+
+	for _, item in p.list do
+		if not object2:shotOnScreen(item[1], item[2], 0, 180) then
+			continue
+		end
+
+		object2.enemies:noteShock(item)
+
+		for i = 3, #item - 1, 2 do
+			object2.enemies:zapAt(item[i], item[i + 1])
+
+			if not (v22 > 0) then
+				continue
+			end
+
+			v22 -= 1
+			object2.effects:arc({
+				item[1],
+				item[2] - 14,
+				item[i],
+				item[i + 1] - 14
+			}, "fx_arc", v.PERK_ARC, 4, 30, true)
+		end
+
+		maxValue = math.max(maxValue, object2:volumeAt(item[1], item[2]))
+	end
+
+	if maxValue > 0 then
+		Sounds.play("TeslaZap", maxValue * 0.5)
+	end
+end
+
+function v18.CardDrill(object2, data)
 	local gunOfSlot = object2:gunOfSlot(data.s)
 	local muzzleHeight
 
@@ -4144,11 +4411,11 @@ function v19.CardDrill(object2, data)
 	local fx = object2.pixel and object2.pixel.fx
 
 	if not (fx and fx:play("fx_drill_spark_" .. math.clamp(data.n or 1, 1, 3), x2, v22, { z = 7 })) then
-		object2.effects:sparks(x2, v22, 0, color13, 2 + (data.n or 1))
+		object2.effects:sparks(x2, v22, 0, v.DRILL_SPARK, 2 + (data.n or 1))
 	end
 end
 
-function v19.CardLink(data, data2)
+function v18.CardLink(data, data2)
 	local muzzleHeight = Player.muzzleHeight
 	local fx = data.pixel and data.pixel.fx
 	local entry = data2.fire and fx and #data.fireHops < 16 and fx:play("fx_fire_hop", data2.x1, data2.y1 - 26, {
@@ -4170,10 +4437,18 @@ function v19.CardLink(data, data2)
 		return
 	end
 
-	local v22 = fx and fx:traceLine(data2.x1, data2.y1 + muzzleHeight, color12)
+	local v22 = fx and fx:traceLine(data2.x1, data2.y1 + muzzleHeight, v.CARD_LINK_COLOR)
 
 	if not v22 then
-		data.effects:arcPiece(data2.x1, data2.y1 + muzzleHeight, data2.x2, data2.y2 + muzzleHeight, color12, 3, 0.15)
+		data.effects:arcPiece(
+			data2.x1,
+			data2.y1 + muzzleHeight,
+			data2.x2,
+			data2.y2 + muzzleHeight,
+			v.CARD_LINK_COLOR,
+			3,
+			0.15
+		)
 		return
 	end
 
@@ -4182,32 +4457,32 @@ function v19.CardLink(data, data2)
 	fx:play("fx_overkill_hit", data2.x2, data2.y2 + muzzleHeight, { z = 7 })
 end
 
-function v19.Pull(p, p2)
+function v18.Pull(p, p2)
 	p.hazards:onPull(p2)
 end
 
-function v19.TimeSlow(object2, data)
+function v18.TimeSlow(object2, data)
 	local fx = object2.pixel and object2.pixel.fx
 
 	if fx then
 		fx:play("fx_time_burst", data.x, data.y - 26, { z = 8, scale = 2 })
 	end
 
-	object2.effects:ring(data.x, data.y, data.r, color14)
-	object2.effects:ring(data.x, data.y, data.r * 0.6, color14)
+	object2.effects:ring(data.x, data.y, data.r, v.TIME_COLOR)
+	object2.effects:ring(data.x, data.y, data.r * 0.6, v.TIME_COLOR)
 	Sounds.play("Ping", object2:volumeAt(data.x, data.y), 0.6)
 end
 
-function v19.SkillHeal(p, p2)
+function v18.SkillHeal(p, p2)
 	local view = p.players.views[p2.slot]
 
 	if view and view.x then
 		p.effects:healPlus(view.x, view.y, 2)
 	end
 end
-v19.CardHeal = v19.SkillHeal
+v18.CardHeal = v18.SkillHeal
 
-function v19.SquadWait(p, data)
+function v18.SquadWait(p, data)
 	if data.done then
 		p.hud:setSquadWait(nil)
 	else
@@ -4215,11 +4490,11 @@ function v19.SquadWait(p, data)
 	end
 end
 
-function v19.Shield(p, p2)
+function v18.Shield(p, p2)
 	p.players:setShield(p2.slot, p.time + (p2.grace or 0))
 end
 
-function v19.Revived(object2, data)
+function v18.Revived(object2, data)
 	local grace = data.grace or 0
 	object2.players:setShield(data.slot, object2.time + grace)
 
@@ -4228,7 +4503,7 @@ function v19.Revived(object2, data)
 
 		if view then
 			local radius = data.radius or 260
-			object2.effects:ring(view.x, view.y, radius, color8)
+			object2.effects:ring(view.x, view.y, radius, v.REVIVE_RING)
 			object2.effects:ring(view.x, view.y, radius * 0.6, Color3.new(1, 1, 1))
 		end
 
@@ -4253,36 +4528,36 @@ function v19.Revived(object2, data)
 			local v23 = not v22 and "" or ` by {object2.players:getName(data.by)}`
 
 			if data.npc then
-				object2.hud:showBanner("Back on your feet!", revive, 1.8)
+				object2.hud:showBanner("Back on your feet!", v.REVIVE_COLOR, 1.8)
 			elseif data.saved then
-				object2.hud:showBanner("Back up! Keep shooting!", revive, 2)
+				object2.hud:showBanner("Back up! Keep shooting!", v.REVIVE_COLOR, 2)
 
 				if object2.shootHint then
 					object2.shootHint:rearm()
 				end
 			else
-				object2.hud:showBanner(`Revived{v23}! Invincible for {math.floor(grace + 0.5)}s`, revive, 1.8)
+				object2.hud:showBanner(`Revived{v23}! Invincible for {math.floor(grace + 0.5)}s`, v.REVIVE_COLOR, 1.8)
 			end
 
 			object2.hud:addBuff("ReviveShield", grace, false, "shield")
 
 			if v22 then
-				object2.hud:flashTint(color18, 0.55)
+				object2.hud:flashTint(v.HEAL_TINT, 0.55)
 			end
 
 			Sounds.play("Buff")
 			object2:shake(6)
 		else
-			object2.hud:showBanner("Revived!", revive, 1.5)
+			object2.hud:showBanner("Revived!", v.REVIVE_COLOR, 1.5)
 		end
 	end
 end
 
-function v19.VentPuff(p, data)
+function v18.VentPuff(p, data)
 	p.structures:ventPuff(data.id, data.range, data.interval, data.side)
 end
 
-function v19.Field(object2, data)
+function v18.Field(object2, data)
 	local v22 = {
 		x = data.x,
 		y = data.y,
@@ -4293,7 +4568,7 @@ function v19.Field(object2, data)
 	}
 
 	if data.look == "frost" then
-		v22.floor = object2:floorRing(data.x, data.y, data.radius, v3)
+		v22.floor = object2:floorRing(data.x, data.y, data.radius, v2)
 		local fx = object2.pixel and object2.pixel.fx
 
 		if v22.floor and fx then
@@ -4371,7 +4646,7 @@ function v19.Field(object2, data)
 					Parent = object2.view.layers.Marks
 				})
 
-				local glow = Glow.attach(glowHolder, "frostField", 1, color21)
+				local glow = Glow.attach(glowHolder, "frostField", 1, v.SNOW_GLOW_COLOR)
 
 				if glow then
 					local v27 = data.radius * 2 * 1.1
@@ -4393,18 +4668,18 @@ function v19.Field(object2, data)
 		end
 
 		if not v22.entry then
-			v22.floor = object2:floorRing(data.x, data.y, data.radius, v4)
+			v22.floor = object2:floorRing(data.x, data.y, data.radius, v3)
 			v22.snowFall = true
 		end
 
 		object2.fields[data.id] = v22
 	else
-		object2.effects:ring(data.x, data.y, data.radius, color20)
+		object2.effects:ring(data.x, data.y, data.radius, v.ICE_COLOR)
 		object2.fields[data.id] = v22
 	end
 end
 
-function v19.FieldEnd(p, p2)
+function v18.FieldEnd(p, p2)
 	local field = p.fields[p2.id]
 
 	if field then
@@ -4495,12 +4770,12 @@ function Match:updateFields()
 					for _, folder in field.floor.parts do
 						for _, image in folder:GetDescendants() do
 							if image:IsA("ImageLabel") then
-								image.ImageTransparency = v4.fill + (1 - v4.fill) * v23
+								image.ImageTransparency = v3.fill + (1 - v3.fill) * v23
 							end
 						end
 
 						if folder:IsA("ImageLabel") then
-							folder.ImageTransparency = v4.fill + (1 - v4.fill) * v23
+							folder.ImageTransparency = v3.fill + (1 - v3.fill) * v23
 						end
 					end
 				end
@@ -4521,29 +4796,29 @@ function Match:updateFields()
 	end
 end
 
-function v19.IceShards(p, data)
+function v18.IceShards(p, data)
 	local fx = p.pixel and p.pixel.fx
 
 	if not (fx and fx:play("fx_ice_shards", data.x, data.y, { z = 4 })) then
-		p.effects:shards(data.x, data.y, 30, color20)
+		p.effects:shards(data.x, data.y, 30, v.ICE_COLOR)
 	end
 
 	local to = data.to or {}
 
 	for i = 1, #to - 1, 2 do
-		p.effects:arcPiece(data.x, data.y - 10, to[i], to[i + 1] - 10, color20, 2, 0.12)
+		p.effects:arcPiece(data.x, data.y - 10, to[i], to[i + 1] - 10, v.ICE_COLOR, 2, 0.12)
 	end
 end
 
-function v19.IceFlower(p, p2)
+function v18.IceFlower(p, p2)
 	local fx = p.pixel and p.pixel.fx
 
 	if not (fx and fx:play("fx_ice_flower", p2.x, p2.y, { z = 4 })) then
-		p.effects:ring(p2.x, p2.y, 60, color20)
+		p.effects:ring(p2.x, p2.y, 60, v.ICE_COLOR)
 	end
 end
 
-function v19.IceShell(p, p2)
+function v18.IceShell(p, p2)
 	local fx = p.pixel and p.pixel.fx
 
 	if not fx then
@@ -4559,11 +4834,11 @@ function v19.IceShell(p, p2)
 	end
 end
 
-function v19.FreezePulse(p, p2)
+function v18.FreezePulse(p, p2)
 	local view = p.structures.views[p2.id]
 
 	if view then
-		p.effects:ring(view.x, view.y, p2.radius, color20)
+		p.effects:ring(view.x, view.y, p2.radius, v.ICE_COLOR)
 		p.effects:snowBurst(view.x, view.y - 20, p2.radius * 0.6, 6)
 	end
 end
@@ -4573,7 +4848,7 @@ local v22 = {
 	{ name = "fx_coldheart_front", layer = "Effects", z = 2 }
 }
 
-function v19.ColdHeart(data, p)
+function v18.ColdHeart(data, p)
 	local view = data.players:getView(p.slot)
 	local fx = data.pixel and data.pixel.fx
 
@@ -4602,11 +4877,11 @@ function v19.ColdHeart(data, p)
 	end
 end
 
-function v19.CloudMove(p, p2)
+function v18.CloudMove(p, p2)
 	p.hazards:onCloudMove(p2)
 end
 
-function v19.MedBeam(object2, data)
+function v18.MedBeam(object2, data)
 	local medBeam, v23, v24 = object2.structures:medBeam(data.id, data.slot, data.structure)
 
 	if not medBeam then
@@ -4628,7 +4903,7 @@ function v19.MedBeam(object2, data)
 			local view2 = object2.players:getView(v26)
 
 			if view2 then
-				object2.effects:arcPiece(view.x, v25, view2.x, view2.y - 34, color9, data.revive and 8 or 4, 0.35)
+				object2.effects:arcPiece(view.x, v25, view2.x, view2.y - 34, v.HEAL_COLOR, data.revive and 8 or 4, 0.35)
 			end
 		end
 	end
@@ -4638,9 +4913,9 @@ function v19.MedBeam(object2, data)
 	end
 end
 
-function v19.Heal(object2, data)
+function v18.Heal(object2, data)
 	local v23 = Gear[data.gear]
-	local v24 = if v23 then v23.color else color9
+	local v24 = if v23 then v23.color else v.HEAL_COLOR
 	local v25 = data.look == "echo"
 
 	if v25 then
@@ -4668,22 +4943,22 @@ function v19.Heal(object2, data)
 			continue
 		end
 
-		object2.effects:damageNumber(view.x, view.y - 66, v26, color9, "+")
+		object2.effects:damageNumber(view.x, view.y - 66, v26, v.HEAL_COLOR, "+")
 		object2.effects:healPlus(view.x, view.y - 34, 3)
 
 		if healed[i] ~= object2.slot or v25 then
 			continue
 		end
 
-		object2.hud:flashTint(color18, 0.4)
+		object2.hud:flashTint(v.HEAL_TINT, 0.4)
 	end
 
 	Sounds.play("Buff", object2:volumeAt(data.x, data.y) * (v25 and 0.45 or 1), v25 and 1.6 or 1.35)
 end
 
-function v19.Defib(object2, data)
+function v18.Defib(object2, data)
 	local v23 = Gear[data.gear]
-	local v24 = if v23 then v23.color else color8
+	local v24 = if v23 then v23.color else v.REVIVE_RING
 	local volumeAt = object2:volumeAt(data.x1, data.y1)
 	local target = data.target or data.heal or data.slot
 	local x2 = data.x2 or data.x1
@@ -4709,7 +4984,7 @@ function v19.Defib(object2, data)
 		local fx = object2.pixel and object2.pixel.fx
 
 		if not (fx and fx:play("fx_phoenix", x2, y2 - 34 - 30, { z = 6 })) then
-			object2.effects:ring(x2, y2, 110, color8)
+			object2.effects:ring(x2, y2, 110, v.REVIVE_RING)
 		end
 	end
 
@@ -4721,7 +4996,7 @@ function v19.Defib(object2, data)
 		end
 
 		if (data.amount or 0) > 0 then
-			object2.effects:damageNumber(x2, y2 - 66, data.amount, color9, "+")
+			object2.effects:damageNumber(x2, y2 - 66, data.amount, v.HEAL_COLOR, "+")
 		end
 
 		if data.heal == object2.slot then
@@ -4737,15 +5012,15 @@ function v19.Defib(object2, data)
 				v25 ..= " Shielded"
 			end
 
-			hud:showBanner(v25, color9, 1.2)
-			object2.hud:flashTint(color18, 0.55)
+			hud:showBanner(v25, v.HEAL_COLOR, 1.2)
+			object2.hud:flashTint(v.HEAL_TINT, 0.55)
 		end
 	end
 
 	Sounds.play("Defib", volumeAt)
 end
 
-function v19.SpeedBoost(data, data2)
+function v18.SpeedBoost(data, data2)
 	if data2.slot == data.slot then
 		data.localPlayer:setSpeedScale(1 + data2.speed, data.time + data2.duration)
 	end
@@ -4774,8 +5049,8 @@ function v19.SpeedBoost(data, data2)
 	end
 end
 
-function v19.Overheal(data, data2)
-	data.players:setShieldStrip(data2.slot, data2.share or 0, data.time + (data2.life or 0), color10)
+function v18.Overheal(data, data2)
+	data.players:setShieldStrip(data2.slot, data2.share or 0, data.time + (data2.life or 0), v.SHIELD_WHITE)
 	local fx = data.pixel and data.pixel.fx
 
 	if not fx then
@@ -4810,7 +5085,7 @@ function v19.Overheal(data, data2)
 	end
 end
 
-function v19.ShieldBreak(data, p)
+function v18.ShieldBreak(data, p)
 	if not p.partial then
 		data.players:setShieldStrip(p.slot, 0)
 	end
@@ -4829,19 +5104,19 @@ function v19.ShieldBreak(data, p)
 	end
 end
 
-function v19.SecondChance(data, p)
+function v18.SecondChance(data, p)
 	if p.slot == data.slot then
-		data.hud:showBanner(`SECOND CHANCE! Getting up in {p.delay}s`, color9, 1.6)
+		data.hud:showBanner(`SECOND CHANCE! Getting up in {p.delay}s`, v.HEAL_COLOR, 1.6)
 	end
 
 	local view = data.players:getView(p.slot)
 
 	if view then
-		data.effects:ring(view.x, view.y, 60, color9)
+		data.effects:ring(view.x, view.y, 60, v.HEAL_COLOR)
 	end
 end
 
-function v19:Launch(p)
+function v18:Launch(p)
 	local v23
 
 	if typeof(p.time) == "number" and p.time > 0 then
@@ -4876,7 +5151,7 @@ function Match:updateLaunches()
 		else
 			if view then
 				view.lift = nil
-				self.effects:dust(view.x, view.y + view.radius * 0.6, view.radius * 1.4, color24)
+				self.effects:dust(view.x, view.y + view.radius * 0.6, view.radius * 1.4, v.WALL_SLAM_DUST)
 			end
 
 			self.launches[k] = nil
@@ -4886,8 +5161,8 @@ function Match:updateLaunches()
 	end
 end
 
-function v19.WallSlam(object2, p)
-	object2.effects:dust(p.x, p.y, 34, color24)
+function v18.WallSlam(object2, p)
+	object2.effects:dust(p.x, p.y, 34, v.WALL_SLAM_DUST)
 	Sounds.play("Impact", object2:volumeAt(p.x, p.y) * 0.8, 0.85)
 end
 
@@ -4934,20 +5209,20 @@ function Match:updateFollowFx()
 	end
 end
 
-function v19.Freeze(object2, data)
+function v18.Freeze(object2, data)
 	local v23 = Gear[data.gear]
-	local color29
+	local color
 
 	if v23 then
-		color29 = v23.color
+		color = v23.color
 	else
-		color29 = Color3.fromRGB(190, 236, 255)
+		color = Color3.fromRGB(190, 236, 255)
 	end
 
-	object2.effects:ring(data.x, data.y, data.radius, color29)
+	object2.effects:ring(data.x, data.y, data.radius, color)
 
 	if data.look then
-		object2.effects:ring(data.x, data.y, data.radius * 1.1, color20)
+		object2.effects:ring(data.x, data.y, data.radius * 1.1, v.ICE_COLOR)
 	end
 
 	local spit = data.spit
@@ -4960,18 +5235,18 @@ function v19.Freeze(object2, data)
 				continue
 			end
 
-			object2.effects:shards(spit[i], spit[i + 1], 12, color20)
+			object2.effects:shards(spit[i], spit[i + 1], 12, v.ICE_COLOR)
 		end
 	end
 
 	object2.effects:ring(data.x, data.y, data.radius * 0.6, Color3.new(1, 1, 1))
-	object2.effects:burst(data.x, data.y, 70, color29)
-	object2.effects:shards(data.x, data.y, 50, color29)
+	object2.effects:burst(data.x, data.y, 70, color)
+	object2.effects:shards(data.x, data.y, 50, color)
 	object2.effects:snowBurst(data.x, data.y - 20, data.radius * 0.8, 14)
 	local fx = object2.pixel and object2.pixel.fx
 
 	if fx then
-		fx:glowPulse(data.x, data.y, data.radius * 1.1, color22, 0.45)
+		fx:glowPulse(data.x, data.y, data.radius * 1.1, v.FREEZE_GLOW, 0.45)
 	end
 
 	local v24 = data.radius * data.radius
@@ -5003,18 +5278,18 @@ function v19.Freeze(object2, data)
 
 	if data.slot == object2.slot then
 		object2:shake(7)
-		object2.hud:flashTint(color19, 0.6)
+		object2.hud:flashTint(v.FROST_TINT, 0.6)
 	end
 end
 
-function v19.Outbreak(object2, data)
+function v18.Outbreak(object2, data)
 	local v23 = Gear[data.gear]
-	local v24 = if v23 then v23.color else gas
+	local v24 = if v23 then v23.color else v.OUTBREAK_TINT
 	object2.effects:ring(data.x, data.y, math.min(data.radius, 260), v24)
-	object2.effects:ring(data.x, data.y, math.min(data.radius, 260) * 0.6, gas)
+	object2.effects:ring(data.x, data.y, math.min(data.radius, 260) * 0.6, v.OUTBREAK_TINT)
 
 	if data.look == "pandemic" and data.speed then
-		object2.effects:pulse(data.x, data.y, data.radius, gas, data.radius / data.speed)
+		object2.effects:pulse(data.x, data.y, data.radius, v.OUTBREAK_TINT, data.radius / data.speed)
 		object2.effects:pulse(data.x, data.y, data.radius * 0.7, v24, data.radius * 0.7 / data.speed)
 	end
 
@@ -5022,19 +5297,19 @@ function v19.Outbreak(object2, data)
 
 	if data.slot == object2.slot then
 		object2:shake(5)
-		object2.hud:flashTint(gas, 0.5)
+		object2.hud:flashTint(v.OUTBREAK_TINT, 0.5)
 	end
 end
 
-function v19.Leap(p, p2)
+function v18.Leap(p, p2)
 	p.titan:leap(p2)
 end
 
-function v19.Rockets(p, p2)
+function v18.Rockets(p, p2)
 	p.titan:rockets(p2)
 end
 
-function v19.Mech(data, p)
+function v18.Mech(data, p)
 	data.titan:mech(p)
 
 	if p.slot == data.slot then
@@ -5046,7 +5321,7 @@ function v19.Mech(data, p)
 	end
 end
 
-function v19.MechHp(data, p)
+function v18.MechHp(data, p)
 	data.titan:setMechHp(p.slot, p.share or 1)
 
 	if p.slot == data.slot and data.hud.setMechHp then
@@ -5054,11 +5329,11 @@ function v19.MechHp(data, p)
 	end
 end
 
-function v19.MechStomp(p, p2)
+function v18.MechStomp(p, p2)
 	p.titan:stomp(p2)
 end
 
-function v19.Hatch(p, data)
+function v18.Hatch(p, data)
 	local fx = p.pixel and p.pixel.fx
 
 	if not (fx and fx:play("fx_hatch_dust", data.x, data.y, { z = 4 })) then
@@ -5068,10 +5343,15 @@ function v19.Hatch(p, data)
 	p.effects:ring(data.x, data.y, data.radius, Color3.fromRGB(220, 210, 190))
 end
 
-function v19.FlameVent(object2, data)
+function v18.FlameVent(object2, data)
 	local view = object2.structures.views[data.id]
 
 	if not view or view.shown == false then
+		return
+	end
+
+	if object2.structures:flameVent(data.id, data.angle, data.spray) then
+		Sounds.play("FlameJet", object2:volumeAt(view.x, view.y) * 0.8)
 		return
 	end
 
@@ -5093,22 +5373,22 @@ function v19.FlameVent(object2, data)
 			drag = 3,
 			life = 0.3
 		}
-		local color29
+		local color
 
 		if i % 2 == 0 then
-			color29 = Color3.fromRGB(255, 200, 80)
+			color = Color3.fromRGB(255, 200, 80)
 		else
-			color29 = Color3.fromRGB(255, 120, 40)
+			color = Color3.fromRGB(255, 120, 40)
 		end
 
-		v27.color = color29
+		v27.color = color
 		effects:particle(v27)
 	end
 
 	Sounds.play("FlameJet", object2:volumeAt(view.x, view.y) * 0.8)
 end
 
-function v19.MechEnd(data, p)
+function v18.MechEnd(data, p)
 	data.titan:mechEnd(p)
 
 	if p.slot == data.slot and data.hud.setMechHp then
@@ -5116,51 +5396,83 @@ function v19.MechEnd(data, p)
 	end
 end
 
-function v19.Corpses(p, p2)
+function v18.Corpses(p, p2)
 	p.necro:addCorpses(p2.list)
 end
 
-function v19.Raise(p, p2)
+function v18.Raise(p, p2)
 	p.necro:raise(p2)
 end
 
-function v19.Abomination(p, p2)
+function v18.Abomination(p, p2)
 	p.necro:summon(p2)
 end
 
-function v19.March(p, p2)
+function v18.March(p, p2)
 	p.necro:march(p2)
 end
 
-function v19.WraithBack(p, p2)
+function v18.Charm(p, p2)
+	p.necro:charm(p2)
+end
+
+function v18.Charmed(data, p)
+	local list = p.list or {}
+	local time = data.time or 0
+
+	for i = 1, #list - 2, 3 do
+		local item = list[i]
+		local v23 = tonumber(list[i + 1]) or 0
+		data.enemies:charm(item, time + v23)
+	end
+
+	data.necro:charmed(p)
+end
+
+function v18.CharmEnd(p, p2)
+	for _, v23 in p2.ids or {} do
+		p.enemies:charm(v23, nil)
+		p.necro:charmSnap(v23)
+	end
+end
+
+function v18.CharmClaw(p, p2)
+	p.necro:charmClaws(p2.list or {}, p2.smash)
+end
+
+function v18.WraithBack(p, p2)
 	p.necro:wraithBack(p2)
 end
 
-function v19.BoneBurst(p, p2)
+function v18.BoneBurst(p, p2)
 	p.necro:boneBurst(p2)
 end
 
-function v19.AbomRoar(p, p2)
+function v18.AbomRoar(p, p2)
 	p.necro:roar(p2)
 end
 
-function v19.ShadowSwap(p, p2)
+function v18.AbomSlam(p, p2)
+	p.necro:abomSlam(p2)
+end
+
+function v18.ShadowSwap(p, p2)
 	p.ninja:shadowSwap(p2)
 end
 
-function v19.CutsExec(p, p2)
+function v18.CutsExec(p, p2)
 	p.ninja:execution(p2)
 end
 
-function v19.Storm(p, p2)
+function v18.Storm(p, p2)
 	p.ninja:storm(p2)
 end
 
-function v19.StarHop(p, p2)
+function v18.StarHop(p, p2)
 	p.ninja:starHop(p2)
 end
 
-function v19.Dash(data, data2)
+function v18.Dash(data, data2)
 	if data2.slot == data.slot then
 		data.localPlayer:confirmDash(data2.x, data2.y, data2.toX, data2.toY)
 	else
@@ -5168,15 +5480,15 @@ function v19.Dash(data, data2)
 	end
 end
 
-function v19.Decoy(p, p2)
+function v18.Decoy(p, p2)
 	p.ninja:decoy(p2)
 end
 
-function v19.Unhide(p, p2)
+function v18.Unhide(p, p2)
 	p.ninja:unhide(p2.slot)
 end
 
-function v19.Cuts(data, p)
+function v18.Cuts(data, p)
 	data.ninja:cuts(p)
 
 	if p.slot == data.slot then
@@ -5184,7 +5496,7 @@ function v19.Cuts(data, p)
 	end
 end
 
-function v19:StoreState(data)
+function v18:StoreState(data)
 	local boosts = data.boosts or 0
 
 	local v23 = self.storeStateSeen and self.serverBoosts < boosts
@@ -5203,12 +5515,12 @@ function v19:StoreState(data)
 	end
 end
 
-function v19.StoreGift(p, p2)
+function v18.StoreGift(p, p2)
 	Sounds.play("Purchase")
-	p.hud:toast(p2.message, selected2)
+	p.hud:toast(p2.message, v.STORE_COLOR)
 end
 
-function v19.Crate(object2, p)
+function v18.Crate(object2, p)
 	object2:serverTileResult("Boost", true)
 	Sounds.play("Buy")
 	Sounds.play("ComboTier", 0.7)
@@ -5217,13 +5529,13 @@ function v19.Crate(object2, p)
 	object2.hud:flyBoost(p.diamonds)
 end
 
-function v19.ReviveOffer(object2)
+function v18.ReviveOffer(object2)
 	if object2.me.downed and not object2.over then
 		object2:buyRevive()
 	end
 end
 
-function v19:LastStand(p)
+function v18:LastStand(p)
 	LowEnd.setScene(nil)
 	local v23 = not self.lastStand
 	self.lastStand = true
@@ -5244,7 +5556,7 @@ function v19:LastStand(p)
 	end
 end
 
-function v19:LookClose()
+function v18:LookClose()
 	self.lookAfterAt = nil
 
 	if self.lookWardrobe and self.lookWardrobe:isOpen() then
@@ -5254,7 +5566,7 @@ function v19:LookClose()
 	self:lookAfterClosed()
 end
 
-function v19:LastStandEnd()
+function v18:LastStandEnd()
 	self.lastStand = false
 	self.results:hideWipe()
 	self.lookAfterAt = nil
@@ -5265,11 +5577,11 @@ function v19:LastStandEnd()
 	end
 end
 
-function v19.ReadyVotes(p, p2)
+function v18.ReadyVotes(p, p2)
 	p.results:setReadyVotes(p2)
 end
 
-function v19.Bought(object2, data)
+function v18.Bought(object2, data)
 	object2:serverTileResult(data.item == "Health" and "Health" or "Gun", true)
 	Sounds.play("Buy")
 	Haptics.play("notify", 0.4)
@@ -5278,7 +5590,7 @@ function v19.Bought(object2, data)
 
 	if data.item == "Gun" then
 		local item = Guns.list[data.gun]
-		object2.hud:toast(`Got the {item.name}!`, buy)
+		object2.hud:toast(`Got the {item.name}!`, v.BUY_COLOR)
 
 		if Juice.on() then
 			object2:newGunMoment(item, data.gun)
@@ -5289,18 +5601,18 @@ function v19.Bought(object2, data)
 		object2.me.powerLevel = data.level
 		local item = Guns.list[object2.me.gun]
 		local v23 = math.round(Shop.gunPowerStep * 100)
-		object2.hud:toast(`Gun damage +{v23}%! ({data.level}/{Shop.gunPowerMax})`, buy)
+		object2.hud:toast(`Gun damage +{v23}%! ({data.level}/{Shop.gunPowerMax})`, v.BUY_COLOR)
 		local effects = object2.effects
 		local v24 = y + Player.muzzleHeight
-		local v25 = if item then item.color else buy
+		local v25 = if item then item.color else v.BUY_COLOR
 		effects:ring(x2, v24, 40, v25)
 	else
-		object2.hud:toast(`Max HP +{Shop.healthStep}`, buy)
+		object2.hud:toast(`Max HP +{Shop.healthStep}`, v.BUY_COLOR)
 		object2.effects:ring(x2, y, 40, Color3.fromRGB(110, 230, 120))
 	end
 end
 
-local color29 = Color3.fromRGB(255, 214, 64)
+v.NEW_GUN_GOLD = Color3.fromRGB(255, 214, 64)
 
 local v23 = { "Equip1", "Equip2", "Equip3", "Equip4" }
 local v24 = { "PlaceMetal", 0.9, 1.45 }
@@ -5310,15 +5622,15 @@ function Match:newGunMoment(p, p2: number)
 	local y = self.localPlayer.y
 	self.newGunUntil = os.clock() + 2
 	self.players:kick(self.slot, 22, 0.32)
-	self.effects:ring(x2, y, 70, color29)
-	self.effects:pulse(x2, y, 110, color29, 0.45)
+	self.effects:ring(x2, y, 70, v.NEW_GUN_GOLD)
+	self.effects:pulse(x2, y, 110, v.NEW_GUN_GOLD, 0.45)
 	local effects = self.effects
 	local v25 = {
 		text = `{string.upper(p.name)}!`,
 		x = x2,
 		y = y - 90,
 		size = 30,
-		color = color29,
+		color = v.NEW_GUN_GOLD,
 		vy = -10,
 		drag = 1.4,
 		life = 1.1,
@@ -5350,7 +5662,7 @@ function Match.freshGun(p): boolean
 	return p.newGunUntil ~= nil and os.clock() < p.newGunUntil
 end
 
-function v19.Drop(data, p)
+function v18.Drop(data, p)
 	data.dropViews:spawn(p, data.time)
 
 	if data.hints then
@@ -5358,7 +5670,7 @@ function v19.Drop(data, p)
 	end
 end
 
-function v19.DropTaken(p, p2)
+function v18.DropTaken(p, p2)
 	p.dropViews:taken(p2)
 
 	if p.hints then
@@ -5366,39 +5678,39 @@ function v19.DropTaken(p, p2)
 	end
 end
 
-function v19.DropMoved(p, p2)
+function v18.DropMoved(p, p2)
 	p.dropViews:moved(p2)
 end
 
-function v19.PetSkill(p, p2)
+function v18.PetSkill(p, p2)
 	p.petSkillViews:onSkill(p2)
 end
 
-function v19.PetGuard(object2, p)
+function v18.PetGuard(object2, p)
 	local view = object2.players:getView(p.slot)
 
 	if not view then
 		return
 	end
 
-	object2.effects:ring(view.x, view.y, 46, color10)
+	object2.effects:ring(view.x, view.y, 46, v.SHIELD_WHITE)
 	local v25 = p.slot == object2.slot and 0.35 or 0.15
 	Sounds.play("Buff", object2:volumeAt(view.x, view.y) * v25, 1.3)
 end
 
-function v19.PetCharge(p, p2)
+function v18.PetCharge(p, p2)
 	p.petSkillViews:onCharge(p2)
 end
 
-function v19.PetBlock(p, p2)
+function v18.PetBlock(p, p2)
 	p.petSkillViews:onBlock(p2)
 end
 
-function v19.PetFrost(p, p2)
+function v18.PetFrost(p, p2)
 	p.petSkillViews:onFrost(p2)
 end
 
-function v19.DropGone(p, p2)
+function v18.DropGone(p, p2)
 	p.dropViews:gone(p2.id)
 
 	if p.hints then
@@ -5406,16 +5718,16 @@ function v19.DropGone(p, p2)
 	end
 end
 
-function v19.Denied(object2, p)
+function v18.Denied(object2, p)
 	Sounds.play("Denied")
-	object2.hud:toast(p.reason, deny2)
+	object2.hud:toast(p.reason, v.DENY_COLOR)
 
 	if p.item ~= nil then
 		object2:serverTileResult(p.item, false)
 	end
 end
 
-function v19.Placed(object2, data)
+function v18.Placed(object2, data)
 	local v25 = Gear[data.gear]
 
 	if v25 and v25.kind == "Bunker" then
@@ -5424,10 +5736,10 @@ function v19.Placed(object2, data)
 
 	local volumeAt = object2:volumeAt(data.x, data.y)
 	Sounds.play(v25 and v25.kind == "Wall" and "Place" or "PlaceMetal", volumeAt)
-	object2.effects:gibs(data.x, data.y, { color3 }, 5, 0.8)
+	object2.effects:gibs(data.x, data.y, { v.PLACE_DUST }, 5, 0.8)
 end
 
-function v19.GearUsed(object2, data)
+function v18.GearUsed(object2, data)
 	local index = table.find(Classes[object2.class].gears, data.gear)
 
 	if index then
@@ -5475,7 +5787,7 @@ function v19.GearUsed(object2, data)
 	end
 end
 
-function v19.GearReady(p, data)
+function v18.GearReady(p, data)
 	local v25 = p.gearTimers[data.gear]
 
 	if v25 or not data.cooldown then
@@ -5497,7 +5809,7 @@ function v19.GearReady(p, data)
 	end
 end
 
-function v19:KiKick(p)
+function v18:KiKick(p)
 	if (p.amount or 0) > 0 then
 		self.kiKick = {
 			amount = p.amount,
@@ -5508,7 +5820,7 @@ function v19:KiKick(p)
 	end
 end
 
-function v19:ShieldLeft(data)
+function v18:ShieldLeft(data)
 	local slot = data.slot or self.slot
 	local share = data.share or 0
 
@@ -5528,17 +5840,18 @@ function v19:ShieldLeft(data)
 			v25 = self.time + data.life + 0.5
 		end
 
+		local SHIELD_WHITE = v.SHIELD_WHITE
 		local v26
 
 		if data.life then
 			v26 = self.time + data.life
 		end
 
-		players:setShieldStrip(slot, share, v25, color10, v26)
+		players:setShieldStrip(slot, share, v25, SHIELD_WHITE, v26)
 	end
 end
 
-function v19.Thrown(object2, data)
+function v18.Thrown(object2, data)
 	local v25 = Gear[data.gear]
 	local v26 = not v25 and "grenade" or v25.icon
 
@@ -5557,7 +5870,7 @@ function v19.Thrown(object2, data)
 	Sounds.play("Throw", object2:volumeAt(data.fromX, data.fromY))
 end
 
-function v19.Buff(object2, data)
+function v18.Buff(object2, data)
 	local v25 = Gear[data.gear]
 
 	if v25 then
@@ -5601,17 +5914,17 @@ function v19.Buff(object2, data)
 	end
 end
 
-function v19.BuffEnd(p, p2)
+function v18.BuffEnd(p, p2)
 	if p2.slot == p.slot then
 		p.hud:removeBuff(p2.gear)
 	end
 end
 
-function v19.DroneUp(_)
+function v18.DroneUp(_)
 	Sounds.play("DroneUp")
 end
 
-function v19:Lock(data)
+function v18:Lock(data)
 	local fx = self.pixel and self.pixel.fx
 
 	for k, id in data.ids do
@@ -5658,7 +5971,7 @@ function v19:Lock(data)
 end
 
 local v25 = { scan = Color3.fromRGB(255, 255, 255), heat = Color3.fromRGB(255, 170, 70) }
-function v19:Marked(data)
+function v18:Marked(data)
 	local fx = self.pixel and self.pixel.fx
 
 	if typeof(data.ids) ~= "table" then
@@ -5676,7 +5989,7 @@ function v19:Marked(data)
 			return
 		end
 
-		local color30 = v25[data.kind] or v25.scan
+		local color = v25[data.kind] or v25.scan
 
 		for _, id in data.ids do
 			local view = self.enemies.views[id]
@@ -5693,7 +6006,7 @@ function v19:Marked(data)
 				local entry = fx:play("fx_paint_target", view.x, view.y - view.radius * 2.1, {
 					loop = true,
 					z = 6,
-					color = color30
+					color = color
 				})
 
 				if entry then
@@ -5705,7 +6018,7 @@ function v19:Marked(data)
 	end
 end
 
-function v19:MasteryFree(data)
+function v18:MasteryFree(data)
 	if data.slot == self.slot and data.why == "patient" then
 		local gearDefFor = self:gearDefFor(self.slot, data.gear)
 		local patient = gearDefFor and gearDefFor.mastery and gearDefFor.mastery.patient
@@ -5713,7 +6026,7 @@ function v19:MasteryFree(data)
 	end
 end
 
-function v19.LockRetarget(data, p)
+function v18.LockRetarget(data, p)
 	local view = data.enemies.views[p.id]
 	local view2 = data.players:getView(p.slot)
 
@@ -5723,16 +6036,16 @@ function v19.LockRetarget(data, p)
 			view2.y + Player.muzzleHeight,
 			view.x,
 			view.y - view.radius * 0.6,
-			color6,
+			v.LOCK_TRACER,
 			2,
 			0.1
 		)
 	end
 end
 
-function v19.Rail(object2, data)
+function v18.Rail(object2, data)
 	local v26 = Gear[data.gear]
-	local v27 = if v26 then v26.color else color7
+	local v27 = if v26 then v26.color else v.RAIL_CORE
 	local x1 = data.x1
 	local y1 = data.y1
 	local x2 = data.x2
@@ -5749,7 +6062,7 @@ function v19.Rail(object2, data)
 	if not (fx and fx:railBeam(x1, y1, x2, y2, nil, 2, 0.32, v29)) then
 		local v30 = data.width * (v28 and 0.45 or 1)
 		object2.effects:arcPiece(x1, y1, x2, y2, v27, v30 * 2.4, 0.32)
-		object2.effects:arcPiece(x1, y1, x2, y2, color7, v30 * 0.7, 0.256)
+		object2.effects:arcPiece(x1, y1, x2, y2, v.RAIL_CORE, v30 * 0.7, 0.256)
 	end
 
 	local v30 = math.atan2(y2 - y1, x2 - x1)
@@ -5822,14 +6135,14 @@ function v19.Rail(object2, data)
 	end
 end
 
-function v19.Overclock(object2, data)
+function v18.Overclock(object2, data)
 	local v26 = Gear[data.gear]
-	local v27 = if v26 then v26.color else alert
+	local v27 = if v26 then v26.color else v.ALERT_COLOR
 	local effects = object2.effects
 	local x2 = data.x
 	local y = data.y
 	local radius = data.radius
-	local v28 = if data.follow then color26 else v27
+	local v28 = if data.follow then v.FOLLOW_RING_COLOR else v27
 	effects:pulse(x2, y, radius, v28)
 	Sounds.play("Overclock", object2:volumeAt(data.x, data.y))
 
@@ -5841,7 +6154,7 @@ function v19.Overclock(object2, data)
 		else
 			object2.followRings[data.slot] = {
 				untilTime = object2.time + data.follow,
-				floor = object2:floorRing(data.x, data.y, data.radius, v9)
+				floor = object2:floorRing(data.x, data.y, data.radius, v8)
 			}
 		end
 	end
@@ -5858,7 +6171,7 @@ function v19.Overclock(object2, data)
 	end
 end
 
-function v19.GearExtend(data, data2)
+function v18.GearExtend(data, data2)
 	if data2.slot == data.slot then
 		local gearTimer = data.gearTimers[data2.gear]
 
@@ -5879,22 +6192,22 @@ function v19.GearExtend(data, data2)
 	end
 end
 
-function v19.Overload(object2, data)
+function v18.Overload(object2, data)
 	local fx = object2.pixel and object2.pixel.fx
 	local scale = data.radius / (9 * (not fx and 1 or fx.sprites.unit))
 
 	if not (fx and fx:play("fx_boom_s_tint", data.x, data.y, {
-		color = color25,
+		color = v.OVERLOAD_COLOR,
 		scale = scale,
 		z = 5
 	})) then
-		object2.effects:pulse(data.x, data.y, data.radius, color25)
+		object2.effects:pulse(data.x, data.y, data.radius, v.OVERLOAD_COLOR)
 	end
 
 	Sounds.play("TeslaZap", object2:volumeAt(data.x, data.y), 0.8)
 end
 
-function v19.Summon(p, p2)
+function v18.Summon(p, p2)
 	local points = p2.points
 
 	for i = 1, #points, 2 do
@@ -5904,7 +6217,7 @@ function v19.Summon(p, p2)
 	Sounds.play("Place", 0.8, 0.5)
 end
 
-function v19.Climb(object2, data)
+function v18.Climb(object2, data)
 	local climbLook, v26 = object2.enemies:climbLook(data.kind, data.tier)
 	local climb = object2.effects:climb(
 		data.edgeX,
@@ -5927,11 +6240,11 @@ function v19.Climb(object2, data)
 	Sounds.play("Place", object2:volumeAt(data.x, data.y) * 0.7, 0.6)
 end
 
-function v19.Correct(p, p2)
+function v18.Correct(p, p2)
 	p.localPlayer:setPosition(p2.x, p2.y)
 end
 
-function v19:Rewards(p)
+function v18:Rewards(p)
 	local list = p.list
 	local view = self.view
 	local visibleSize, v26 = view:getVisibleSize()
@@ -5971,19 +6284,19 @@ function v19:Rewards(p)
 	self.hud:setCombo(p.combo, noteKills)
 end
 
-local color30 = Color3.fromRGB(255, 214, 64)
+v.FIRST_KILL_GOLD = Color3.fromRGB(255, 214, 64)
 
 function Match:firstKillStage(p: number, p2: number, p3: number)
 	self:hitch(0.1)
-	self.effects:ring(p, p2, 60, color30)
-	self.effects:pulse(p, p2, 90, color30, 0.4)
+	self.effects:ring(p, p2, 60, v.FIRST_KILL_GOLD)
+	self.effects:pulse(p, p2, 90, v.FIRST_KILL_GOLD, 0.4)
 	self.effects:diamondPopup(p, p2, p3, true)
 	self.effects:word({
 		text = "NICE SHOT!",
 		x = p,
 		y = p2 - 64,
 		size = 24,
-		color = color30,
+		color = v.FIRST_KILL_GOLD,
 		vy = -30,
 		drag = 1.4,
 		rotation = -6,
@@ -5994,16 +6307,32 @@ function Match:firstKillStage(p: number, p2: number, p3: number)
 	Haptics.play("notify", 0.6)
 end
 
-function v19:ComboEnd(p)
+function v18:ComboEnd(p)
 	self.combo = 0
 	self.hud:endCombo(p.count, p.bonus)
 end
 
-function v19.SeasonXp(p, p2)
+function v18.SeasonXp(p, p2)
 	p.results:setSeason(p2)
 end
 
-function v19.MasteryXp(p, p2)
+function v18.ThumbsState(p, p2)
+	local results = p.results
+
+	if results.setThumbs then
+		results:setThumbs(p2)
+	end
+end
+
+function v18.ThumbsUp(p, p2)
+	local results = p.results
+
+	if results.onThumbsUp then
+		results:onThumbsUp(p2)
+	end
+end
+
+function v18.MasteryXp(p, p2)
 	local results = p.results
 
 	if results.setMastery then
@@ -6011,12 +6340,12 @@ function v19.MasteryXp(p, p2)
 	end
 end
 
-function v19.MasteryUp(object2, data)
+function v18.MasteryUp(object2, data)
 	object2:queueLateBanner(function()
 		local class = Classes[data.class]
 		local points = data.points or 0
 		local v26 = `{not class and "Class" or class.name} Lv {data.level}` .. (not (points > 0) and "" or ` · {points} {points == 1 and "point" or "points"} to spend in camp`)
-		object2.hud:bigBanner("MASTERY UP!", color17, 2.6, v26)
+		object2.hud:bigBanner("MASTERY UP!", v.MASTERY_UP_COLOR, 2.6, v26)
 		Sounds.play("LevelUp", 0.8)
 		Haptics.play("notify", 0.6)
 	end)
@@ -6038,10 +6367,18 @@ function Match:queueLateBanner(callback)
 			local total = 0
 
 			while self.hud:isBannerUp() and total < 6 do
-				total += task.wait(0.1)
+				local v26 = task.wait(0.1)
+
+				if not self.soloPause.frozen then
+					total += v26
+				end
 			end
 
 			task.wait(0.5)
+
+			while self.soloPause.frozen and not self.gone do
+				task.wait(0.1)
+			end
 
 			if self.over or self.gone then
 				table.clear(self.lateBanners)
@@ -6059,7 +6396,8 @@ function Match:queueLateBanner(callback)
 	end)
 end
 
-function v19:GameOver(p)
+function v18:GameOver(p)
+	self.soloPause:release()
 	LowEnd.setScene(nil)
 	self.over = true
 	self.lastStand = false
@@ -6076,11 +6414,12 @@ function v19:GameOver(p)
 	self:runEndSting()
 end
 
-function v19:LeftResults(data)
+function v18:LeftResults(data)
 	if typeof(data) ~= "table" or typeof(data.players) ~= "table" then
 		return
 	end
 
+	self.soloPause:release()
 	LowEnd.setScene(nil)
 	local squad = false
 
@@ -6101,23 +6440,23 @@ function v19:LeftResults(data)
 	})
 end
 
-function v19.TeammateLeft(p, p2)
+function v18.TeammateLeft(p, p2)
 	if typeof(p2) == "table" and p2.slot ~= p.slot and typeof(p2.name) == "string" then
 		p.hud:toast(`{p2.name} left the match.`)
 	end
 end
 
-function v19.FirstWeekGoal(p, _)
+function v18.FirstWeekGoal(p, _)
 	p.hud:toast(`{FirstWeekWindow.titleCase()} goal done! Claim it in camp.`)
 end
 
-function v19.Rescue(p, p2)
+function v18.Rescue(p, p2)
 	if p.rescue then
 		p.rescue:onEvent(p2)
 	end
 end
 
-function v19.Gunsmith(p, p2)
+function v18.Gunsmith(p, p2)
 	if p.rescue then
 		p.rescue:onGunsmith(p2)
 	end
@@ -6236,7 +6575,7 @@ function Match:lookAfterClosed(flag: boolean?)
 end
 
 function Match:onEvent(p: string, p2)
-	local v26 = v19[p]
+	local v26 = v18[p]
 
 	if v26 then
 		local success, result = pcall(v26, self, p2)
@@ -6261,7 +6600,7 @@ function Match:createPlaceMarker()
 				Name = "Fill",
 				Position = UDim2.fromOffset(-v28, -v28),
 				Size = UDim2.fromOffset(v27, v27),
-				BackgroundColor3 = color5,
+				BackgroundColor3 = v.MARKER_COLOR,
 				BackgroundTransparency = 0.93,
 				BorderSizePixel = 0,
 				Parent = placeMarker
@@ -6293,7 +6632,7 @@ function Match:createPlaceMarker()
 				table.insert(edges, Create("Frame", {
 					Position = UDim2.fromOffset(v29[1] - v28, v29[2] - v28),
 					Size = UDim2.fromOffset(v29[3], v29[4]),
-					BackgroundColor3 = color5,
+					BackgroundColor3 = v.MARKER_COLOR,
 					BackgroundTransparency = 0.55,
 					BorderSizePixel = 0,
 					Parent = placeMarker
@@ -6307,12 +6646,16 @@ function Match:createPlaceMarker()
 				Name = "PlaceMarker",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Size = UDim2.fromOffset(Shop.placeCell, Shop.placeCell),
-				BackgroundColor3 = color5,
+				BackgroundColor3 = v.MARKER_COLOR,
 				BackgroundTransparency = 0.93,
 				BorderSizePixel = 0,
 				ZIndex = 1,
 				Parent = self.view.layers.Aura
-			}, { Create("UIStroke", { Color = color5, Thickness = 1.5, Transparency = 0.55 }) })
+			}, { Create("UIStroke", {
+					Color = v.MARKER_COLOR,
+					Thickness = 1.5,
+					Transparency = 0.55
+				}) })
 		end
 	end
 
@@ -6334,7 +6677,7 @@ function Match:updatePlaceMarker()
 	Pool.show(placeMarker)
 	local placeCell, v26 = Shop.placeCellOf(self.localPlayer.x, self.localPlayer.y)
 	local blocked = not self.geometry:isWalkable(placeCell, v26) or self.structures:occupiedCell(placeCell, v26)
-	local v27 = if blocked then color23 else color5
+	local v27 = if blocked then v.MARKER_BLOCKED else v.MARKER_COLOR
 	local placeMarkerPixel = self.placeMarkerPixel
 
 	if placeMarkerPixel then
@@ -6378,6 +6721,12 @@ function Match:updateBunkerPrompt()
 end
 
 function Match:update(p: number)
+	if self.soloPause.frozen then
+		self.soloPause:frozenUpdate()
+		return
+	end
+
+	self.soloPause:update()
 	local v26 = math.min(p, 0.1)
 
 	local v27 = self.paused and 0 or v26
@@ -6774,6 +7123,8 @@ end
 
 function Match:destroy()
 	self.gone = true
+	self.gunLoops:destroy()
+	self.soloPause:destroy()
 	LowEnd.setScene(nil)
 
 	if self.warpMusic then

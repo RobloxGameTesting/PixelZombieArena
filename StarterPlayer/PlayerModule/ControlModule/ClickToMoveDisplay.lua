@@ -5,7 +5,7 @@ local endWaypointTexture = "rbxasset://textures/ui/waypoint.png"
 
 local waypointsAlwaysOnTop = false
 
-local udim = UDim2.new(0, 42, 0, 50)
+local udim = UDim2.fromOffset(42, 50)
 
 local vector2 = Vector2.new(0, 0.5)
 local vector2_2 = Vector2.new(0, 1)
@@ -23,9 +23,6 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
-
-local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))
-local userFlag = CommonUtils.get("FlagUtil").getUserFlag("UserRaycastUpdateAPI2")
 
 local LocalPlayer = Players.LocalPlayer
 
@@ -70,7 +67,7 @@ local function CreateWaypointTemplates()
 	local imageLabel = Instance.new("ImageLabel")
 	imageLabel.Image = endWaypointTexture
 	imageLabel.BackgroundTransparency = 1
-	imageLabel.Size = UDim2.new(1, 0, 1, 0)
+	imageLabel.Size = UDim2.fromScale(1, 1)
 	imageLabel.Parent = endWaypointBillboard
 
 	local failureWaypoint = Instance.new("Part")
@@ -98,12 +95,12 @@ local function CreateWaypointTemplates()
 	local frame = Instance.new("Frame")
 	frame.BackgroundTransparency = 1
 	frame.Size = UDim2.new(0, 0, 0, 0)
-	frame.Position = UDim2.new(0.5, 0, 1, 0)
+	frame.Position = UDim2.fromScale(0.5, 1)
 	frame.Parent = failureWaypointBillboard
 	local imageLabel2 = Instance.new("ImageLabel")
 	imageLabel2.Image = endWaypointTexture
 	imageLabel2.BackgroundTransparency = 1
-	imageLabel2.Position = UDim2.new(0, -udim.X.Offset / 2, 0, -udim.Y.Offset)
+	imageLabel2.Position = UDim2.fromOffset(-udim.X.Offset / 2, -udim.Y.Offset)
 	imageLabel2.Size = udim
 	imageLabel2.Parent = frame
 
@@ -112,7 +109,7 @@ end
 
 local v, v2, v3 = CreateWaypointTemplates()
 
-local function getTrailDotParent() -- 4 equivalent calls inferred from this helper
+local function getTrailDotParent() -- 2 equivalent calls inferred from this helper
 	local currentCamera = Workspace.CurrentCamera
 	local clickToMoveDisplay = currentCamera:FindFirstChild("ClickToMoveDisplay")
 
@@ -126,24 +123,12 @@ local function getTrailDotParent() -- 4 equivalent calls inferred from this help
 end
 
 local function placePathWaypoint(clone, vector3: Vector3)
-	if userFlag then
-		raycastParams.FilterDescendantsInstances = { Workspace.CurrentCamera, LocalPlayer.Character }
-		local raycastResult = Workspace:Raycast(vector3 + Vector3.new(0, 2.5, 0), -Vector3.new(0, 10, 0), raycastParams)
+	raycastParams.FilterDescendantsInstances = { Workspace.CurrentCamera, LocalPlayer.Character }
+	local raycastResult = Workspace:Raycast(vector3 + Vector3.new(0, 2.5, 0), -Vector3.new(0, 10, 0), raycastParams)
 
-		if raycastResult then
-			clone.CFrame = CFrame.lookAlong(raycastResult.Position, raycastResult.Normal)
-			clone.Parent = getTrailDotParent() -- inferred equivalent call
-		end
-	else
-		local part, v4, v5 = Workspace:FindPartOnRayWithIgnoreList(
-			Ray.new(vector3 + Vector3.new(0, 2.5, 0), Vector3.new(0, -10, 0)),
-			{ Workspace.CurrentCamera, LocalPlayer.Character }
-		)
-
-		if part then
-			clone.CFrame = CFrame.new(v4, v4 + v5)
-			clone.Parent = getTrailDotParent() -- inferred equivalent call
-		end
+	if raycastResult then
+		clone.CFrame = CFrame.lookAlong(raycastResult.Position, raycastResult.Normal)
+		clone.Parent = getTrailDotParent() -- inferred equivalent call
 	end
 end
 
@@ -244,27 +229,13 @@ end
 function class3:NewDisplayModel(p)
 	local clone = v3:Clone()
 	placePathWaypoint(clone, p)
+	raycastParams.FilterDescendantsInstances = { Workspace.CurrentCamera, LocalPlayer.Character }
 
-	if userFlag then
-		raycastParams.FilterDescendantsInstances = { Workspace.CurrentCamera, LocalPlayer.Character }
+	local raycastResult = Workspace:Raycast(p + Vector3.new(0, 2.5, 0), -Vector3.new(0, 10, 0), raycastParams)
 
-		local raycastResult = Workspace:Raycast(p + Vector3.new(0, 2.5, 0), -Vector3.new(0, 10, 0), raycastParams)
-
-		if raycastResult then
-			clone.CFrame = CFrame.lookAlong(raycastResult.Position, raycastResult.Normal)
-			clone.Parent = getTrailDotParent() -- inferred equivalent call
-			return clone
-		end
-	else
-		local part, v4, v5 = Workspace:FindPartOnRayWithIgnoreList(
-			Ray.new(p + Vector3.new(0, 2.5, 0), Vector3.new(0, -10, 0)),
-			{ Workspace.CurrentCamera, LocalPlayer.Character }
-		)
-
-		if part then
-			clone.CFrame = CFrame.new(v4, v4 + v5)
-			clone.Parent = getTrailDotParent() -- inferred equivalent call
-		end
+	if raycastResult then
+		clone.CFrame = CFrame.lookAlong(raycastResult.Position, raycastResult.Normal)
+		clone.Parent = getTrailDotParent() -- inferred equivalent call
 	end
 
 	return clone

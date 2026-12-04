@@ -1021,6 +1021,7 @@ function LabViews:onEye(p)
 
 	if p.state == "dead" then
 		self.patterns:clearLasers()
+		self.patterns:clearFloor()
 	end
 
 	if p.state == "rage" then
@@ -1127,6 +1128,10 @@ function LabViews:onLaser(p)
 	self.patterns:onLaser(p)
 end
 
+function LabViews:onFloor(p)
+	self.patterns:onFloor(p)
+end
+
 function LabViews:onShutter(p)
 	self.patterns:onShutter(p)
 end
@@ -1208,6 +1213,7 @@ LabViews.handlers = {
 	LabCarry = "onCarry",
 	LabGrabEnd = "onGrabEnd",
 	LabLaser = "onLaser",
+	LabFloor = "onFloor",
 	LabShutter = "onShutter",
 	LabDrones = "onDrones",
 	LabJail = "onJail",

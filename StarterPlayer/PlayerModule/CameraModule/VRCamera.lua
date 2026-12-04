@@ -1,8 +1,6 @@
 local Players = game:GetService("Players")
 local VRService = game:GetService("VRService")
 
-require(script.Parent:WaitForChild("CameraInput"))
-require(script.Parent:WaitForChild("CameraUtils"))
 local VRCameraTeleportDetector = require(script.Parent:WaitForChild("VRCameraTeleportDetector"))
 local CommonUtils = require(script.Parent.Parent:WaitForChild("CommonUtils"))
 local flagUtil = CommonUtils.get("FlagUtil")
@@ -84,13 +82,7 @@ function object:Update(value)
 					subjectPosition
 				)
 			else
-				cframe, lastCameraFocus = self:UpdateFirstPersonTransform(
-					value,
-					cframe,
-					vrFocus,
-					lastSubjectPosition,
-					subjectPosition
-				)
+				cframe, lastCameraFocus = self:UpdateFirstPersonTransform(value, cframe, vrFocus)
 			end
 		elseif VRService.ThirdPersonFollowCamEnabled then
 			cframe, lastCameraFocus = self:UpdateThirdPersonFollowTransform(
@@ -133,7 +125,7 @@ function object.GetAvatarFeetWorldYValue(_)
 	return nil
 end
 
-function object:UpdateFirstPersonTransform(p, _, p2, _, _)
+function object:UpdateFirstPersonTransform(p, _, p2)
 	if self.needsReset then
 		self:StartFadeFromBlack()
 		self.needsReset = false

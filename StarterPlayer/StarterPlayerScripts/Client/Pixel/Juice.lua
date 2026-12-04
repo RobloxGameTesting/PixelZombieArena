@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Guns = require(ReplicatedStorage.Shared.Defs.Guns)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
 local CharacterBake = require(script.Parent.CharacterBake)
 local PixelArt = require(script.Parent.Parent.PixelArt)
 local Platform = require(script.Parent.Parent.Platform)
@@ -322,7 +323,7 @@ local function brighten(buf: buffer, p: number, p2: number, p3: number, flag: bo
 	return buf2, v24, v25, v20, v21
 end
 
-local function bakedName(p: string, color5: Color3) -- 3 equivalent calls inferred from this helper
+local function bakedName(p: string, color5: Color3) -- 4 equivalent calls inferred from this helper
 	return `{p}_mine_{color5:ToHex()}`
 end
 
@@ -409,8 +410,45 @@ local function jobsFor(fx)
 		table.insert(result, { name = name, key = v15, mul = GOLD_TINT })
 	end
 
+	local v15 = {}
+
+	if Reforge.on() then
+		for _, item in Reforge.list do
+			if not item.color then
+				continue
+			end
+
+			shots:shotStyle({
+				slot = 3,
+				pellets = 1,
+				bulletTint = true,
+				color = item.color,
+				bulletColor = item.color
+			}, nil)
+
+			local color5 = shots.shot.color
+
+			for _, name in v do
+				local v16 = color5 and bakedName(name, color5) -- inferred equivalent call
+
+				if not v16 or v2[name] or not fx.sprites:get(name) or set[v16] then
+					continue
+				end
+
+				set[v16] = true
+				table.insert(v15, { name = name, key = v16, mul = color5, optional = true })
+			end
+		end
+	end
+
 	table.clear(shots.shot)
-	return addFlashes()
+	addFlashes()
+
+	for _, v16 in v15 do
+		table.insert(result, v16)
+	end
+
+	return result
 end
 
 local function build(sheet) -- 1 equivalent call inferred from this helper
@@ -538,6 +576,10 @@ local function build(sheet) -- 1 equivalent call inferred from this helper
 				if success then
 					task.wait()
 				else
+					if job.optional then
+						break
+					end
+
 					warn(`[Juice] bright bullets: {result}`)
 					break
 				end
@@ -620,7 +662,7 @@ local function spend(p, p2: string, p3: string, p4: number, p5: number): boolean
 	return true
 end
 
-function Juice:hitSparks(p: number, p2: number, p3: number, color5: Color3?)
+function Juice:hitSparks(p: number, p2: number, p3: number, color5: Color3?, flag: boolean?)
 	local now = os.clock()
 
 	if now - self.sparkWindow >= 1 then
@@ -642,24 +684,36 @@ function Juice:hitSparks(p: number, p2: number, p3: number, color5: Color3?)
 	end
 
 	local effects = self.matchView.effects
-	local unit = self.sprites.unit
+	local v15 = self.sprites.unit * (flag and 2 or 1)
 
 	for i = 1, 5 do
-		local v15 = p3 + (math.random() * 2 - 1) * 0.55
-		local v16 = v8[1] + math.random() * (v8[2] - v8[1])
-		local v17 = i <= 2
-		local v18 = math.abs((math.cos(v15))) >= math.abs((math.sin(v15)))
-		effects:particle({
+		local v16 = p3 + (math.random() * 2 - 1) * 0.55
+		local v17 = v8[1] + math.random() * (v8[2] - v8[1])
+		local v18 = i <= 2
+		local v19 = math.abs((math.cos(v16))) >= math.abs((math.sin(v16)))
+		local v20 = {
 			x = p,
 			y = p2,
-			vx = math.cos(v15) * v16,
-			vy = math.sin(v15) * v16,
-			w = unit * (v17 and v18 and 2 or 1),
-			h = unit * (v17 and not v18 and 2 or 1),
-			color = i % 2 == 0 and color5 or v10[i % #v10 + 1],
+			vx = math.cos(v16) * v17,
+			vy = math.sin(v16) * v17,
+			w = v15 * (v18 and v19 and 2 or 1),
+			h = v15 * (v18 and not v19 and 2 or 1),
+			color = 0,
 			drag = 7,
-			life = v9[1] + math.random() * (v9[2] - v9[1])
-		})
+			life = 0
+		}
+		local color6
+
+		if color5 and (flag or i % 2 == 0) then
+			color6 = color5
+		else
+			color6 = v10[i % #v10 + 1]
+		end
+
+		v20.color = color6
+
+		v20.life = v9[1] + math.random() * (v9[2] - v9[1])
+		effects:particle(v20)
 	end
 end
 

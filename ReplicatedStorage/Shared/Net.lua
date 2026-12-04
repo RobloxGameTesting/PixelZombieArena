@@ -7,7 +7,8 @@ local v = {
 	LobbySnapshot = "UnreliableRemoteEvent",
 	LobbyEvents = "RemoteEvent",
 	ClientState = "UnreliableRemoteEvent",
-	Request = "RemoteEvent"
+	Request = "RemoteEvent",
+	Announce = "RemoteEvent"
 }
 local Net = {}
 

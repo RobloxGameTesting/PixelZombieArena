@@ -5,6 +5,7 @@ local Gear = require(ReplicatedStorage.Shared.Defs.Gear)
 local GearLevels = require(ReplicatedStorage.Shared.GearLevels)
 local Guns = require(ReplicatedStorage.Shared.Defs.Guns)
 local Poison = require(ReplicatedStorage.Shared.Defs.Poison)
+local Reforge = require(ReplicatedStorage.Shared.Defs.Reforge)
 local Store = require(ReplicatedStorage.Shared.Defs.Store)
 local withCommas = require(ReplicatedStorage.Shared.Util.withCommas)
 local Purchases = require(script.Parent.Parent.Purchases)
@@ -39,7 +40,7 @@ local v3 = nil
 local ShopParts = {}
 ShopParts.withCommas = withCommas
 
-local function take(p, p2: string) -- 11 equivalent calls inferred from this helper
+local function take(p, p2: string) -- 13 equivalent calls inferred from this helper
 	local v4 = p[p2]
 	p[p2] = nil
 	return v4
@@ -321,80 +322,226 @@ local function statValue(p: number, format: string?)
 	return ShopParts.number(p)
 end
 
-function ShopParts.gunStats(data, p: number, p2: number?)
-	local v4 = not (data.pellets > 1) and "" or ` × {data.pellets}`
-	local function damage(p3: number) -- 2 equivalent calls inferred from this helper
-		return `{ShopParts.number(Guns.damageAt(data, p3))}{v4}`
+local v4 = {
+	Heavy = "+%s damage",
+	Rapid = "+%s fire rate",
+	Longshot = "+%s range",
+	Steady = "-%s spread",
+	Punchy = "+%s push",
+	Lucky = "%s for 2x damage",
+	Piercing = "+%s pierce",
+	Slayer = "+%s vs bosses"
+}
+
+function ShopParts.totalText(p, p2, p3: string)
+	local v5 = Reforge.byId[p3]
+	local v6 = v4[p3]
+
+	if not (v5 and v6) then
+		return nil
 	end
 
-	local function perSecond(p3: number) -- 2 equivalent calls inferred from this helper
-		return ShopParts.number(Guns.damageAt(data, p3) * data.pellets / data.interval)
+	local shown, v7 = Reforge.shown(p, p3, Reforge.total(p, p2, p3))
+	local v8
+
+	if v5.percent then
+		v8 = `{math.round(shown * 100)}%`
+	else
+		v8 = tostring(shown)
 	end
 
-	local v5 = { name = "Damage", value = damage(p), nextValue = 0 } -- inferred equivalent call
+	return string.gsub(v6, "%%s", (string.gsub(v8, "%%", "%%%%"))) .. (v7 and " (max)" or "")
+end
+
+local function totalRows(data, options)
+	local v5 = {}
+	local ids = {}
+	local result = {}
+
+	for _, v6 in options or {} do
+		if not v4[v6.id] then
+			continue
+		end
+
+		if not v5[v6.id] then
+			v5[v6.id] = 0
+			table.insert(ids, v6.id)
+		end
+
+		local id = v6.id
+		v5[id] += 1
+	end
+
+	for _, v6 in ids do
+		local v7
+
+		if v5[v6] >= 2 then
+			v7 = ShopParts.totalText(data, options, v6)
+		end
+
+		if not v7 then
+			continue
+		end
+
+		local v8 = Reforge.byId[v6]
+		table.insert(result, { name = `{v8.name} ×{v5[v6]}`, value = v7, color = v8.uiColor })
+	end
+
+	return result
+end
+
+function ShopParts.gunStats(data, p: number, p2: number?, p3)
+	local combined
+
+	if p3 then
+		combined = Reforge.combine(data, p3.traits or { p3 })
+	end
+
+	local v5 = {}
+
+	for _, v6 in not combined and {} or combined.traits do
+		v5[v6.id] = Reforge.byId[v6.id].uiColor:ToHex()
+	end
+
+	local v6 = not (combined and combined.damage) and 1 or combined.damage
+	local v7 = 1 + (not (combined and combined.fireRate) and 0 or combined.fireRate)
+	local v8 = 1 + (not (combined and combined.gunRange) and 0 or combined.gunRange)
+	local v9 = data.pierce + (not (combined and combined.pierce) and 0 or combined.pierce)
+	local function plus(p4: number) -- 4 equivalent calls inferred from this helper
+		if p4 == 1 then
+			return nil
+		end
+
+		return `+{math.round((p4 - 1) * 1000) / 10}%`
+	end
+
+	local v10 = not (data.pellets > 1) and "" or ` × {data.pellets}`
+	local function damage(p4: number) -- 2 equivalent calls inferred from this helper
+		return `{ShopParts.number(Guns.damageAt(data, p4) * v6)}{v10}`
+	end
+
+	local function perSecond(p4: number) -- 2 equivalent calls inferred from this helper
+		return ShopParts.number(Guns.damageAt(data, p4) * v6 * data.pellets / data.interval * v7)
+	end
+
+	local v11 = {
+		name = "Damage",
+		value = damage(p), -- inferred equivalent call
+		nextValue = 0,
+		bonus = 0,
+		bonusColor = 0
+	}
 	local nextValue
 
 	if p2 then
 		nextValue = damage(p2) -- inferred equivalent call
 	end
 
-	v5.nextValue = nextValue
-	local v6 = { name = "DPS", value = perSecond(p), nextValue = 0 } -- inferred equivalent call
+	v11.nextValue = nextValue
+	v11.bonus = plus(v6) -- inferred equivalent call
+	v11.bonusColor = v5.Heavy
+
+	local v12 = {
+		name = "DPS",
+		value = perSecond(p), -- inferred equivalent call
+		nextValue = 0,
+		bonus = 0,
+		bonusColor = 0
+	}
 	local nextValue2
 
 	if p2 then
 		nextValue2 = perSecond(p2) -- inferred equivalent call
 	end
 
-	v6.nextValue = nextValue2
-	local v7
+	v12.nextValue = nextValue2
+	v12.bonus = plus(v6 * v7) -- inferred equivalent call
+	v12.bonusColor = v5.Heavy or v5.Rapid
+	local v13
 
 	if data.spinUp then
-		v7 = `{ShopParts.number(1 / data.spinUp.from)}–{ShopParts.number(1 / data.interval)}/s`
+		v13 = `{ShopParts.number(v7 / data.spinUp.from)}–{ShopParts.number(v7 / data.interval)}/s`
 	else
-		v7 = `{ShopParts.number(1 / data.interval)}/s`
+		v13 = `{ShopParts.number(v7 / data.interval)}/s`
 	end
 
-	local result = {
-		v5,
-		v6,
-		{ name = "Fire rate", value = v7 },
-		{ name = "Range", value = withCommas(data.range) },
-		{
-			name = "Pierce",
-			value = data.pierce >= 50 and "All" or not (data.pierce > 0) and "None" or `+{data.pierce}`
-		}
+	local v14 = { name = "Fire rate", value = v13, bonus = plus(v7), bonusColor = v5.Rapid } -- inferred equivalent call
+
+	local v15 = {
+		name = "Range",
+		value = withCommas((math.round(data.range * v8))),
+		bonus = plus(v8), -- inferred equivalent call
+		bonusColor = v5.Longshot
 	}
 
-	local v8 = Guns.at(data, p)
-	local v9
+	local v16 = {
+		name = "Pierce",
+		value = data.pierce >= 50 and "All" or not (v9 > 0) and "None" or `+{v9}`,
+		bonus = 0,
+		bonusColor = 0
+	}
+	local bonus
 
-	if p2 then
-		v9 = Guns.at(data, p2)
+	if data.pierce < v9 then
+		bonus = `+{v9 - data.pierce}`
 	end
 
-	for _, v10 in data.upgrades or {} do
-		local v11 = statValue(v8[v10.stat], v10.format)
-		local nextValue3
+	v16.bonus = bonus
+	v16.bonusColor = v5.Piercing
+	local result = { v11, v12, v14, v15, v16 }
 
-		if v9 then
-			nextValue3 = statValue(v9[v10.stat], v10.format)
+	local v17 = Guns.at(data, p)
+	local v18
+
+	if p2 then
+		v18 = Guns.at(data, p2)
+	end
+
+	for _, v19 in data.upgrades or {} do
+		local v20
+
+		if v19.stat == "range" then
+			v20 = v8
+		else
+			v20 = v19.stat ~= "burnDps" and 1 or v6
 		end
 
-		local v12 = nil
+		local v21 = statValue(v17[v19.stat] * v20, v19.format)
+		local nextValue3
 
-		for _, v13 in result do
-			if v13.name == v10.label then
-				v12 = v13
+		if v18 and v18[v19.stat] ~= v17[v19.stat] then
+			nextValue3 = statValue(v18[v19.stat] * v20, v19.format)
+		end
+
+		local v22 = nil
+
+		for _, v23 in result do
+			if v23.name == v19.label then
+				v22 = v23
 				break
 			end
 		end
 
-		if v12 then
-			v12.value = v11
-			v12.nextValue = nextValue3
+		if v22 then
+			v22.value = v21
+			v22.nextValue = nextValue3
 		else
-			table.insert(result, { name = v10.label, value = v11, nextValue = nextValue3 })
+			local v23 = {
+				name = v19.label,
+				value = v21,
+				nextValue = nextValue3,
+				bonus = 0,
+				bonusColor = 0
+			}
+			local bonus2
+
+			if v19.stat == "burnDps" and v6 ~= 1 then
+				bonus2 = `+{math.round((v6 - 1) * 1000) / 10}%`
+			end
+
+			v23.bonus = bonus2
+			v23.bonusColor = v5.Heavy
+			table.insert(result, v23)
 		end
 	end
 
@@ -409,16 +556,26 @@ function ShopParts.gunStats(data, p: number, p2: number?)
 		table.insert(result, { name = "Hands", value = "Two guns" })
 	end
 
+	local v19
+
+	if p3 then
+		v19 = p3.traits
+	end
+
+	for _, v20 in totalRows(data, v19) do
+		table.insert(result, v20)
+	end
+
 	return result
 end
 
 function ShopParts.gearStats(p: string, p2: number, p3: number?)
-	local v4 = Gear[p]
-	local v5 = GearLevels.at(p, p2)
-	local v6
+	local v5 = Gear[p]
+	local v6 = GearLevels.at(p, p2)
+	local v7
 
 	if p3 then
-		v6 = GearLevels.at(p, p3)
+		v7 = GearLevels.at(p, p3)
 	end
 
 	local function upgradeValue(p4, p5)
@@ -432,52 +589,52 @@ function ShopParts.gearStats(p: string, p2: number, p3: number?)
 			return statValue(value, p5.format)
 		end
 
-		local v7 = v4[p5.stat]
-		return `+{math.round((((not v7 or v7 == 0) and 1 or value / v7) - 1) * 100)}%`
+		local v8 = v5[p5.stat]
+		return `+{math.round((((not v8 or v8 == 0) and 1 or value / v8) - 1) * 100)}%`
 	end
 
 	local statSet = {}
 	local result = {}
 
-	for _, v7 in v4.upgrades or {} do
-		if v7.stat then
-			statSet[v7.stat] = true
+	for _, v8 in v5.upgrades or {} do
+		if v8.stat then
+			statSet[v8.stat] = true
 		end
 
-		local v8 = { name = v7.label, value = upgradeValue(v5, v7), nextValue = 0 }
+		local v9 = { name = v8.label, value = upgradeValue(v6, v8), nextValue = 0 }
 		local nextValue
 
-		if v6 then
-			nextValue = upgradeValue(v6, v7)
+		if v7 then
+			nextValue = upgradeValue(v7, v8)
 		end
 
-		v8.nextValue = nextValue
-		table.insert(result, v8)
+		v9.nextValue = nextValue
+		table.insert(result, v9)
 	end
 
-	if v4.kind == "Turret" or v4.kind == "Tesla" then
+	if v5.kind == "Turret" or v5.kind == "Tesla" then
 		table.insert(result, {
 			name = "Fire rate",
-			value = `{ShopParts.number(1 / v4.interval)}/s`
+			value = `{ShopParts.number(1 / v5.interval)}/s`
 		})
-		table.insert(result, { name = "Health", value = withCommas(v4.hp) })
-	elseif v4.kind == "Medic" or v4.kind == "Cryo" then
-		if v4.frostDps and not statSet.frostDps then
+		table.insert(result, { name = "Health", value = withCommas(v5.hp) })
+	elseif v5.kind == "Medic" or v5.kind == "Cryo" then
+		if v5.frostDps and not statSet.frostDps then
 			table.insert(result, {
 				name = "Frost",
-				value = `{ShopParts.number(v4.frostDps)}/s`
+				value = `{ShopParts.number(v5.frostDps)}/s`
 			})
 		end
 
-		table.insert(result, { name = "Health", value = withCommas(v4.hp) })
-	elseif v4.kind == "Vent" then
+		table.insert(result, { name = "Health", value = withCommas(v5.hp) })
+	elseif v5.kind == "Vent" then
 		table.insert(result, {
 			name = "Puff every",
-			value = `{ShopParts.number(v4.interval)}s`
+			value = `{ShopParts.number(v5.interval)}s`
 		})
-		table.insert(result, { name = "Health", value = withCommas(v4.hp) })
-	elseif v4.kind == "Buff" then
-		for _, modifier in v4.modifiers do
+		table.insert(result, { name = "Health", value = withCommas(v5.hp) })
+	elseif v5.kind == "Buff" then
+		for _, modifier in v5.modifiers do
 			if modifier.stat == "pierce" and modifier.add then
 				table.insert(result, { name = "Pierce", value = `+{modifier.add}` })
 			elseif modifier.stat == "moveSpeed" and modifier.mult then
@@ -487,72 +644,72 @@ function ShopParts.gearStats(p: string, p2: number, p3: number?)
 				})
 			end
 		end
-	elseif v4.charges then
-		table.insert(result, { name = "Charges", value = tostring(v4.charges) })
+	elseif v5.charges then
+		table.insert(result, { name = "Charges", value = tostring(v5.charges) })
 		table.insert(result, {
-			name = v4.refillAll and "Full refill" or "Recharge",
-			value = `{ShopParts.number(v4.chargeTime)}s`
+			name = v5.refillAll and "Full refill" or "Recharge",
+			value = `{ShopParts.number(v5.chargeTime)}s`
 		})
-	elseif v4.cooldown then
-		table.insert(result, {
-			name = "Cooldown",
-			value = `{ShopParts.number(v4.cooldown)}s`
-		})
-	elseif v4.readyGap then
+	elseif v5.cooldown then
 		table.insert(result, {
 			name = "Cooldown",
-			value = `{ShopParts.number(v4.readyGap)}s`
+			value = `{ShopParts.number(v5.cooldown)}s`
 		})
-	elseif v4.useInterval then
-		if v4.kind == "Freeze" and v4.damage and not statSet.damage then
-			table.insert(result, { name = "Damage", value = ShopParts.number(v4.damage) })
+	elseif v5.readyGap and v5.readyGap > 0 then
+		table.insert(result, {
+			name = "Cooldown",
+			value = `{ShopParts.number(v5.readyGap)}s`
+		})
+	elseif v5.useInterval then
+		if v5.kind == "Freeze" and v5.damage and not statSet.damage then
+			table.insert(result, { name = "Damage", value = ShopParts.number(v5.damage) })
 		end
 
 		table.insert(result, { name = "Cooldown", value = "None" })
 	end
 
-	if v4.maxCount then
-		table.insert(result, { name = "Max at once", value = tostring(v4.maxCount) })
+	if v5.maxCount then
+		table.insert(result, { name = "Max at once", value = tostring(v5.maxCount) })
 	end
 
-	local v7 = PixelUi.on()
-	local v8 = v7 and "" or " diamonds"
-	local v9 = `{withCommas(v4.price)}{v8}`
+	local v8 = PixelUi.on()
+	local v9 = v8 and "" or " diamonds"
+	local v10 = `{withCommas(v5.price)}{v9}`
 
-	if v4.maxPrice then
-		v9 = `{withCommas(v4.price)}–{withCommas(v4.maxPrice)}{v8}`
+	if v5.maxPrice then
+		v10 = `{withCommas(v5.price)}–{withCommas(v5.maxPrice)}{v9}`
 	end
 
-	if v4.priceStep then
-		v9 ..= ` (+{v4.priceStep} each)`
+	if v5.priceStep then
+		v10 ..= ` (+{v5.priceStep} each)`
 	end
 
-	if v4.followFree then
-		v9 ..= " per combo"
+	if v5.followFree then
+		v10 ..= " per combo"
 	end
 
 	table.insert(result, {
-		name = v7 and "Diamond cost" or "Cost in match",
-		value = v9
+		name = v8 and "Diamond cost" or "Cost in match",
+		value = v10
 	})
 	return result
 end
 
 function ShopParts.statList(list, p)
-	local v4 = take(p, "RowHeight") or 28 -- inferred equivalent call
+	local v5 = take(p, "RowHeight") or 28 -- inferred equivalent call
 
-	local textSize = Kit.touchSize(take(p, "TextSize") or 16, (math.min(v4 - 4, 22))) -- inferred equivalent call
-	local v5 = take(p, "Split") or 0.45 -- inferred equivalent call
+	local textSize = Kit.touchSize(take(p, "TextSize") or 16, (math.min(v5 - 4, 22))) -- inferred equivalent call
+	local v6 = take(p, "Split") or 0.45 -- inferred equivalent call
 
 	p.BackgroundTransparency = 1
-	p.Size = UDim2.new(p.Size and p.Size.X or UDim.new(1, 0), UDim.new(0, v4 * #list))
+	p.Size = UDim2.new(p.Size and p.Size.X or UDim.new(1, 0), UDim.new(0, v5 * #list))
 	local parent = Create("Frame", p, { Create("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder
 		}) })
 
 	for k, item in list do
 		local parent2 = Create("Frame", {
-			Size = UDim2.new(1, 0, 0, v4),
+			Size = UDim2.new(1, 0, 0, v5),
 			BackgroundTransparency = 1,
 			LayoutOrder = k,
 			Parent = parent
@@ -569,12 +726,12 @@ function ShopParts.statList(list, p)
 		end
 
 		Kit.label({
-			Size = UDim2.fromScale(v5, 1),
+			Size = UDim2.fromScale(v6, 1),
 			FontFace = font.medium,
 			Text = item.name,
 			TextSize = textSize,
 			Fit = math.max(10, textSize - 4),
-			TextColor3 = color.textDim,
+			TextColor3 = item.color or color.textDim,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = parent2
 		})
@@ -586,10 +743,14 @@ function ShopParts.statList(list, p)
 			text = item.value
 		end
 
+		if item.bonus then
+			text = `{text}  <font color="#{item.bonusColor or "FFFFFF"}">({item.bonus})</font>`
+		end
+
 		Kit.label({
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromScale(1 - v5, 1),
+			Size = UDim2.fromScale(1 - v6, 1),
 			FontFace = font.heavy,
 			RichText = true,
 			Text = text,
@@ -604,12 +765,14 @@ function ShopParts.statList(list, p)
 end
 
 function ShopParts:levelPips()
-	local v4 = take(self, "PipWidth") or 26 -- inferred equivalent call
-	local v5 = take(self, "PipHeight") or 8 -- inferred equivalent call
+	local v5 = take(self, "PipWidth") or 26 -- inferred equivalent call
+	local v6 = take(self, "PipHeight") or 8 -- inferred equivalent call
 
+	local v7 = take(self, "Count") or Reforge.gunMax() -- inferred equivalent call
+	local marks = take(self, "Marks") -- inferred equivalent call
 	self.BackgroundTransparency = 1
-	self.Size = UDim2.fromOffset(Guns.maxLevel * (v4 + 6) - 6, v5)
-	local v6 = Create("Frame", self, {
+	self.Size = UDim2.fromOffset(v7 * (v5 + 6) - 6, v6)
+	local v8 = Create("Frame", self, {
 		Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, 6),
@@ -617,49 +780,84 @@ function ShopParts:levelPips()
 		})
 	})
 
-	local v7 = PixelUi.on()
-	local v8 = {}
-	local v9 = {}
+	local v9 = PixelUi.on()
+	local v10 = {}
+	local v11 = {}
+	local v12 = {}
 
-	for i = 1, Guns.maxLevel do
-		v8[i] = Create("UIStroke", { Thickness = 2, Color = color5 })
-		local v10 = {
-			Size = UDim2.fromOffset(v4, v5),
+	for i = 1, v7 do
+		v10[i] = Create("UIStroke", { Thickness = 2, Color = color5 })
+		local v13 = {
+			Size = UDim2.fromOffset(v5, v6),
 			BorderSizePixel = 0,
 			LayoutOrder = i,
-			Parent = v6
+			Parent = v8
 		}
 		local cornerRadius
 
-		if v7 then
+		if v9 then
 			cornerRadius = UDim.new(0, 0)
 		else
 			cornerRadius = Style.radius.bar
 		end
 
-		v9[i] = Create("Frame", v10, { Create("UICorner", { CornerRadius = cornerRadius }), v8[i] })
+		v11[i] = Create("Frame", v13, { Create("UICorner", { CornerRadius = cornerRadius }), v10[i] })
 	end
 
-	local v10 = { root = v6 }
-	function v10.set(p: number)
-		for k, v11 in v9 do
-			local v12 = k <= p
+	if marks then
+		for _, slotLevel in Reforge.slotLevels do
+			if not v11[slotLevel] then
+				continue
+			end
+
+			v12[slotLevel] = Create("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Thickness = 2
+			})
+
+			Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 0, -8),
+				Size = UDim2.fromOffset(10, 10),
+				BackgroundColor3 = Color3.fromRGB(20, 18, 29),
+				BorderSizePixel = 0,
+				Parent = v11[slotLevel]
+			}, { v12[slotLevel] })
+		end
+	end
+
+	local v13 = { root = v8 }
+	function v13.set(p: number)
+		for k, v14 in v12 do
+			local color7
+
+			if k <= p then
+				color7 = Color3.fromRGB(155, 232, 255)
+			else
+				color7 = Color3.fromRGB(104, 112, 134)
+			end
+
+			v14.Color = color7
+		end
+
+		for k, v14 in v11 do
+			local v15 = k <= p
 			local backgroundColor
 
-			if v12 then
+			if v15 then
 				backgroundColor = color.selected
 			else
 				backgroundColor = color4
 			end
 
-			v11.BackgroundColor3 = backgroundColor
-			local v13 = v8[k]
-			local color7 = if v12 then color.panelEdge else color5
-			v13.Color = color7
+			v14.BackgroundColor3 = backgroundColor
+			local v16 = v10[k]
+			local color7 = if v15 then color.panelEdge else color5
+			v16.Color = color7
 		end
 	end
-	v10.set(0)
-	return v10
+	v13.set(0)
+	return v13
 end
 
 function ShopParts.priceText(p: number, value: string?)
@@ -697,13 +895,13 @@ function ShopParts.setGetMoney(callback, callback2)
 end
 
 function ShopParts.coverPack(p: number)
-	local v4 = v2 and v2()
+	local v5 = v2 and v2()
 
-	if not v4 or p <= 0 then
+	if not v5 or p <= 0 then
 		return nil
 	end
 
-	local coverPack = Store.coverPack(p, v4.store, v4.passes)
+	local coverPack = Store.coverPack(p, v5.store, v5.passes)
 
 	if coverPack then
 		return {
@@ -736,12 +934,12 @@ function ShopParts.coverNote(p)
 end
 
 function ShopParts.priceChip(p, textSize: number)
-	local v4 = math.floor(textSize * 1.3)
+	local v5 = math.floor(textSize * 1.3)
 	local parent
 
 	if PixelUi.on() then
 		parent = PixelUi.image("ui_chip", {
-			Size = UDim2.fromOffset(0, math.ceil(v4 / PixelUi.ART_SCALE) * PixelUi.ART_SCALE),
+			Size = UDim2.fromOffset(0, math.ceil(v5 / PixelUi.ART_SCALE) * PixelUi.ART_SCALE),
 			AutomaticSize = Enum.AutomaticSize.X,
 			ImageColor3 = Color3.fromRGB(28, 32, 44),
 			ImageTransparency = 0.2,
@@ -751,7 +949,7 @@ function ShopParts.priceChip(p, textSize: number)
 		})
 	else
 		parent = Create("Frame", {
-			Size = UDim2.fromOffset(0, v4),
+			Size = UDim2.fromOffset(0, v5),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = Color3.new(0, 0, 0),
 			BackgroundTransparency = 0.6,
@@ -775,9 +973,9 @@ function ShopParts.priceChip(p, textSize: number)
 		Parent = parent
 	})
 
-	local v5 = math.floor(textSize * 0.9)
+	local v6 = math.floor(textSize * 0.9)
 	local create = Create("ImageLabel", {
-		Size = UDim2.fromOffset(v5, v5),
+		Size = UDim2.fromOffset(v6, v6),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		Parent = parent
@@ -801,19 +999,25 @@ function ShopParts.priceChip(p, textSize: number)
 	end
 end
 
-function ShopParts.buyCover(p, p2)
+local function shortPlace(value: string?) -- 2 equivalent calls inferred from this helper
+	return `Shortfall{value or "Other"}`
+end
+
+function ShopParts.buyCover(p, p2, value: string?)
 	v3 = p2 and { parent = p2.parent, options = p2.options, at = os.clock() } or nil
-	Purchases.prompt(p.key, "Shortfall")
+	Purchases.prompt(p.key, shortPlace(value)) -- inferred equivalent call
 end
 
 local set = {}
-function ShopParts.offerCover(p)
-	if set[p.key] then
+function ShopParts.offerCover(p, value: string?)
+	local v5 = shortPlace(value) -- inferred equivalent call
+
+	if set[v5 .. p.key] then
 		return
 	end
 
-	set[p.key] = true
-	Purchases.log("Offer", "Shortfall", p.key)
+	set[v5 .. p.key] = true
+	Purchases.log("Offer", v5, p.key)
 end
 
 function ShopParts.resetShopOffers()
@@ -821,27 +1025,27 @@ function ShopParts.resetShopOffers()
 end
 
 function ShopParts.onProfile(p)
-	local v4 = v3
+	local v5 = v3
 
-	if not v4 then
+	if not v5 then
 		return
 	end
 
-	local parent = v4.parent
-	local v5 = not parent.Parent or parent:IsA("GuiObject") and not parent.Visible
+	local parent = v5.parent
+	local v6 = not parent.Parent or parent:IsA("GuiObject") and not parent.Visible
 
-	if os.clock() - v4.at > 120 or v5 then
+	if os.clock() - v5.at > 120 or v6 then
 		v3 = nil
 		return
 	end
 
 	local money = p.money or 0
 
-	if v4.options.Price <= money then
+	if v5.options.Price <= money then
 		v3 = nil
-		local clone = table.clone(v4.options)
+		local clone = table.clone(v5.options)
 		clone.Money = money
-		ShopParts.confirm(v4.parent, clone)
+		ShopParts.confirm(v5.parent, clone)
 	end
 end
 
@@ -902,11 +1106,11 @@ local function priceRow(panel, p: number, p2: number, price: number, money: numb
 end
 
 function ShopParts.confirm(guiObject, options)
-	local v4 = options.FullScreen and 4000 or 0
+	local v5 = options.FullScreen and 4000 or 0
 	local parent = Create("TextButton", {
 		Name = "ConfirmCover",
-		Position = UDim2.fromOffset(-v4, -v4),
-		Size = UDim2.new(1, v4 * 2, 1, v4 * 2),
+		Position = UDim2.fromOffset(-v5, -v5),
+		Size = UDim2.new(1, v5 * 2, 1, v5 * 2),
 		BackgroundColor3 = color.overlay,
 		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
@@ -926,29 +1130,29 @@ function ShopParts.confirm(guiObject, options)
 	end
 
 	local compact = Kit.compact()
-	local v5 = if compact then vector2_2 else vector2
-	local v6 = options.Price - options.Money
-	local v7
+	local v6 = if compact then vector2_2 else vector2
+	local v7 = options.Price - options.Money
+	local v8
 
-	if v6 > 0 and v then
-		v7 = ShopParts.coverPack(v6)
+	if v7 > 0 and v then
+		v8 = ShopParts.coverPack(v7)
 	else
-		v7 = nil
+		v8 = nil
 	end
 
-	local text = v7 and ShopParts.coverNote(v7)
+	local text = v8 and ShopParts.coverNote(v8)
 
 	if text then
-		v5 += Vector2.new(0, 28)
+		v6 += Vector2.new(0, 28)
 	end
 
-	local v8 = v6 > 0 and v and (compact and 46 or 40) or 0
-	local v9 = v5 + Vector2.new(0, v8)
+	local v9 = v7 > 0 and v and (compact and 46 or 40) or 0
+	local v10 = v6 + Vector2.new(0, v9)
 	ShopParts.resetShopOffers()
 	local panel = Kit.panel({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(v9.X, v9.Y),
+		Size = UDim2.fromOffset(v10.X, v10.Y),
 		BackgroundTransparency = 0,
 		Active = true,
 		Parent = parent
@@ -957,22 +1161,22 @@ function ShopParts.confirm(guiObject, options)
 	local create = Create("UIScale", { Parent = panel })
 
 	if Kit.isTouch() and not compact then
-		local v10
+		local v11
 
 		if guiObject:IsA("GuiObject") then
-			v10 = guiObject.Size
+			v11 = guiObject.Size
 		else
-			v10 = UDim2.new()
+			v11 = UDim2.new()
 		end
 
 		local minValue = 1.5
 
-		if v10.X.Scale == 0 and v10.X.Offset > 0 then
-			minValue = math.min(minValue, v10.X.Offset * 0.94 / v9.X)
+		if v11.X.Scale == 0 and v11.X.Offset > 0 then
+			minValue = math.min(minValue, v11.X.Offset * 0.94 / v10.X)
 		end
 
-		if v10.Y.Scale == 0 and v10.Y.Offset > 0 then
-			minValue = math.min(minValue, v10.Y.Offset * 0.94 / v9.Y)
+		if v11.Y.Scale == 0 and v11.Y.Offset > 0 then
+			minValue = math.min(minValue, v11.Y.Offset * 0.94 / v10.Y)
 		end
 
 		create:SetAttribute("BaseScale", (math.max(1, minValue)))
@@ -1038,13 +1242,13 @@ function ShopParts.confirm(guiObject, options)
 			Parent = panel
 		})
 
-		if v8 > 0 then
-			priceRow(panel, 246, v8, options.Price, options.Money, true)
+		if v9 > 0 then
+			priceRow(panel, 246, v9, options.Price, options.Money, true)
 		end
 
 		local label = Kit.label
-		local v10 = {
-			Position = UDim2.fromOffset(18, v8 + 246),
+		local v11 = {
+			Position = UDim2.fromOffset(18, v9 + 246),
 			Size = UDim2.new(1, -36, 0, 30),
 			FontFace = font.bold,
 			Text = 0,
@@ -1056,19 +1260,19 @@ function ShopParts.confirm(guiObject, options)
 		}
 		local text2
 
-		if v6 > 0 then
-			text2 = `You need {withCommas(v6)} more money`
+		if v7 > 0 then
+			text2 = `You need {withCommas(v7)} more money`
 		else
 			text2 = `Money left: {withCommas(options.Money - options.Price)}`
 		end
 
-		v10.Text = text2
+		v11.Text = text2
 
-		local textColor = if v6 > 0 then color.deny else color.textDim
-		v10.TextColor3 = textColor
-		v10.TextXAlignment = Enum.TextXAlignment.Left
-		v10.Parent = panel
-		label(v10)
+		local textColor = if v7 > 0 then color.deny else color.textDim
+		v11.TextColor3 = textColor
+		v11.TextXAlignment = Enum.TextXAlignment.Left
+		v11.Parent = panel
+		label(v11)
 	else
 		local inset = Kit.inset({
 			AnchorPoint = Vector2.new(0.5, 0),
@@ -1108,7 +1312,7 @@ function ShopParts.confirm(guiObject, options)
 		end
 
 		local label = Kit.label
-		local v10 = {
+		local v11 = {
 			Position = UDim2.fromOffset(24, options.Rarity and 224 or 196),
 			Size = UDim2.new(1, -48, 0, options.Rarity and 62 or 80),
 			FontFace = font.medium,
@@ -1128,17 +1332,17 @@ function ShopParts.confirm(guiObject, options)
 			textYAlignment = Enum.TextYAlignment.Top
 		end
 
-		v10.TextYAlignment = textYAlignment
-		v10.Parent = panel
-		label(v10)
+		v11.TextYAlignment = textYAlignment
+		v11.Parent = panel
+		label(v11)
 
-		if v8 > 0 then
-			priceRow(panel, 290, v8, options.Price, options.Money, false)
+		if v9 > 0 then
+			priceRow(panel, 290, v9, options.Price, options.Money, false)
 		end
 
 		local label2 = Kit.label
-		local v11 = {
-			Position = UDim2.fromOffset(0, v8 + 290),
+		local v12 = {
+			Position = UDim2.fromOffset(0, v9 + 290),
 			Size = UDim2.new(1, 0, 0, 22),
 			FontFace = font.bold,
 			Text = 0,
@@ -1148,22 +1352,22 @@ function ShopParts.confirm(guiObject, options)
 		}
 		local text2
 
-		if v6 > 0 then
-			text2 = `You need {withCommas(v6)} more money`
+		if v7 > 0 then
+			text2 = `You need {withCommas(v7)} more money`
 		else
 			text2 = `Money left: {withCommas(options.Money - options.Price)}`
 		end
 
-		v11.Text = text2
+		v12.Text = text2
 
-		local textColor = if v6 > 0 then color.deny else color.textDim
-		v11.TextColor3 = textColor
-		v11.Parent = panel
-		label2(v11)
+		local textColor = if v7 > 0 then color.deny else color.textDim
+		v12.TextColor3 = textColor
+		v12.Parent = panel
+		label2(v12)
 	end
 
 	local button = Kit.button
-	local v10 = {
+	local v11 = {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 20, 1, -18),
 		Size = 0,
@@ -1181,39 +1385,39 @@ function ShopParts.confirm(guiObject, options)
 		size = UDim2.fromOffset(150, 62)
 	end
 
-	v10.Size = size
+	v11.Size = size
 
-	v10.TextSize = compact and 30 or 22
-	v10.OnClick = close
-	v10.Parent = panel
-	button(v10)
+	v11.TextSize = compact and 30 or 22
+	v11.OnClick = close
+	v11.Parent = panel
+	button(v11)
 	local udim
 
 	if compact then
-		udim = UDim2.fromOffset(v9.X - 280, 64)
+		udim = UDim2.fromOffset(v10.X - 280, 64)
 	else
 		udim = UDim2.fromOffset(vector2.X - 210, 62)
 	end
 
-	if v7 then
+	if v8 then
 		local textSize = compact and 28 or 22
 		local button2 = Kit.button({
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -20, 1, -18),
 			Size = udim,
 			Kind = "buy",
-			Icon = v7.starter and "starterPack" or "money",
+			Icon = v8.starter and "starterPack" or "money",
 			IconSize = compact and 34 or 28,
-			Text = ShopParts.coverText(v7),
+			Text = ShopParts.coverText(v8),
 			TextSize = textSize,
 			OnClick = function()
 				close() -- inferred equivalent call
-				ShopParts.buyCover(v7, { parent = guiObject, options = options })
+				ShopParts.buyCover(v8, { parent = guiObject, options = options }, options.Place)
 			end,
 			Parent = panel
 		})
 
-		ShopParts.priceChip(button2, textSize)(v7.price)
+		ShopParts.priceChip(button2, textSize)(v8.price)
 		button2.face.SelectionOrder = -1
 
 		if text then
@@ -1231,11 +1435,11 @@ function ShopParts.confirm(guiObject, options)
 			})
 		end
 
-		ShopParts.offerCover(v7)
+		ShopParts.offerCover(v8, options.Place)
 		Gamepad.register(panel, { priority = 20, back = close })
 		return close
-	elseif v6 > 0 and v then
-		local v11 = v
+	elseif v7 > 0 and v then
+		local v12 = v
 		local button_2 = Kit.button({
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -20, 1, -18),
@@ -1247,7 +1451,7 @@ function ShopParts.confirm(guiObject, options)
 			TextSize = compact and 30 or 24,
 			OnClick = function()
 				close() -- inferred equivalent call
-				v11(v6)
+				v12(v7)
 			end,
 			Parent = panel
 		})
@@ -1270,14 +1474,14 @@ function ShopParts.confirm(guiObject, options)
 			Parent = panel
 		})
 
-		moneyButton.setEnabled(v6 <= 0)
-		moneyButton.face.SelectionOrder = v6 <= 0 and -1 or 1
+		moneyButton.setEnabled(v7 <= 0)
+		moneyButton.face.SelectionOrder = v7 <= 0 and -1 or 1
 
-		if options.Guide and v6 <= 0 then
-			local v11 = GuideCard.highlight(moneyButton.root, nil, "none", 0, 8)
+		if options.Guide and v7 <= 0 then
+			local v12 = GuideCard.highlight(moneyButton.root, nil, "none", 0, 8)
 			local lastTime = os.clock()
 			local heartbeatConnection = RunService.Heartbeat:Connect(function()
-				v11.update(os.clock() - lastTime)
+				v12.update(os.clock() - lastTime)
 			end)
 			parent.Destroying:Connect(function()
 				heartbeatConnection:Disconnect()

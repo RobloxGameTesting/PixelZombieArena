@@ -79,6 +79,12 @@ Leaderboards.mapBoardsSince = "Nov 15"
 
 Leaderboards.mapBoards = { wave = true, hard = true }
 
+Leaderboards.allMapsUntil = 2
+
+function Leaderboards.allMapsIn(p: number): boolean
+	return p <= Leaderboards.allMapsUntil
+end
+
 Leaderboards.mapMedals = true
 
 Leaderboards.hallRotate = 15

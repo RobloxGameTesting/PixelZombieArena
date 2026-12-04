@@ -229,9 +229,18 @@ end
 local scene = nil
 local count = 0
 local total = 0
+local v9 = 0
+local function frameBuildsNow() -- 2 equivalent calls inferred from this helper
+	if LowEnd.frameBuilds then
+		return (LowEnd.frameBuilds())
+	end
+
+	return 0
+end
+
 local function flushScene()
 	if scene and total >= 5 then
-		local v9 = count / total
+		local v10 = count / total
 		local ReplicatedStorage = game:GetService("ReplicatedStorage")
 		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 		local request = remotes and remotes:FindFirstChild("Request")
@@ -239,14 +248,16 @@ local function flushScene()
 		if request then
 			request:FireServer("PerfLog", {
 				scene = scene,
-				fps = math.round(v9 * 10) / 10,
-				tier = LowEnd.tier()
+				fps = math.round(v10 * 10) / 10,
+				tier = LowEnd.tier(),
+				baked = frameBuildsNow() == v9 -- inferred equivalent call
 			})
 		end
 	end
 
 	count = 0
 	total = 0
+	v9 = frameBuildsNow() -- inferred equivalent call
 end
 
 function LowEnd.setScene(p: string?)
@@ -259,6 +270,10 @@ function LowEnd.setScene(p: string?)
 end
 
 function LowEnd.waveScene(p: number): string
+	if p >= 100 then
+		return "W100+"
+	end
+
 	if p >= 21 then
 		return "W21+"
 	end
@@ -274,6 +289,15 @@ function LowEnd.waveScene(p: number): string
 	return if p == 10 then "W10Boss" else "W1-9"
 end
 
+local v10 = false
+function LowEnd.setPaused(flag: boolean)
+	v10 = flag
+
+	if not flag then
+		LowEnd.hold(1)
+	end
+end
+
 local flag = false
 function LowEnd.startAuto()
 	if flag then
@@ -284,21 +308,21 @@ function LowEnd.startAuto()
 	LowEnd.setChoice(v)
 
 	if isStudio then
-		for _, v9 in { "QualityTier", "LowEndOff" } do
-			Workspace:GetAttributeChangedSignal(v9):Connect(changed)
+		for _, v11 in { "QualityTier", "LowEndOff" } do
+			Workspace:GetAttributeChangedSignal(v11):Connect(changed)
 		end
 	end
 
-	local v9 = true
+	local v11 = true
 	UserInputService.WindowFocused:Connect(function()
-		v9 = true
+		v11 = true
 		LowEnd.hold(2)
 	end)
 	UserInputService.WindowFocusReleased:Connect(function()
-		v9 = false
+		v11 = false
 	end)
 	RunService.Heartbeat:Connect(function(dt: number)
-		if dt > 0.5 or not v9 then
+		if dt > 0.5 or not v11 or v10 then
 			return
 		end
 

@@ -111,7 +111,7 @@ function GunMotion.risePitch(state, data, riseAt: number)
 	return 1 + data.step * state.riseSteps
 end
 
-function GunMotion.soundLayers(state, data, p: number)
+function GunMotion.soundLayers(state, data, p: number, flag: boolean?)
 	if p - (state.layerShotAt or -1e999) > 0.35 then
 		state.streakAt = p
 	end
@@ -133,7 +133,7 @@ function GunMotion.soundLayers(state, data, p: number)
 
 	local mech = data.mech
 
-	if mech and Sounds.has(mech) and (not data.mechAfter or p - state.streakAt >= data.mechAfter) then
+	if mech and not flag and Sounds.has(mech) and (not data.mechAfter or p - state.streakAt >= data.mechAfter) then
 		if data.mechDelay then
 			task.delay(data.mechDelay, Sounds.play, mech)
 		else

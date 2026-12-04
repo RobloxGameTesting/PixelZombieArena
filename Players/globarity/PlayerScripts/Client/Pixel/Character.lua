@@ -30,7 +30,8 @@ local v3 = {
 	fx_hearts = Color3.fromRGB(255, 110, 170),
 	fx_snow = Color3.fromRGB(180, 225, 255),
 	fx_buddy_sparks = Color3.fromRGB(140, 230, 220),
-	fx_moonlight = Color3.fromRGB(200, 214, 255)
+	fx_moonlight = Color3.fromRGB(200, 214, 255),
+	fx_star_halo = Color3.fromRGB(255, 220, 120)
 }
 
 local isStudio = RunService:IsStudio()
@@ -327,6 +328,7 @@ local v12 = {
 	fgneon = "faceGearColor"
 }
 local v13 = {
+	extraOver = "extra",
 	extra = "extra",
 	cape = "cape",
 	hairBack = "back",
@@ -358,7 +360,8 @@ local v16 = {
 	hat_devilhorns = { value = 0.95, saturation = 0.85 }
 }
 local v17 = {
-	fx_moonlight = { y = -1, w = 50, h = 16, fade = 0.12 }
+	fx_moonlight = { y = -1, w = 50, h = 16, fade = 0.12 },
+	fx_star_halo = { y = -28, w = 44, h = 44, fade = 0.1 }
 }
 
 for _, v18 in {
@@ -635,6 +638,11 @@ function Character.create(sprites, p, p2, flag: boolean?, flag2: boolean?)
 		table.insert(clone, not index and 1 or index + 1, "cape")
 	end
 
+	if not table.find(clone, "extraOver") then
+		local index = table.find(clone, "hairBack") or table.find(clone, "extra")
+		table.insert(clone, not index and 1 or index + 1, "extraOver")
+	end
+
 	if not table.find(clone, "faceHat") then
 		local index = table.find(clone, "expr") or table.find(clone, "head")
 		local v20
@@ -745,12 +753,17 @@ function Character:setLook(p)
 		return p3
 	end
 
-	local hair = pick("hair", self.look.hair, charBase.hair) -- inferred equivalent call
+	local hair2 = pick("hair", self.look.hair, charBase.hair) -- inferred equivalent call
 	local face = pick("face", self.look.face, charBase.face) -- inferred equivalent call
 
 	local v20 = charItems[self.look.outfit] or {}
 	local top = pick("top", self.look.top, pick("top", v20.top, charBase.top)) -- inferred equivalent call
 	local bottom = pick("bottom", self.look.bottom, pick("bottom", v20.bottom, charBase.bottom)) -- inferred equivalent call
+
+	if Looks.covers(top) == "bottom" and Character.hasItem(sprites, "bottom", top) then
+		bottom = top
+	end
+
 	local shoes = pick("boots", self.look.boots, charBase.shoes) -- inferred equivalent call
 	local v21
 
@@ -760,17 +773,31 @@ function Character:setLook(p)
 
 	local extra = self.look.extra
 	local extrasOn = Looks.extrasOn(Players.LocalPlayer)
-	local extra2
+	local extraOver
 
 	if typeof(extra) == "string" and extrasOn then
-		extra2 = `char_extra_{extra}`
+		extraOver = `char_extra_{extra}`
+	end
+
+	local v22
+
+	if extraOver then
+		v22 = Looks.EXTRAS[extra]
+	end
+
+	local v23
+
+	if v22 == nil then
+		v23 = false
+	else
+		v23 = v22.overHair == true
 	end
 
 	local extraBob
 
-	if extra2 and string.find(extra, "^wings_") then
+	if extraOver and string.find(extra, "^wings_") then
 		extraBob = v11.wings
-	elseif extra2 and string.find(extra, "^tail_") then
+	elseif extraOver and string.find(extra, "^tail_") then
 		extraBob = v11.tail
 	end
 
@@ -791,12 +818,12 @@ function Character:setLook(p)
 
 	self.capeBob = capeBob
 
-	local v22 = extra2 and sprites:get(extra2)
-	local star = v22 and v22.twinkle and sprites:get(`fx_wing_twinkle_{extra}`)
-	self.twinkle = star and #v22.twinkle > 0 and {
+	local v24 = extraOver and sprites:get(extraOver)
+	local star = v24 and v24.twinkle and sprites:get(`fx_wing_twinkle_{extra}`)
+	self.twinkle = star and #v24.twinkle > 0 and {
 		star = star,
-		spots = v22.twinkle,
-		anchor = v22.anchor
+		spots = v24.twinkle,
+		anchor = v24.anchor
 	} or nil
 
 	self.twinkleEvent = nil
@@ -813,6 +840,8 @@ function Character:setLook(p)
 		self.aura:destroy()
 		self.aura = nil
 	end
+
+	self.haloSprite = Aura.haloSprite(sprites, self.auraEffect)
 
 	local trail = self.look.trail
 
@@ -834,28 +863,28 @@ function Character:setLook(p)
 		faceGear2 = `char_facegear_{faceGear}`
 	end
 
-	local v23
+	local v25
 
 	if v21 == nil then
-		v23 = false
+		v25 = false
 	else
-		v23 = v21.layer == "face"
+		v25 = v21.layer == "face"
 	end
 
 	local cover = v21 and v21.cover
 	local function hairPart(p2: string) -- 2 equivalent calls inferred from this helper
-		local v24 = `char_hair_{hair}` .. p2
+		local v26 = `char_hair_{hair2}` .. p2
 
-		if cover and sprites:get(`{v24}@{cover}`) then
-			return `{v24}@{cover}`
+		if cover and sprites:get(`{v26}@{cover}`) then
+			return `{v26}@{cover}`
 		end
 
-		return v24
+		return v26
 	end
 
-	local formatted = `char_hair_{hair}`
+	local formatted = `char_hair_{hair2}`
 
-	local v24 = {
+	local v26 = {
 		hat = 0,
 		faceGear = 0,
 		extra = 0,
@@ -872,74 +901,74 @@ function Character:setLook(p)
 		hat = self.look.hat
 	end
 
-	v24.hat = hat
+	v26.hat = hat
 
 	if not faceGear2 then
 		faceGear = nil
 	end
 
-	v24.faceGear = faceGear
+	v26.faceGear = faceGear
 
-	if not extra2 then
+	if not extraOver then
 		extra = nil
 	end
 
-	v24.extra = extra
+	v26.extra = extra
 
 	if not cape2 then
 		cape = nil
 	end
 
-	v24.cape = cape
-	v24.hair = hair
-	v24.top = top
-	v24.bottom = bottom
-	v24.shoes = shoes
-	v24.face = face
+	v26.cape = cape
+	v26.hair = hair2
+	v26.top = top
+	v26.bottom = bottom
+	v26.shoes = shoes
+	v26.face = face
 
-	local v25 = isStudio and workspace:GetAttribute("CharComboOff") == true
-	local v26
+	local v27 = isStudio and workspace:GetAttribute("CharComboOff") == true
+	local v28
 
 	if sprites.comboPrefixes then
-		v26 = sprites:comboPrefixes()
+		v28 = sprites:comboPrefixes()
 	else
-		v26 = nil
+		v28 = nil
 	end
 
 	local function combo(value: string?)
-		if value == nil or v25 or v26 and not v26[value] then
+		if value == nil or v27 or v28 and not v28[value] then
 			return value
 		end
 
-		local v27 = string.find(value, "@", 1, true) ~= nil
-		local v28 = {}
+		local v29 = string.find(value, "@", 1, true) ~= nil
+		local v30 = {}
 
-		for _, v29 in v19 do
-			local v30 = v24[v29]
+		for _, v31 in v19 do
+			local v32 = v26[v31]
 
-			if not v30 or v27 and string.find(value .. "@", "@" .. v30 .. "@", 1, true) then
+			if not v32 or v29 and string.find(value .. "@", "@" .. v32 .. "@", 1, true) then
 				continue
 			end
 
-			table.insert(v28, v30)
+			table.insert(v30, v32)
 		end
 
-		local count = #v28
+		local count = #v30
 		local function pickCombo(i: number, p2: number, value2: string, p3: number)
 			if p3 == i then
 				if sprites:get(value2) then
 					return value2
 				end
 			else
-				if v26 and not v26[value2] then
+				if v28 and not v28[value2] then
 					return nil
 				end
 
 				for j = p2, count do
-					local v29 = pickCombo(i, j + 1, `{value2}@{v28[j]}`, p3 + 1)
+					local v31 = pickCombo(i, j + 1, `{value2}@{v30[j]}`, p3 + 1)
 
-					if v29 then
-						return v29
+					if v31 then
+						return v31
 					end
 				end
 			end
@@ -947,11 +976,11 @@ function Character:setLook(p)
 			return nil
 		end
 
-		for i = v27 and 2 or 3, 1, -1 do
-			local v29 = pickCombo(i, 1, value, 0)
+		for i = v29 and 2 or 3, 1, -1 do
+			local v31 = pickCombo(i, 1, value, 0)
 
-			if v29 then
-				return v29
+			if v31 then
+				return v31
 			end
 		end
 
@@ -1013,6 +1042,7 @@ function Character:setLook(p)
 		faceHat = 0,
 		faceGear = 0,
 		extra = 0,
+		extraOver = 0,
 		cape = 0,
 		handFar = "char_hand_far",
 		handNear = "char_hand_near"
@@ -1034,27 +1064,39 @@ function Character:setLook(p)
 	names.shoesNear = `char_shoes_{shoes}` .. "_near"
 	local hat2
 
-	if v21 and not v23 then
+	if v21 and not v25 then
 		hat2 = `char_hat_{self.look.hat}`
 	end
 
 	names.hat = hat2
 	local faceHat
 
-	if v23 then
+	if v25 then
 		faceHat = `char_hat_{self.look.hat}`
 	end
 
 	names.faceHat = faceHat
 	names.faceGear = faceGear2
+	local extra2
+
+	if not v23 then
+		extra2 = extraOver
+	end
+
 	names.extra = extra2
+
+	if not v23 then
+		extraOver = nil
+	end
+
+	names.extraOver = extraOver
 	names.cape = cape2
 	self.names = names
 
-	local v27 = v21 and Looks.hiddenHair(self.look.hat, hair)
+	local v29 = v21 and Looks.hiddenHair(self.look.hat, hair2)
 
-	if v27 then
-		for k in v27 do
+	if v29 then
+		for k in v29 do
 			if k == "hairBack" or k == "hairFront" or k == "ahoge" then
 				self.names[k] = nil
 			end
@@ -1064,7 +1106,12 @@ function Character:setLook(p)
 	self.headBase = self.names.head
 
 	for k, name in self.names do
-		if k ~= "handFar" and k ~= "handNear" then
+		if k == "extraOver" then
+			local hair = v26.hair
+			v26.hair = nil
+			self.names.extraOver = combo(name)
+			v26.hair = hair
+		elseif k ~= "handFar" and k ~= "handNear" then
 			self.names[k] = combo(name)
 		end
 	end
@@ -2021,6 +2068,7 @@ function Character:layout()
 
 	self:layoutTwinkle(v39.extra, v20)
 	self:layoutWear(v20)
+	self:placeHalo()
 
 	if self.bakeRetry and not v58 and not self.retryConnection and self.bakeWanted and CharacterBake.enabled() then
 		self.retryConnection = RunService.Heartbeat:Once(function()
@@ -2189,7 +2237,7 @@ function Character:layoutWear(flag: boolean)
 
 		local color3
 
-		if self.auraLive then
+		if self.auraLive or self.haloLive and self.haloSprite then
 			color3 = v3[self.auraEffect]
 		end
 
@@ -2198,11 +2246,11 @@ function Character:layoutWear(flag: boolean)
 			local v22 = v17[self.auraEffect]
 			table.insert(wearSpecs, {
 				x = 0,
-				y = not v22 and -18 or v22.y,
+				y = (not v22 and -18 or v22.y) + (not (self.haloSprite and self.seated) and 0 or (self.poses.sit or v5.sit).body),
 				w = not v22 and 46 or v22.w,
 				h = not v22 and 46 or v22.h,
 				color = color3,
-				z = 39,
+				z = self.haloSprite and 38 or 39,
 				fade = (v21 * 0.5 + 0.5) * 0.22 + (not v22 and 0 or v22.fade)
 			})
 		end
@@ -2242,6 +2290,39 @@ function Character:layoutWear(flag: boolean)
 		elseif v20 then
 			Glow.off(v20)
 		end
+	end
+end
+
+function Character:placeHalo()
+	local haloSprite
+
+	if (self.auraLive or self.haloLive) and not self.lying then
+		haloSprite = self.haloSprite
+	end
+
+	local haloSlot = self.haloSlot
+
+	if haloSprite then
+		if not haloSlot then
+			haloSlot = Sprites.slot(self.bodyFrame, 39)
+			self.haloSlot = haloSlot
+		end
+
+		local sit
+
+		if self.seated then
+			sit = self.poses.sit or v5.sit
+		end
+
+		local v20 = math.floor((os.clock() + self.twinkleSeed) * (haloSprite.fps or 5)) % #haloSprite.frames + 1
+		self.sprites:apply(haloSlot, haloSprite, v20, self.facing == -1, 1, 0, not sit and 0 or sit.body)
+		local tint = self.tint or color
+
+		if haloSlot.label.ImageColor3 ~= tint then
+			haloSlot.label.ImageColor3 = tint
+		end
+	elseif haloSlot and haloSlot.sprite then
+		self.sprites:park(haloSlot)
 	end
 end
 
@@ -2977,8 +3058,9 @@ function Character:setGround(groundLayer, glowLayer)
 	end
 end
 
-function Character:stepAura(p: number, p2: number, p3: number, p4: number?, p5: number?, flag: boolean?)
+function Character:stepAura(p: number, p2: number, p3: number, p4: number?, p5: number?, flag: boolean?, p6: number?)
 	self.auraLive = self.auraEffect ~= nil and p3 > 0
+	self:placeHalo()
 
 	if self.auraEffect and not (p3 <= 0) then
 		if not self.aura then
@@ -2990,17 +3072,19 @@ function Character:stepAura(p: number, p2: number, p3: number, p4: number?, p5: 
 		self.aura:clear()
 	end
 
-	if self.trailEffect and not (p3 <= 0) then
+	local v22 = p6 or p3
+
+	if self.trailEffect and not (v22 <= 0) then
 		if not self.trailAura then
-			local v22
+			local v23
 
 			if self.glowLayer and Aura.glows(self.trailEffect) then
-				v22 = self.glowLayer
+				v23 = self.glowLayer
 			else
-				v22 = self.groundLayer
+				v23 = self.groundLayer
 			end
 
-			self.trailAura = Aura.new(self.sprites, self.root, self.trailEffect, v22)
+			self.trailAura = Aura.new(self.sprites, self.root, self.trailEffect, v23)
 		end
 
 		local trailColor = self.look and self.look.trailColor
@@ -3011,14 +3095,24 @@ function Character:stepAura(p: number, p2: number, p3: number, p4: number?, p5: 
 		end
 
 		trailAura:setColor(trailColor)
-		self.trailAura:update(p, p2, p3, p4, p5, flag, self.facing)
+		self.trailAura:update(p, p2, v22, p4, p5, flag, self.facing)
 	elseif self.trailAura then
 		self.trailAura:clear()
 	end
 end
 
+function Character:setHaloLive(haloLive: boolean)
+	if self.haloLive == haloLive then
+		return
+	end
+
+	self.haloLive = haloLive
+	self:placeHalo()
+end
+
 function Character:clearAura()
 	self.auraLive = false
+	self:placeHalo()
 
 	if self.aura then
 		self.aura:clear()

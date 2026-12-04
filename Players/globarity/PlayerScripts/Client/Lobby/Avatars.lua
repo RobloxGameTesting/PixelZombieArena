@@ -489,11 +489,11 @@ function Avatars:pickAuras(p: number, p2: number, p3: number, p4: number)
 	table.clear(auraCandidates)
 
 	for _, view in self.views do
-		if not (view.ready and (view.character.auraEffect or view.character.trailEffect) and math.abs(view.x - p) <= p3) then
+		if not (view.ready and (view.character.auraEffect or view.character.trailEffect) and math.abs(view.x - p) <= p3 + (view.character.haloSprite and 110 or 0)) then
 			continue
 		end
 
-		if not (math.abs(view.y - p2) <= p4) then
+		if not (math.abs(view.y - p2) <= p4 + (view.character.haloSprite and 110 or 0)) then
 			continue
 		end
 
@@ -594,7 +594,7 @@ function Avatars:update(p: number, p2: number, data)
 		local drawnName = v5 - (self.Character.height or 76) - 4
 
 		if self.pixel then
-			drawnName -= Looks.nameLift(view2.character.look) * view2.character.sprites.unit
+			drawnName -= Looks.nameLift(view2.character.look, true) * view2.character.sprites.unit
 		end
 
 		local v8 = view2.inHeli

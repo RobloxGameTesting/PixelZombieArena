@@ -14,6 +14,8 @@ local v2 = {
 	shockwave = { "fx_shock" },
 	bolt = { "fx_bolt_land" },
 	gascan = { "fx_gas_burst" },
+	sandLand = { "fx_sand_land" },
+	sandBurst = { "fx_sand_burst" },
 	meteor = { "fx_meteor_impact" },
 	void = { "fx_void_burst" },
 	implosion = { "fx_implosion_burst" },
@@ -88,9 +90,24 @@ function FxBlasts:pick(items, p: number)
 	return v7, v8
 end
 
-local function boomsOf(zone) -- 1 equivalent call inferred from this helper
+local v6 = { sandLand = "bolt", sandBurst = "gascan" }
+
+local function boomsOf(zone, sprites)
 	if zone.look then
-		return v2[zone.look]
+		local v7 = v2[zone.look]
+		local v8 = v6[zone.look]
+
+		if not (v7 and v8) then
+			return v7
+		end
+
+		for _, v9 in v7 do
+			if sprites:get(v9) then
+				return v7
+			end
+		end
+
+		return v2[v8]
 	end
 
 	if zone.sound == "Explosion" then
@@ -109,57 +126,57 @@ function FxBlasts:installSpit(state)
 	local matchView = self.matchView
 	local poolFor = self.fx:poolFor("Projectiles", "spit")
 	local projectilePool = state.projectilePool
-	local v6 = {}
+	local v7 = {}
 	state.projectilePool = {
 		acquire = function()
 			return projectilePool:acquire()
 		end,
 		release = function(self, p)
-			local v7 = v6[p]
+			local v8 = v7[p]
 
-			if not v7 then
+			if not v8 then
 				projectilePool:release(p)
 
 				return
 			end
 
-			v6[p] = nil
-			poolFor:release(v7)
+			v7[p] = nil
+			poolFor:release(v8)
 		end
 	}
 
 	local onProjectile = state.onProjectile
 	function state.onProjectile(p, data)
 		onProjectile(p, data)
-		local v7 = v4[data.radius]
-		local v8
+		local v8 = v4[data.radius]
+		local v9
 
-		if v7 then
-			v8 = sprites:get(v7)
+		if v8 then
+			v9 = sprites:get(v8)
 		else
-			v8 = nil
+			v9 = nil
 		end
 
 		local projectile = p.projectiles[data.id]
 
-		if not v8 or not projectile or projectile.art then
+		if not v9 or not projectile or projectile.art then
 			return
 		end
 
 		projectilePool:release(projectile.visual)
-		local v9 = poolFor:acquire()
-		Sprites.reset(v9.slot)
-		v9.slot.label.ImageColor3 = color
-		v9.slot.label.ImageTransparency = 0
-		local fps = Sprites.fps(v8, nil, 6)
-		local v10 = math.random() * #v8.frames
-		local v11 = 0
-		local v12
+		local v10 = poolFor:acquire()
+		Sprites.reset(v10.slot)
+		v10.slot.label.ImageColor3 = color
+		v10.slot.label.ImageTransparency = 0
+		local fps = Sprites.fps(v9, nil, 6)
+		local v11 = math.random() * #v9.frames
+		local v12 = 0
+		local v13
 
-		if (v8.directions or 0) >= 16 then
-			v12 = math.round(math.deg(data.angle) / 22.5) % 16 + 1
+		if (v9.directions or 0) >= 16 then
+			v13 = math.round(math.deg(data.angle) / 22.5) % 16 + 1
 		else
-			v12 = nil
+			v13 = nil
 		end
 
 		local object = setmetatable({}, {
@@ -168,17 +185,17 @@ function FxBlasts:installSpit(state)
 					return
 				end
 
-				v9.holder.Position = UDim2.fromScale(sprites:snap(p3.X.Scale), sprites:snap(p3.Y.Scale))
-				local v13 = v12 or math.floor(matchView.time * fps + v10) % #v8.frames + 1
+				v10.holder.Position = UDim2.fromScale(sprites:snap(p3.X.Scale), sprites:snap(p3.Y.Scale))
+				local v14 = v13 or math.floor(matchView.time * fps + v11) % #v9.frames + 1
 
-				if v13 ~= v11 then
-					v11 = v13
-					sprites:apply(v9.slot, v8, v13)
+				if v14 ~= v12 then
+					v12 = v14
+					sprites:apply(v10.slot, v9, v14)
 				end
 			end
 		})
 
-		v6[object] = v9
+		v7[object] = v10
 		projectile.visual = object
 		object.Position = UDim2.fromScale(data.x, data.y)
 	end
@@ -201,12 +218,12 @@ function FxBlasts:install(p, state)
 				return
 			end
 
-			local v6 = (fxIceBoulder.points and fxIceBoulder.points.impact or 0) / Sprites.fps(fxIceBoulder, nil, 16)
+			local v7 = (fxIceBoulder.points and fxIceBoulder.points.impact or 0) / Sprites.fps(fxIceBoulder, nil, 16)
 			local _, scale = self:pick({ "fx_ice_boulder" }, data.radius)
 
 			if self.fx:play("fx_ice_boulder", data.x, data.y, {
 				scale = scale,
-				delay = math.max(0, data.delay - v6)
+				delay = math.max(0, data.delay - v7)
 			}) then
 				zone.iceBoulder = true
 			end
@@ -214,32 +231,36 @@ function FxBlasts:install(p, state)
 	end
 
 	local onZoneEnd = state.onZoneEnd
-	function state.onZoneEnd(p2, p3)
-		local zone = p2.zones[p3.id]
+	function state.onZoneEnd(object, p2)
+		local zone = object.zones[p2.id]
 
-		if zone and zone.iceBoulder and p3.triggered then
+		if zone and zone.iceBoulder and p2.triggered then
 			self.zone = zone
-			local success, result = pcall(onZoneEnd, p2, p3)
+			local success, result = pcall(onZoneEnd, object, p2)
 			self.zone = nil
 
 			if not success then
 				error(result, 0)
 			end
 		else
-			local v6
-
-			if zone and p3.triggered then
-				v6 = boomsOf(zone) -- inferred equivalent call
+			if zone and p2.triggered and object.quietLand and object:quietLand(zone) then
+				return onZoneEnd(object, { id = p2.id })
 			end
 
-			if not v6 then
-				return onZoneEnd(p2, p3)
+			local v7
+
+			if zone and p2.triggered then
+				v7 = boomsOf(zone, self.sprites)
 			end
 
-			local v7, scale = self:pick(v6, zone.radius * (zone.look == "shockwave" and 1 or 0.8))
+			if not v7 then
+				return onZoneEnd(object, p2)
+			end
 
-			if not (v7 and self.fx:play(v7, zone.x, zone.y, { scale = scale })) then
-				return onZoneEnd(p2, p3)
+			local v8, scale = self:pick(v7, zone.radius * (zone.look == "shockwave" and 1 or 0.8))
+
+			if not (v8 and self.fx:play(v8, zone.x, zone.y, { scale = scale })) then
+				return onZoneEnd(object, p2)
 			end
 
 			if zone.look == "bolt" then
@@ -247,7 +268,7 @@ function FxBlasts:install(p, state)
 			end
 
 			self.zone = zone
-			local success, result = pcall(onZoneEnd, p2, p3)
+			local success, result = pcall(onZoneEnd, object, p2)
 			self.zone = nil
 
 			if not success then
@@ -306,37 +327,37 @@ function FxBlasts:firePool(data)
 	local fxFireBig = sprites:get("fx_fire_big")
 	local fxFire = sprites:get("fx_fire")
 
-	local v6 = {}
+	local v7 = {}
 
 	for k in v3 do
-		table.insert(v6, k)
+		table.insert(v7, k)
 	end
 
-	table.sort(v6, function(a, b): boolean
+	table.sort(v7, function(a, b): boolean
 		return v3[a][3] < v3[b][3]
 	end)
 
-	local v7 = {}
+	local v8 = {}
 
-	for k, v8 in v6 do
-		v7[v8] = (#v6 - k) / #v6 * 0.9
+	for k, v9 in v7 do
+		v8[v9] = (#v7 - k) / #v7 * 0.9
 	end
 
 	local tongues = {}
 
-	for k, v8 in v3 do
-		local v9 = v8[3]
-		local sprite = if v9 >= 0.9 then fxFireBig else fxFire
-		local v10 = sprite.frames[1][4] * sprites.unit
+	for k, v9 in v3 do
+		local v10 = v9[3]
+		local sprite = if v10 >= 0.9 then fxFireBig else fxFire
+		local v11 = sprite.frames[1][4] * sprites.unit
 		table.insert(tongues, {
 			slot = Sprites.slot(holder, k),
 			sprite = sprite,
 			big = sprite == fxFireBig,
-			x = sprites:px(v8[1] * radius),
-			y = sprites:px(v8[2] * radius),
-			scale = math.max(1, (math.round(radius * 0.6 * v9 / v10))),
+			x = sprites:px(v9[1] * radius),
+			y = sprites:px(v9[2] * radius),
+			scale = math.max(1, (math.round(radius * 0.6 * v10 / v11))),
 			phase = math.random() * 4,
-			offAt = v7[k]
+			offAt = v8[k]
 		})
 	end
 
@@ -364,22 +385,22 @@ function FxBlasts:update(p: number)
 			firePools[i] = firePools[#firePools]
 			firePools[#firePools] = nil
 		else
-			local v6 = math.clamp(firePool.timeLeft / 0.6, 0, 1)
+			local v7 = math.clamp(firePool.timeLeft / 0.6, 0, 1)
 
 			for _, tongue in firePool.tongues do
-				if v6 < tongue.offAt then
+				if v7 < tongue.offAt then
 					sprites:apply(tongue.slot, nil, 1)
 				else
-					local v7
+					local v8
 
-					if tongue.big and v6 < 0.4 then
-						v7 = fxFire
+					if tongue.big and v7 < 0.4 then
+						v8 = fxFire
 					else
-						v7 = tongue.sprite
+						v8 = tongue.sprite
 					end
 
-					local v8 = math.floor(time * Sprites.fps(v7, nil, 10) + tongue.phase) % #v7.frames + 1
-					sprites:apply(tongue.slot, v7, v8, false, tongue.scale, tongue.x, tongue.y)
+					local v9 = math.floor(time * Sprites.fps(v8, nil, 10) + tongue.phase) % #v8.frames + 1
+					sprites:apply(tongue.slot, v8, v9, false, tongue.scale, tongue.x, tongue.y)
 				end
 			end
 		end

@@ -410,7 +410,7 @@ function Status:installTutorial(p)
 	end
 end
 
-local v2 = { heal = "drop_health", diamonds = "drop_diamond" }
+local v2 = { heal = "drop_health", diamonds = "drop_diamond", battery = "drop_battery" }
 
 function Status:pixelizeDrop(state)
 	state.pixelized = true

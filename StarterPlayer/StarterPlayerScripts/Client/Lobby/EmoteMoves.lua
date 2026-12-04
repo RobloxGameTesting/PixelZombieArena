@@ -30,11 +30,11 @@ local color11 = Color3.fromRGB(150, 140, 120)
 local color12 = Color3.fromRGB(130, 235, 190)
 
 local random = Random.new()
-local function rand(p: number, p2: number) -- 33 equivalent calls inferred from this helper
+local function rand(p: number, p2: number) -- 35 equivalent calls inferred from this helper
 	return random:NextNumber(p, p2)
 end
 
-local function ease(value: number) -- 6 equivalent calls inferred from this helper
+local function ease(value: number) -- 8 equivalent calls inferred from this helper
 	local v5 = math.clamp(value, 0, 1)
 	return v5 * v5 * (3 - v5 * 2)
 end
@@ -493,6 +493,65 @@ local v5 = {
 					})
 				end,
 				2.1
+			}
+		}
+	},
+	ThumbsUp = {
+		duration = 2.2,
+		expression = { mouth = "mouth_grin", pixel = "happy" },
+		pose = function(p: number, p2)
+			p2.rightArm = ease(p / 0.25) * -92 -- inferred equivalent call
+			p2.leftArm = 8
+			p2.head = -4
+			p2.bob = -5 - math.abs((math.sin(p * 6))) * 3
+			return not (p < 0.3) and 0 or math.sin(3.141592653589793 * p / 0.3) * 8, 0, 0
+		end,
+		pixel = function(p: number, p2)
+			local v5 = ease(p / 0.22) -- inferred equivalent call
+			local v6 = not (p > 0.35 and p < 0.6) and 0 or math.sin(3.141592653589793 * (p - 0.35) / 0.25)
+			p2.near = 90 - v5 * 92 - v6 * 10
+			p2.far = v5 * 25 + 90
+			p2.over = true
+			local v7 = not (p < 0.3) and 0 or math.sin(3.141592653589793 * p / 0.3)
+			p2.lean = (v7 > 0.2 or v6 > 0.4) and 1 or 0
+			p2.body = v6 > 0.5 and -1 or 0
+			return v7 * 8, 0
+		end,
+		events = {
+			{
+				0.35,
+				function(object, p: number, p2: number, p3: number, p4: number)
+					object:glyph({
+						icon = "thumbUp",
+						x = p + p3 * 32,
+						y = p2 - 44,
+						size = 26,
+						color = Color3.new(1, 1, 1),
+						vy = -12,
+						drag = 1.2,
+						rise = 3,
+						life = 1.5
+					})
+
+					for i = 1, 3 do
+						local v5 = math.rad((i - 2) * 48 + -90)
+						object:glyph({
+							icon = "fxStar",
+							x = p + p3 * 32 + math.cos(v5) * 16,
+							y = p2 - 52 + math.sin(v5) * 14,
+							size = rand(9, 12), -- inferred equivalent call
+							color = color6,
+							vx = math.cos(v5) * 34,
+							vy = math.sin(v5) * 34,
+							drag = 3,
+							spin = rand(-120, 120), -- inferred equivalent call
+							life = 0.8,
+							delay = (i - 1) * 0.07 + 0.08
+						})
+					end
+
+					Sounds.play("UIOpen", p4, 1.15)
+				end
 			}
 		}
 	},

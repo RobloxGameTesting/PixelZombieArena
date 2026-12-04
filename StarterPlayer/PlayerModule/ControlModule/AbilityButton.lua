@@ -45,7 +45,7 @@ return {
 
 			local v7 = -v5 - v4
 
-			imageButton.Size = UDim2.new(0, v4, 0, v4)
+			imageButton.Size = UDim2.fromOffset(v4, v4)
 
 			if p3 then
 				imageButton.Position = UDim2.new(1, v7, 0, v6)
