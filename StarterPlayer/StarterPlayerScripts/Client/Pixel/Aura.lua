@@ -64,6 +64,30 @@ local v = {
 		fall = 8,
 		limit = 2
 	},
+	fx_blizzard = {
+		sprite = "fx_extra_blizzard",
+		blizzard = {
+			box = { 40, 54 },
+			slope = 1.6,
+			flakes = 11,
+			flakeSpeed = 28,
+			flakeJitter = { 0.82, 1.18 },
+			sway = 2,
+			swayHz = 1.6,
+			flakeWeights = { 0.4, 0.35, 0.25 },
+			sparkleEvery = 2.2,
+			sparkleTime = 0.15,
+			streaks = 5,
+			streakSprite = "fx_extra_blizzard_streak",
+			streakSpeed = 42,
+			streakJitter = { 0.85, 1.15 },
+			frontEvery = 5,
+			frontClear = 6,
+			puff = { sprite = "fx_extra_blizzard_puff", every = 0.7, side = 9, life = 0.35 },
+			lowFlakes = 6,
+			lowStreaks = 3
+		}
+	},
 	fx_buddy_sparks = { sprite = "fx_extra_buddy", gap = 0.4, life = 0.8, fade = 1 },
 	fx_moonlight = {
 		sprite = "fx_extra_moonstar",
@@ -200,7 +224,169 @@ function Aura.new(sprites, parent, effect: string, ground)
 	self.travel = 0
 	self.previewTimer = 0
 	self.previewStep = 0
+
+	if not self.recipe.blizzard then
+		return self
+	end
+
+	self.backFrame = Instance.new("Frame")
+	self.backFrame.Name = "AuraBack"
+	self.backFrame.Size = UDim2.fromOffset(0, 0)
+	self.backFrame.BackgroundTransparency = 1
+	self.backFrame.ZIndex = 1
+	self.backFrame.Parent = parent
+
 	return self
+end
+
+function Aura:buildBlizzard(data)
+	self:clearBlizzard()
+	local low = LowEnd.low()
+	local v4 = data.box[1]
+	local v5 = data.box[2]
+	local sprite = self.sprite
+	local sprite2 = self.sprites:get(data.streakSprite)
+	local blizzard = {}
+	local function add(sprite3, p: number, p2: number, list, frame: number, sway: boolean)
+		if not sprite3 then
+			return
+		end
+
+		local front = p % data.frontEvery == 0
+		local slot = Sprites.slot
+		local v6 = if front then self.frame else self.backFrame
+		local slot2 = slot(v6, 1)
+		table.insert(blizzard, {
+			slot = slot2,
+			sprite = sprite3,
+			front = front,
+			x = math.random() * v4 - v4 / 2,
+			y = -math.random() * v5,
+			speed = p2 * (list[1] + math.random() * (list[2] - list[1])),
+			frame = frame,
+			sway = sway,
+			phase = math.random() * 3.141592653589793 * 2,
+			sparkleAt = math.random() * data.sparkleEvery
+		})
+	end
+	local v6 = if low then data.lowFlakes else data.flakes
+
+	for i = 1, v6 do
+		local v7 = math.random()
+		local frame = data.flakeWeights[1] + data.flakeWeights[2] <= v7 and 3 or data.flakeWeights[1] <= v7 and 2 or 1
+
+		add(sprite, i, data.flakeSpeed, data.flakeJitter, frame, true)
+	end
+
+	local v7 = if low then data.lowStreaks else data.streaks
+
+	for i = 1, v7 do
+		add(sprite2, i + 2, data.streakSpeed, data.streakJitter, math.random(1, 3), false)
+	end
+
+	self.blizzard = blizzard
+	self.blizzardLow = low
+	self.blizzardTime = 0
+	local puffSprite
+
+	if not low then
+		puffSprite = self.sprites:get(data.puff.sprite)
+	end
+
+	self.puffSprite = puffSprite
+	self.puffTimer = 0
+	self.puffSide = 1
+end
+
+function Aura:clearBlizzard()
+	for _, v4 in self.blizzard or {} do
+		v4.slot.label:Destroy()
+	end
+
+	self.blizzard = nil
+
+	if self.puff then
+		self.puff.slot.label:Destroy()
+		self.puff = nil
+	end
+end
+
+function Aura:updateBlizzard(p: number)
+	local blizzard = self.recipe.blizzard
+
+	if not self.blizzard or self.blizzardLow ~= LowEnd.low() then
+		self:buildBlizzard(blizzard)
+	end
+
+	self.blizzardTime += p
+	local blizzardTime = self.blizzardTime
+	local v4 = blizzard.box[1]
+	local v5 = blizzard.box[2]
+
+	for _, v6 in self.blizzard do
+		v6.y += v6.speed * p
+		v6.x += v6.speed * blizzard.slope * p
+
+		if v6.y > 0 then
+			v6.y -= v5
+		end
+
+		v6.x = (v6.x + v4 / 2) % v4 - v4 / 2
+		local x = v6.x
+
+		if v6.sway then
+			x += blizzard.sway * math.sin(v6.phase + blizzardTime * 3.141592653589793 * 2 * blizzard.swayHz)
+		end
+
+		local v7 = math.round(x)
+		local y = math.round(v6.y)
+
+		if v6.front and math.abs(v7) < blizzard.frontClear then
+			self.sprites:park(v6.slot)
+		else
+			local frame = v6.frame
+			local v8 = frame == 3
+				and #v6.sprite.frames >= 4
+				and (blizzardTime + v6.sparkleAt) % blizzard.sparkleEvery < blizzard.sparkleTime
+				and 4
+				or frame
+
+			self.sprites:apply(v6.slot, v6.sprite, math.min(v8, #v6.sprite.frames), false, 1, v7, y)
+		end
+	end
+
+	local puff = blizzard.puff
+
+	if self.puffSprite then
+		self.puffTimer += p
+
+		if self.puffTimer >= puff.every then
+			self.puffTimer -= puff.every
+			self.puffSide = -self.puffSide
+
+			if not self.puff then
+				self.puff = { slot = Sprites.slot(self.frame, 1), age = 0, side = 1 }
+			end
+
+			self.puff.age = 0
+			self.puff.side = self.puffSide
+		end
+
+		local puff2 = self.puff
+
+		if puff2 then
+			puff2.age += p
+
+			if puff2.age >= puff.life then
+				self.sprites:park(puff2.slot)
+				return
+			end
+
+			local count = #self.puffSprite.frames
+			local v6 = math.min(count, math.floor(puff2.age / puff.life * count) + 1)
+			self.sprites:apply(puff2.slot, self.puffSprite, v6, false, 1, puff2.side * puff.side, 0)
+		end
+	end
 end
 
 function Aura.shootGap(p)
@@ -296,7 +482,7 @@ function Aura:spawn(recipe, sprite)
 		v4.x = v5
 		v4.y = v6
 	elseif recipe.fall then
-		local v5 = math.random(-12, 12)
+		local v5 = math.random(recipe.slant and -20 or -12, 12)
 		local v6 = -40 + math.random(-1, 1)
 		v4.x = v5
 		v4.y = v6
@@ -614,6 +800,11 @@ function Aura:update(p: number, p2: number, p3: number, p4: number?, p5: number?
 		return
 	end
 
+	if recipe.blizzard then
+		self:updateBlizzard(p)
+		return
+	end
+
 	if self.shootSprite then
 		self:updateShot(p, p2)
 	end
@@ -642,7 +833,12 @@ function Aura:update(p: number, p2: number, p3: number, p4: number?, p5: number?
 				x += math.sin(particle.seed + particle.age * 6 * (recipe2.sway or 1))
 			elseif recipe2.fall then
 				y += recipe2.fall * particle.age
-				x += math.sin(particle.seed + particle.age * 2.5) * 1.5
+
+				if recipe2.slant then
+					x += recipe2.slant * particle.age + math.sin(particle.seed + particle.age * 1.5) * 0.5
+				else
+					x += math.sin(particle.seed + particle.age * 2.5) * 1.5
+				end
 			end
 
 			local count = #particle.sprite.frames
@@ -673,6 +869,7 @@ function Aura:clear()
 	end
 
 	table.clear(self.timers)
+	self:clearBlizzard()
 	self.lastX = nil
 	self.lastY = nil
 	self.travel = 0
@@ -681,7 +878,13 @@ function Aura:clear()
 end
 
 function Aura:destroy()
+	self:clearBlizzard()
 	self.frame:Destroy()
+
+	if self.backFrame then
+		self.backFrame:Destroy()
+		self.backFrame = nil
+	end
 
 	if self.groundHolder then
 		self.groundHolder:Destroy()

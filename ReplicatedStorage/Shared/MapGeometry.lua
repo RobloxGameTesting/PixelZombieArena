@@ -59,7 +59,12 @@ local function buildBuckets(all, world)
 	}
 end
 
+local frozen = table.freeze({})
 local function boxesNear(data, p: number, p2: number, p3: number)
+	if p ~= p or p2 ~= p2 then
+		return frozen
+	end
+
 	if p3 > 64 then
 		return data.all
 	end
@@ -493,18 +498,116 @@ local function segmentHitsAny(items, p: number, p2: number, p3: number, p4: numb
 end
 
 function MapGeometry:isWalkable(p: number, p2: number): boolean
-	local solidBuckets = self.solidBuckets
-	local v5 = math.floor((p - solidBuckets.originX) / 160)
-	local v6 = math.floor((p2 - solidBuckets.originY) / 160)
-	local v7
+	return not (insideAny(boxesNear(self.solidBuckets, p, p2, 0), p, p2) or self:onBlockedTile(p, p2))
+end
 
-	if v5 < 0 or v6 < 0 or solidBuckets.cols <= v5 or solidBuckets.rows <= v6 then
-		v7 = solidBuckets.all
-	else
-		v7 = solidBuckets.cells[v6 * solidBuckets.cols + v5 + 1]
+function MapGeometry:regionAt(p: number, p2: number)
+	if not self.tileBlocked then
+		return nil
 	end
 
-	return not (insideAny(v7, p, p2) or self:onBlockedTile(p, p2))
+	local tileSize = self.tileSize
+	local tileOriginX = self.tileOriginX
+	local tileOriginY = self.tileOriginY
+	local tileCols = self.tileCols
+	local tileRows = self.tileRows
+	local tileRegions = self.tileRegions
+
+	if not tileRegions then
+		tileRegions = {}
+		self.tileRegions = tileRegions
+		local v5 = {}
+
+		for i = 0, tileRows - 1 do
+			for j = 0, tileCols - 1 do
+				v5[i * tileCols + j + 1] = self:isWalkable(
+					tileOriginX + (j + 0.5) * tileSize,
+					tileOriginY + (i + 0.5) * tileSize
+				)
+			end
+		end
+
+		local count = 0
+
+		for i = 1, tileRows * tileCols do
+			if not v5[i] or tileRegions[i] then
+				continue
+			end
+
+			count += 1
+			tileRegions[i] = count
+			local v6 = { i }
+			local v7 = 1
+
+			while v7 <= #v6 do
+				local v8 = v6[v7]
+				v7 += 1
+				local v9 = (v8 - 1) % tileCols
+				local v10 = (v8 - 1) // tileCols
+
+				for _, v11 in {
+					{ 1, 0 },
+					{ -1, 0 },
+					{ 0, 1 },
+					{ 0, -1 }
+				} do
+					local v12 = v9 + v11[1]
+					local v13 = v10 + v11[2]
+					local v14 = v13 * tileCols + v12 + 1
+
+					if not (v12 >= 0 and v13 >= 0 and v12 < tileCols and v13 < tileRows) then
+						continue
+					end
+
+					if not v5[v14] or tileRegions[v14] then
+						continue
+					end
+
+					tileRegions[v14] = count
+					table.insert(v6, v14)
+				end
+			end
+		end
+	end
+
+	local v5 = math.floor((p - tileOriginX) / tileSize)
+	local v6 = math.floor((p2 - tileOriginY) / tileSize)
+
+	if v5 >= 0 and v6 >= 0 and v5 < tileCols and v6 < tileRows and tileRegions[v6 * tileCols + v5 + 1] then
+		return tileRegions[v6 * tileCols + v5 + 1]
+	end
+
+	local v7 = 1e999
+	local v8 = nil
+
+	for i = v6 - 1, v6 + 1 do
+		for j = v5 - 1, v5 + 1 do
+			local v9
+
+			if j >= 0 and i >= 0 and j < tileCols and i < tileRows then
+				v9 = tileRegions[i * tileCols + j + 1]
+			else
+				v9 = false
+			end
+
+			if not v9 then
+				continue
+			end
+
+			local v10 = tileOriginX + (j + 0.5) * tileSize - p
+			local v11 = tileOriginY + (i + 0.5) * tileSize - p2
+			local v12 = v10 * v10 + v11 * v11
+
+			if not (v12 < v7) then
+				continue
+			end
+
+			v8 = v9
+			v7 = v12
+		end
+	end
+
+	return v8
 end
 
 function MapGeometry:walkClear(p: number, p2: number, p3: number, p4: number)
@@ -560,22 +663,9 @@ function MapGeometry:walkLine(p: number, p2: number, p3: number, p4: number, p5:
 		local v10
 
 		if flag then
-			v10 = not self:onBlockedTile(v8, v9)
-
-			if v10 then
-				local blockerBuckets = self.blockerBuckets
-				local v11 = math.floor((v8 - blockerBuckets.originX) / 160)
-				local v12 = math.floor((v9 - blockerBuckets.originY) / 160)
-				local v13
-
-				if v11 < 0 or v12 < 0 or blockerBuckets.cols <= v11 or blockerBuckets.rows <= v12 then
-					v13 = blockerBuckets.all
-				else
-					v13 = blockerBuckets.cells[v12 * blockerBuckets.cols + v11 + 1]
-				end
-
-				v10 = not insideAny(v13, v8, v9) and self:segmentClear(p, p2, v8, v9) and self:tilesClear(p, p2, v8, v9)
-			end
+			v10 = not (self:onBlockedTile(v8, v9) or insideAny(boxesNear(self.blockerBuckets, v8, v9, 0), v8, v9))
+				and self:segmentClear(p, p2, v8, v9)
+				and self:tilesClear(p, p2, v8, v9)
 		else
 			v10 = self:isWalkable(v8, v9) and self:walkClear(p, p2, v8, v9)
 		end
@@ -736,18 +826,7 @@ function MapGeometry:resolveEnemy(p: number, p2: number, p3: number)
 end
 
 function MapGeometry.isSolid(p, p2: number, p3: number)
-	local blockerBuckets = p.blockerBuckets
-	local v5 = math.floor((p2 - blockerBuckets.originX) / 160)
-	local v6 = math.floor((p3 - blockerBuckets.originY) / 160)
-	local v7
-
-	if v5 < 0 or v6 < 0 or blockerBuckets.cols <= v5 or blockerBuckets.rows <= v6 then
-		v7 = blockerBuckets.all
-	else
-		v7 = blockerBuckets.cells[v6 * blockerBuckets.cols + v5 + 1]
-	end
-
-	return insideAny(v7, p2, p3)
+	return insideAny(boxesNear(p.blockerBuckets, p2, p3, 0), p2, p3)
 end
 
 function MapGeometry:segmentClear(p: number, p2: number, p3: number, p4: number): boolean

@@ -22,6 +22,7 @@ local TodayMap = require(ReplicatedStorage.Shared.Defs.TodayMap)
 local Ultimates = require(ReplicatedStorage.Shared.Defs.Ultimates)
 local Plaza = require(ReplicatedStorage.Shared.Defs.Plaza)
 local CampEvent = require(ReplicatedStorage.Shared.Defs.CampEvent)
+local Towers = require(ReplicatedStorage.Shared.Defs.Towers)
 local Character = require(script.Parent.Parent.Pixel.Character)
 local Sprites = require(script.Parent.Parent.Pixel.Sprites)
 local Purchases = require(script.Parent.Parent.Purchases)
@@ -159,6 +160,8 @@ local function requirementMet(requires)
 			return Ultimates.on()
 		elseif requires == "holiday" then
 			return CampEvent.state(workspace:GetServerTimeNow()) == "live"
+		elseif requires == "towerHard" then
+			return Towers.hardOn()
 		elseif requires == "band" then
 			return Plaza.band == true
 		elseif requires == "reforge" then
@@ -1155,28 +1158,32 @@ function NewsWindow:createNote(data)
 	end
 
 	note.lines = {}
+	note.headings = {}
 
 	for _, section in data.sections do
 		local v15 = News.sections[section.kind] or News.sections.New
-		local parent2 = Create("Frame", {
+		local frame = Create("Frame", {
 			Size = UDim2.new(1, 0, 0, v7 + 4),
 			BackgroundTransparency = 1,
 			LayoutOrder = nextOrder(), -- inferred equivalent call
 			Parent = parent
 		})
 
-		local v16 = chip(section.title or v15.text, v15.color, false, 1, parent2)
+		local v16 = chip(section.title or v15.text, v15.color, false, 1, frame)
 		v16.AnchorPoint = Vector2.new(0, 1)
 		v16.Position = UDim2.fromScale(0, 1)
+		local rows = {}
 
 		for _, line2 in section.lines do
-			local lines = note.lines
 			local v17 = {
 				row = line(line2, nextOrder(), parent), -- inferred equivalent call
 				requires = line2.requires
 			}
-			table.insert(lines, v17)
+			table.insert(note.lines, v17)
+			table.insert(rows, v17)
 		end
+
+		table.insert(note.headings, { frame = frame, rows = rows })
 	end
 
 	return note
@@ -1209,6 +1216,20 @@ function NewsWindow:runAction(p: string)
 		self.lobbyView:openMenu("ClassShop", "Brawler")
 	elseif p == "tower" then
 		self.lobbyView:climbTower()
+	elseif p == "towerHard" then
+		local holiday = self.profile and self.profile.holiday
+		local hard = holiday and holiday.tower and holiday.tower.hard
+
+		if typeof(hard) == "table" and hard.open == true then
+			self.lobbyView:climbTower(true)
+			return
+		end
+
+		self.lobbyView:climbTower()
+
+		if self.lobbyView.toast then
+			self.lobbyView.toast:show("Reach step 200 to unlock Hard")
+		end
 	elseif p == "classes" then
 		self.lobbyView:openMenu("ClassShop")
 	end
@@ -1331,6 +1352,16 @@ function NewsWindow:arrange(items, items2, p: number, callback)
 
 		for _, line2 in v15.lines do
 			line2.row.Visible = requirementMet(line2.requires)
+		end
+
+		for _, v16 in v15.headings or {} do
+			local visible3 = false
+
+			for _, row in v16.rows do
+				visible3 = visible3 or row.row.Visible
+			end
+
+			v16.frame.Visible = visible3
 		end
 	end
 

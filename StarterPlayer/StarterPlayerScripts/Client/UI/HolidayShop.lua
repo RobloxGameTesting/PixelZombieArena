@@ -115,9 +115,9 @@ function HolidayShop.new(p, lobbyView)
 		onOpenCrate = function()
 			object:openCrate()
 		end,
-		onClimb = function()
+		onClimb = function(flag: boolean?)
 			if lobbyView.climbTower then
-				lobbyView:climbTower()
+				lobbyView:climbTower(flag)
 			end
 		end
 	})

@@ -40,10 +40,21 @@ local Leaderboards = {
 		column = "STEPS",
 		about = "Top 100 climbers by highest step on the Gift Tower"
 	},
+	towerHard = {
+		id = "towerHard",
+		tower = true,
+		hard = true,
+		title = "Gift Tower Hard",
+		sign = "GIFT TOWER HARD",
+		icon = "trophy",
+		column = "STEPS",
+		about = "Top 100 climbers by highest step on Hard"
+	},
 	squads = "season",
-	squadsFrom = 2,
-	jointAllFrom = 3
+	squadsFrom = 2
 }
+
+Leaderboards.jointAllFrom = 3
 
 function Leaderboards.jointIn(p: number, p2: string?): boolean
 	if Leaderboards.squadsIn(p) then
@@ -343,6 +354,15 @@ function Leaderboards.spec(id)
 		return v2
 	else
 		local v2 = Leaderboards[id]
+
+		if typeof(v2) == "table" and v2.hard and v2.tower then
+			local Towers = require(script.Parent.Towers)
+
+			if not Towers.hardOn() then
+				return nil
+			end
+		end
+
 		return if typeof(v2) == "table" and v2.id == id then v2 else nil
 	end
 end

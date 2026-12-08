@@ -364,48 +364,56 @@ function MechanistViews:onSparkZap(p)
 	local bot = self.bots[p.slot]
 	local fx = matchView.pixel and matchView.pixel.fx
 
+	local v8 = matchView.otherFx == nil or matchView.otherFx:keep(p.slot, "gear")
+
 	for i = 1, #points - 3, 4 do
 		local point = points[i]
 		local point2 = points[i + 1]
 		local point3 = points[i + 2]
 		local point4 = points[i + 3]
-		local v8 = point2 - 14
-		local v9 = math.atan2(point4 - 14 - v8, point3 - point)
+		local v9 = point2 - 14
+		local v10 = math.atan2(point4 - 14 - v9, point3 - point)
 
-		if fx and fx:play("fx_spark_zap", point, v8, { rotation = math.deg(v9), life = 0.25, z = 8 }) then
-			fx:play("fx_spark_hit", point3, point4 - 14, { z = 8 })
-		else
-			self:redArc({
-				point,
-				v8,
-				point3,
-				point4 - 14
-			}, 5)
+		if v8 then
+			if fx and fx:play("fx_spark_zap", point, v9, {
+				rotation = math.deg(v10),
+				life = 0.25,
+				z = 8
+			}) then
+				fx:play("fx_spark_hit", point3, point4 - 14, { z = 8 })
+			else
+				self:redArc({
+					point,
+					v9,
+					point3,
+					point4 - 14
+				}, 5)
+			end
+
+			effects:sparks(point, v9, v10 + 3.141592653589793, color5, 2)
+			effects:sparks(point3, point4 - 14, v10, color2, 3)
 		end
-
-		effects:sparks(point, v8, v9 + 3.141592653589793, color5, 2)
-		effects:sparks(point3, point4 - 14, v9, color2, 3)
 
 		if not (bot and self.botSprite) then
 			continue
 		end
 
-		local v10 = 1e999
-		local v11 = nil
+		local v11 = 1e999
+		local v12 = nil
 
-		for _, v12 in bot do
-			local v13 = ((v12.x or 0) - point) ^ 2 + ((v12.y or 0) - point2) ^ 2
+		for _, v13 in bot do
+			local v14 = ((v13.x or 0) - point) ^ 2 + ((v13.y or 0) - point2) ^ 2
 
-			if not (v13 < v10) then
+			if not (v14 < v11) then
 				continue
 			end
 
-			v11 = v12
-			v10 = v13
+			v12 = v13
+			v11 = v14
 		end
 
-		if v11 then
-			v11.ramUntil = matchView.time + 0.16
+		if v12 then
+			v12.ramUntil = matchView.time + 0.16
 		end
 	end
 
@@ -425,6 +433,11 @@ function MechanistViews:onSparkPop(p)
 	end
 
 	local matchView = self.matchView
+
+	if matchView.otherFx and not matchView.otherFx:keep(p.slot, "gear") then
+		return
+	end
+
 	local effects = matchView.effects
 	local time = matchView.time
 
@@ -1265,6 +1278,12 @@ function MechanistViews:onSkyBolt(data)
 	local time2 = math.clamp(tonumber(data.time) or 0.15, 0.03, 0.3)
 	local pixelFx = self:pixelFx("fx_proj_skylaser")
 
+	local v12 = matchView.otherFx == nil or matchView.otherFx:keep(data.slot, "gear")
+
+	if not v12 then
+		pixelFx = nil
+	end
+
 	if pixelFx then
 		pixelFx:play("fx_skymech_flash", mechMuzzle, fromY, {
 			layer = "Effects",
@@ -1294,7 +1313,7 @@ function MechanistViews:onSkyBolt(data)
 				time = time2
 			})
 		end
-	else
+	elseif v12 then
 		matchView.beams:line(`skyBolt{data.slot}:{data.side}`, mechMuzzle, fromY, x, y, 4, 0.06, color12)
 	end
 
@@ -1786,7 +1805,10 @@ function MechanistViews:updateBots(p: number)
 end
 
 function MechanistViews:drawLinks(p: number, p2, p3: number, p4: number, p5: number, p6: number, p7: number)
-	if not (p2.mastery and p2.mastery.sparkLink) or p3 < 2 then
+	local sparkLink = p2.mastery and p2.mastery.sparkLink
+	local otherFx = self.matchView.otherFx
+
+	if not sparkLink or p3 < 2 or otherFx and not otherFx:keepId(p, p, "gear") then
 		self:hideLinks(p, 0)
 		return
 	end

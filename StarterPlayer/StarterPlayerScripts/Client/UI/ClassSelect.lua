@@ -1615,9 +1615,8 @@ function ClassSelect:refresh()
 	local text
 
 	if class2.crate and not v9 then
-		local series = Crates.seriesOf(class2.crate)
-		text = `1% in {series.name}`
-		textColor = series.tint:Lerp(color2, 0.5)
+		textColor = Crates.seriesOf(class2.crate).tint:Lerp(color2, 0.5)
+		text = "1% per crate · guaranteed by your 100th"
 	elseif Missions.isMission(class2) and not v9 then
 		textColor = color.wave
 		text = "Unlock with missions"

@@ -29,6 +29,7 @@ local StoreCards = require(script.Parent.StoreCards)
 local Style = require(script.Parent.Style)
 local UltButton = require(script.Parent.UltButton)
 local TopBar = require(script.Parent.TopBar)
+local TouchTap = require(script.Parent.TouchTap)
 local UltCutIn = require(script.Parent.Parent.Match.UltCutIn)
 local formatTime = require(script.Parent.Parent.Util.formatTime)
 
@@ -443,6 +444,8 @@ local function createTile(parent, layoutOrder: number, p: string, onActivated)
 	end)
 
 	v23.Activated:Connect(onActivated)
+
+	TouchTap.bind(v23, onActivated, p)
 	return tile
 end
 
@@ -2079,11 +2082,24 @@ function Hud:setRoster(items, p: number)
 			})
 		end
 
+		local v22 = Classes[item.class or "Survivor"] or Classes.Survivor
+		local v23 = self.pixel and 22 or 18
+		local snapIcon = Kit.snapIcon
+		local icon = Kit.icon
+		local emblem = v22.emblem
+		local _pixel = self.pixel
+		snapIcon(icon(emblem, {
+			Position = UDim2.fromOffset(12, 6),
+			Size = UDim2.fromOffset(v23, v23),
+			Parent = panel
+		}))
+
+		local v24 = v23 + 12 + 4
 		local label = Kit.label
-		local v22 = {
+		local v25 = {
 			AutoLocalize = false,
-			Position = UDim2.fromOffset(14, 5),
-			Size = UDim2.new(1, -28, 0, self.pixel and 24 or 20),
+			Position = UDim2.fromOffset(v24, 5),
+			Size = UDim2.new(1, -v24 - 14, 0, self.pixel and 24 or 20),
 			TextSize = v20 and 19 or 17,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -2098,9 +2114,9 @@ function Hud:setRoster(items, p: number)
 			text = item.name
 		end
 
-		v22.Text = text
-		v22.Parent = panel
-		local name = label(v22)
+		v25.Text = text
+		v25.Parent = panel
+		local name = label(v25)
 
 		local bar = Kit.bar({
 			Position = UDim2.fromOffset(14, self.pixel and 34 or 30),
@@ -2578,13 +2594,143 @@ local function tileFxParts(state, pixel: boolean)
 	return state.fx
 end
 
-local function setOutline(image, color12: Color3, p: number) -- 3 equivalent calls inferred from this helper
+local color12 = Color3.fromRGB(0, 255, 110)
+local color13 = Color3.fromRGB(255, 70, 70)
+local function holdParts(state)
+	if state.hold then
+		return state.hold
+	end
+
+	local edge = Create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 9,
+		Visible = false,
+		Parent = state.button
+	}, { Create("UIStroke", {
+			Color = color12,
+			Thickness = 3,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		}) })
+
+	local binEdge = Create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 9,
+		Visible = false,
+		Parent = state.button
+	}, { Create("UIStroke", {
+			Color = color13,
+			Thickness = 3,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		}) })
+
+	local fill = Create("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 0),
+		BackgroundColor3 = color13,
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Visible = false,
+		Parent = state.button
+	})
+
+	local pricePill = state.pricePill
+	local label = Kit.label({
+		Size = UDim2.fromScale(1, 1),
+		FontFace = font.display,
+		TextSize = state.price.TextSize,
+		TextColor3 = color2,
+		Text = "Hold",
+		Outline = 1.5,
+		ZIndex = (state.price.ZIndex or 3) + 1,
+		Visible = false,
+		Parent = pricePill
+	})
+
+	state.hold = {
+		edge = edge,
+		stroke = edge:FindFirstChildOfClass("UIStroke"),
+		binEdge = binEdge,
+		fill = fill,
+		holdText = label,
+		iconName = nil,
+		mode = nil,
+		step = -1
+	}
+
+	return state.hold
+end
+
+local color14 = Color3.fromRGB(255, 96, 96)
+local function showTrash(data, state, visible: boolean)
+	if visible == (state.iconName ~= nil) then
+		return
+	end
+
+	if visible then
+		state.iconName = Kit.iconOf(data.icon) or "diamond"
+
+		if Kit.hasIcon("trash") then
+			Kit.setIcon(data.icon, "trash")
+		else
+			Kit.setIcon(data.icon, "trashWhite")
+			data.icon.ImageColor3 = color14
+		end
+
+		data.price.TextTransparency = 1
+		data.priceIcon.ImageTransparency = 1
+	else
+		Kit.setIcon(data.icon, state.iconName)
+		data.icon.ImageColor3 = color2
+		state.iconName = nil
+		data.price.TextTransparency = 0
+		data.priceIcon.ImageTransparency = 0
+	end
+
+	state.binEdge.Visible = visible
+	state.holdText.Visible = visible
+end
+
+function Hud:setTileHold(p, mode: string?, value: number?)
+	local tile = self:tileOf(p)
+
+	if not tile or not tile.hold and mode == nil then
+		return
+	end
+
+	local v21 = holdParts(tile)
+	local step = math.floor((value or 0) * 20)
+
+	if v21.mode == mode and v21.step == step then
+		return
+	end
+
+	v21.mode = mode
+	v21.step = step
+	v21.edge.Visible = mode == "repeat"
+
+	if mode == "repeat" then
+		v21.stroke.Transparency = 0.5 - 0.5 * (value or 0)
+	end
+
+	showTrash(tile, v21, mode == "bin" or mode == "remove")
+	v21.fill.Visible = mode == "remove"
+
+	if mode == "remove" then
+		v21.fill.Size = UDim2.fromScale(1, (math.clamp(value or 0, 0, 1)))
+	end
+end
+
+local function setOutline(image, color15: Color3, p: number) -- 3 equivalent calls inferred from this helper
 	if image:IsA("ImageLabel") then
-		image.ImageColor3 = color12
+		image.ImageColor3 = color15
 		image.ImageTransparency = p
 	else
 		local uiStroke = image:FindFirstChildOfClass("UIStroke")
-		uiStroke.Color = color12
+		uiStroke.Color = color15
 		uiStroke.Transparency = p
 	end
 
@@ -2812,11 +2958,11 @@ function Hud:createDashTile(parent, onActivated)
 		Parent = panel
 	})
 
-	local function sheet(color12: Color3, p: number, zIndex: number, parent2)
+	local function sheet(color15: Color3, p: number, zIndex: number, parent2)
 		if pixel then
 			return PixelUi.image("ui_card", {
 				Size = UDim2.fromOffset(v3, 70),
-				ImageColor3 = color12,
+				ImageColor3 = color15,
 				ImageTransparency = p,
 				ZIndex = zIndex,
 				Parent = parent2
@@ -2825,7 +2971,7 @@ function Hud:createDashTile(parent, onActivated)
 
 		return Create("Frame", {
 			Size = UDim2.fromOffset(v3, 70),
-			BackgroundColor3 = color12,
+			BackgroundColor3 = color15,
 			BackgroundTransparency = p,
 			BorderSizePixel = 0,
 			ZIndex = zIndex,
@@ -2859,13 +3005,16 @@ function Hud:createDashTile(parent, onActivated)
 	local pop = sheet(color2, 1, 6, v21)
 
 	if onActivated then
-		Create("TextButton", {
+		local create = Create("TextButton", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Text = "",
 			ZIndex = 7,
 			Parent = v21
-		}).Activated:Connect(onActivated)
+		})
+
+		create.Activated:Connect(onActivated)
+		TouchTap.bind(create, onActivated, "Dash")
 	end
 
 	return {
@@ -2881,8 +3030,8 @@ function Hud:createDashTile(parent, onActivated)
 	}
 end
 
-local color12 = Color3.fromRGB(90, 235, 100)
-local color13 = Color3.fromRGB(165, 170, 186)
+local color15 = Color3.fromRGB(90, 235, 100)
+local color16 = Color3.fromRGB(165, 170, 186)
 function Hud:createAutoFireTile(parent, onActivated)
 	local pixel = self.pixel
 	local touch = Kit.isTouch()
@@ -2901,7 +3050,7 @@ function Hud:createAutoFireTile(parent, onActivated)
 		Parent = v21
 	})
 	local rim = Create("UIStroke", {
-		Color = color12,
+		Color = color15,
 		Thickness = 3,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = v21
@@ -2970,13 +3119,16 @@ function Hud:createAutoFireTile(parent, onActivated)
 	})
 
 	if onActivated then
-		Create("TextButton", {
+		local create = Create("TextButton", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Text = "",
 			ZIndex = 7,
 			Parent = v21
-		}).Activated:Connect(onActivated)
+		})
+
+		create.Activated:Connect(onActivated)
+		TouchTap.bind(create, onActivated, "Auto")
 	end
 
 	local autoFireTile = {
@@ -2997,10 +3149,10 @@ function Hud:createAutoFireTile(parent, onActivated)
 		local v24 = autoFireTile.on == nil
 		autoFireTile.on = v23
 		state.Text = v23 and "ON" or "OFF"
-		local textColor = if v23 then color12 else color13
+		local textColor = if v23 then color15 else color16
 		state.TextColor3 = textColor
 		rim.Enabled = v23
-		local imageColor = if v23 then color12 else color13
+		local imageColor = if v23 then color15 else color16
 		icon.ImageColor3 = imageColor
 
 		if not v24 then
@@ -3400,10 +3552,10 @@ function Hud:updateBuffs()
 	end
 end
 
-local color14 = Color3.fromRGB(255, 214, 92)
+local color17 = Color3.fromRGB(255, 214, 92)
 
-local color15 = Color3.fromRGB(255, 214, 92)
-local color16 = Color3.fromRGB(46, 42, 62)
+local color18 = Color3.fromRGB(255, 214, 92)
+local color19 = Color3.fromRGB(46, 42, 62)
 function Hud:chargeWidgets(state, max: number)
 	if state.charge and state.charge.max == max then
 		return state.charge
@@ -3435,7 +3587,7 @@ function Hud:chargeWidgets(state, max: number)
 		list[i] = Create("Frame", {
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(12, 12),
-			BackgroundColor3 = color15,
+			BackgroundColor3 = color18,
 			BorderSizePixel = 0,
 			ZIndex = 3,
 			Parent = v21
@@ -3451,7 +3603,7 @@ function Hud:chargeWidgets(state, max: number)
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, state.icon.Position.Y.Offset + math.floor(state.icon.Size.Y.Offset / 2) + 2),
 		Size = UDim2.new(1, -24, 0, 6),
-		BackgroundColor3 = color16,
+		BackgroundColor3 = color19,
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 3,
@@ -3469,7 +3621,7 @@ function Hud:chargeWidgets(state, max: number)
 		bar = v22,
 		fill = Create("Frame", {
 			Size = UDim2.fromScale(0, 1),
-			BackgroundColor3 = color15,
+			BackgroundColor3 = color18,
 			BorderSizePixel = 0,
 			ZIndex = 4,
 			Parent = v22
@@ -3525,9 +3677,9 @@ function Hud:updateGearTimers()
 					local backgroundColor
 
 					if k2 <= count2 then
-						backgroundColor = color15
+						backgroundColor = color18
 					else
-						backgroundColor = color16
+						backgroundColor = color19
 					end
 
 					item.BackgroundColor3 = backgroundColor
@@ -3559,7 +3711,7 @@ function Hud:updateGearTimers()
 				chargeWidgets.fill.BackgroundTransparency = v25 and 0.7 or 0
 			end
 
-			setTileActive(gearTile, visible and not v25, color14)
+			setTileActive(gearTile, visible and not v25, color17)
 
 			if gearTile.activeFill.Visible then
 				gearTile.activeFill.Visible = false
@@ -3580,9 +3732,9 @@ function Hud:updateGearTimers()
 					local backgroundColor
 
 					if k2 <= chargeState then
-						backgroundColor = color15
+						backgroundColor = color18
 					else
-						backgroundColor = color16
+						backgroundColor = color19
 					end
 
 					item.BackgroundColor3 = backgroundColor
@@ -3644,23 +3796,31 @@ function Hud:updateGearTimers()
 			end
 		else
 			local gearTimer = matchView.gearTimers[gearId]
-			local v22 = not gearTimer and 0 or math.max(0, gearTimer.activeUntil - time)
-			local v23 = not gearTimer and 0 or math.max(0, gearTimer.readyAt - time)
-			local v24 = not (gearTimer and gearTimer.duration > 0) and 0 or math.clamp(v22 / gearTimer.duration, 0, 1)
-			local visible = v22 > 0
-			local v25 = v21.kind == "Buff" or v21.kind == "Mech"
-			local v26 = v23 > 0.05
-			local timerShowsActive = visible and (v25 or not v26)
+			local v22
+
+			if matchView.gearNow then
+				v22 = matchView:gearNow()
+			else
+				v22 = time
+			end
+
+			local v23 = not gearTimer and 0 or math.max(0, gearTimer.activeUntil - v22)
+			local v24 = not gearTimer and 0 or math.max(0, gearTimer.readyAt - v22)
+			local v25 = not (gearTimer and gearTimer.duration > 0) and 0 or math.clamp(v23 / gearTimer.duration, 0, 1)
+			local visible = v23 > 0
+			local v26 = v21.kind == "Buff" or v21.kind == "Mech"
+			local v27 = v24 > 0.05
+			local timerShowsActive = visible and (v26 or not v27)
 
 			if gearTile.activeFill.Visible ~= visible then
 				gearTile.activeFill.Visible = visible
 			end
 
 			if visible then
-				gearTile.activeFill.Size = UDim2.fromScale(1, v24)
+				gearTile.activeFill.Size = UDim2.fromScale(1, v25)
 			end
 
-			local buffActive = visible and v25
+			local buffActive = visible and v26
 
 			if gearTile.buffActive ~= buffActive then
 				gearTile.buffActive = buffActive
@@ -3670,15 +3830,15 @@ function Hud:updateGearTimers()
 			setTileActive(gearTile, visible)
 
 			if timerShowsActive then
-				v23 = v22
-			elseif not v26 then
-				v23 = nil
+				v24 = v23
+			elseif not v27 then
+				v24 = nil
 			end
 
 			local timerKey
 
-			if v23 then
-				timerKey = secondsKey(v23) -- inferred equivalent call
+			if v24 then
+				timerKey = secondsKey(v24) -- inferred equivalent call
 			else
 				timerKey = 0
 			end
@@ -3689,8 +3849,8 @@ function Hud:updateGearTimers()
 				local timer = gearTile.timer
 				local text
 
-				if v23 then
-					text = secondsText(v23) -- inferred equivalent call
+				if v24 then
+					text = secondsText(v24) -- inferred equivalent call
 				else
 					text = ""
 				end
@@ -4410,7 +4570,7 @@ function Hud:setRaid(title: string, sub: string)
 	self:setRaidAlarm(v22[title])
 end
 
-local color17 = Color3.fromRGB(70, 170, 240)
+local color20 = Color3.fromRGB(70, 170, 240)
 
 local v23 = {
 	Color3.fromRGB(132, 50, 214),
@@ -4420,23 +4580,23 @@ local v23 = {
 	Color3.fromRGB(230, 106, 20)
 }
 
-local color18 = Color3.fromRGB(208, 26, 40)
+local color21 = Color3.fromRGB(208, 26, 40)
 
-local color19 = Color3.fromRGB(240, 40, 52)
-local color20 = Color3.fromRGB(34, 30, 46)
+local color22 = Color3.fromRGB(240, 40, 52)
+local color23 = Color3.fromRGB(34, 30, 46)
 
-local color21 = Color3.fromRGB(255, 230, 128)
+local color24 = Color3.fromRGB(255, 230, 128)
 
-local color22 = Color3.fromRGB(255, 122, 122)
-local color23 = Color3.fromRGB(110, 235, 245)
+local color25 = Color3.fromRGB(255, 122, 122)
+local color26 = Color3.fromRGB(110, 235, 245)
 
 local function raidLineColor(lines: number, p: number) -- 2 equivalent calls inferred from this helper
 	if p <= 0 then
-		return color20
+		return color23
 	end
 
 	if p <= 3 then
-		return color18
+		return color21
 	end
 
 	return v23[(lines - p) % #v23 + 1]
@@ -4485,7 +4645,7 @@ function Hud:createRaidWidgets()
 	local raidTextPlate = Create("Frame", {
 		Name = "RaidTextPlate",
 		Size = UDim2.fromOffset(500, 40),
-		BackgroundColor3 = color20,
+		BackgroundColor3 = color23,
 		BackgroundTransparency = 0.15,
 		BorderSizePixel = 0,
 		Visible = false,
@@ -4507,7 +4667,7 @@ function Hud:createRaidWidgets()
 	local v24 = Create("Frame", {
 		Name = "KrakenBar",
 		Size = UDim2.fromOffset(500, 40),
-		BackgroundColor3 = color20,
+		BackgroundColor3 = color23,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		Visible = false,
@@ -4529,8 +4689,8 @@ function Hud:createRaidWidgets()
 		})
 	end
 
-	local nextNode = piece("Next", color20, 1) -- inferred equivalent call
-	local trail = piece("Trail", color19, 2) -- inferred equivalent call
+	local nextNode = piece("Next", color23, 1) -- inferred equivalent call
+	local trail = piece("Trail", color22, 2) -- inferred equivalent call
 	local v25 = piece("Fill", v23[1], 3) -- inferred equivalent call
 	local shine = Create("Frame", {
 		Size = UDim2.new(1, 0, 0, 3),
@@ -4568,7 +4728,7 @@ function Hud:createRaidWidgets()
 		TextSize = 36,
 		Fit = 20,
 		Text = "",
-		TextColor3 = color21,
+		TextColor3 = color24,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Outline = 3,
 		ZIndex = 7,
@@ -4664,7 +4824,7 @@ function Hud:createRaidMedals()
 	if icon then
 		imageColor = Color3.new(1, 1, 1)
 	else
-		imageColor = color23
+		imageColor = color26
 	end
 
 	v25.ImageColor3 = imageColor
@@ -4681,7 +4841,7 @@ function Hud:createRaidMedals()
 		AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = font.display,
 		TextSize = 42,
-		TextColor3 = color23,
+		TextColor3 = color26,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "0",
 		Outline = 3,
@@ -4814,14 +4974,14 @@ function Hud:setRaidHeadShare(value: number)
 		if left <= 3 then
 			backgroundColor = Color3.new(1, 1, 1)
 		else
-			backgroundColor = color19
+			backgroundColor = color22
 		end
 
 		trail.BackgroundColor3 = backgroundColor
 		raidHead.trailShare = v25
 		raidHead.count.Text = `×{left}`
 		local count = raidHead.count
-		local textColor = if left <= 3 then color22 else color21
+		local textColor = if left <= 3 then color25 else color24
 		count.TextColor3 = textColor
 
 		if v26 then
@@ -5111,15 +5271,15 @@ function Hud:updateRaidAlarm(p: number)
 
 		local v25 = v24 and math.floor(time * 4) % 2 == 0
 		local edge = raidAlarm.edge
-		local color24
+		local color27
 
 		if v25 then
-			color24 = Color3.fromRGB(255, 200, 200)
+			color27 = Color3.fromRGB(255, 200, 200)
 		else
-			color24 = raidAlarm.kind.edge
+			color27 = raidAlarm.kind.edge
 		end
 
-		edge.Color = color24
+		edge.Color = color27
 	else
 		raidAlarm.scale.Scale = math.sin(time * 5) * 0.035 + 1
 		local v24 = math.abs((math.sin(time * 6))) * 6
@@ -5134,7 +5294,7 @@ function Hud:createRaidTime(parent)
 	local v24 = Create("Frame", {
 		Name = "RaidTime",
 		Size = UDim2.fromOffset(500, 40),
-		BackgroundColor3 = color20,
+		BackgroundColor3 = color23,
 		BorderSizePixel = 0,
 		Visible = false,
 		Parent = parent
@@ -5146,7 +5306,7 @@ function Hud:createRaidTime(parent)
 
 	local v25 = Create("Frame", {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = color17,
+		BackgroundColor3 = color20,
 		BorderSizePixel = 0,
 		ZIndex = 2,
 		Parent = v24
@@ -5279,7 +5439,7 @@ function Hud:createRaidKills(parent)
 			FontFace = font.display,
 			TextSize = 44,
 			Text = "",
-			TextColor3 = color21,
+			TextColor3 = color24,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Outline = 3,
 			LayoutOrder = 2,
@@ -5330,11 +5490,11 @@ function Hud.setRaidKills(p, p2: number, p3: number)
 
 	if v26 then
 		raidKills.count.TextColor3 = Color3.new(1, 1, 1)
-		Kit.tween(raidKills.count, 0.35, { TextColor3 = color21 })
+		Kit.tween(raidKills.count, 0.35, { TextColor3 = color24 })
 		raidKills.scale.Scale = 1.35
 		Kit.tween(raidKills.scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	else
-		raidKills.count.TextColor3 = color21
+		raidKills.count.TextColor3 = color24
 		raidKills.scale.Scale = 1
 	end
 end
@@ -6052,8 +6212,8 @@ function Hud:showBanner(text: string, textColor: Color3, value: number?, value2:
 	Kit.tween(self.bannerScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 end
 
-function Hud:bigBanner(p: string, color24: Color3, p2: number?, p3: string?)
-	self:showBanner(p, color24, p2, p3)
+function Hud:bigBanner(p: string, color27: Color3, p2: number?, p3: string?)
+	self:showBanner(p, color27, p2, p3)
 	self.bannerScale.Scale = 1.9
 	Kit.tween(self.bannerScale, 0.4, { Scale = 1.15 }, Enum.EasingStyle.Back)
 end
@@ -6062,9 +6222,9 @@ function Hud.isBannerUp(p): boolean
 	return p.bannerStart ~= nil
 end
 
-function Hud:toast(text: string, color24: Color3?, toastDuration: number?)
+function Hud:toast(text: string, color27: Color3?, toastDuration: number?)
 	self.toastLabel.Text = text
-	self.toastLabel.TextColor3 = color24 or color.text
+	self.toastLabel.TextColor3 = color27 or color.text
 	self.toastStart = os.clock()
 	self.toastDuration = toastDuration
 end

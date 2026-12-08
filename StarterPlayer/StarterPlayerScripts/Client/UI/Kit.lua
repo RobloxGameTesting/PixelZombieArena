@@ -493,6 +493,21 @@ function Kit:setIcon(name: string?)
 	rememberIcon(self, name, v2) -- inferred equivalent call
 end
 
+local color4 = Color3.fromRGB(255, 120, 110)
+function Kit:setTrophy(flag: boolean)
+	local v2 = flag and Kit.hasIcon("trophyHard")
+	Kit.setIcon(self, v2 and "trophyHard" or "trophy")
+	local imageColor
+
+	if flag and not v2 then
+		imageColor = color4
+	else
+		imageColor = Color3.new(1, 1, 1)
+	end
+
+	self.ImageColor3 = imageColor
+end
+
 function Kit.hasIcon(p: string)
 	local v2
 
@@ -1037,11 +1052,11 @@ function Kit:bar()
 	local v8 = { root = v5, fill = v7, label = label, share = 1 }
 	local v9 = nil
 	local v10 = nil
-	function v8.set(value: number, color4: Color3?)
+	function v8.set(value: number, color5: Color3?)
 		local share = math.clamp(value, 0, 1)
 
-		if color4 then
-			imageColor = color4
+		if color5 then
+			imageColor = color5
 		end
 
 		if share == v8.share and imageColor == v10 then
@@ -1532,7 +1547,7 @@ function Kit:window()
 	return v9
 end
 
-local color4 = Color3.fromRGB(255, 32, 32)
+local color5 = Color3.fromRGB(255, 32, 32)
 function Kit.redDot(instance, visible: boolean, value: number?)
 	local v4 = instance:FindFirstChild("RedDot")
 
@@ -1562,7 +1577,7 @@ function Kit.redDot(instance, visible: boolean, value: number?)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -value * 0.25, 0, value * 0.25),
 			Size = UDim2.fromOffset(value, value),
-			BackgroundColor3 = color4,
+			BackgroundColor3 = color5,
 			BorderSizePixel = 0,
 			ZIndex = 20,
 			Parent = instance

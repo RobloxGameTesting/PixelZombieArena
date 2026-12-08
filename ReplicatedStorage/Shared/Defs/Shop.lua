@@ -54,6 +54,8 @@ end
 
 Shop.teamKillShare = 0.3
 
+Shop.removeRefund = 0.2
+
 Shop.gunPowerStep = 0.15
 Shop.gunPowerMax = 5
 
@@ -115,6 +117,40 @@ function Shop.placeCenterOf(p, p2: number, p3: number)
 	end
 
 	return Shop.placeCellOf(p2, p3)
+end
+
+function Shop.placeCentersOf(p, p2: number, p3: number)
+	if (p.cells or 1) % 2 ~= 0 then
+		local placeCell, v = Shop.placeCellOf(p2, p3)
+		return { Vector2.new(placeCell, v) }
+	end
+
+	local placeCell = Shop.placeCell
+	local placeCell2, v = Shop.placeCellOf(p2, p3)
+	local vector2s = {}
+
+	for _, v2 in { -0.5, 0.5 } do
+		for _, v3 in { -0.5, 0.5 } do
+			table.insert(vector2s, Vector2.new(placeCell2 + v2 * placeCell, v + v3 * placeCell))
+		end
+	end
+
+	table.sort(vector2s, function(a, b): boolean
+		local v2 = (a.X - p2) ^ 2 + (a.Y - p3) ^ 2
+		local v3 = (b.X - p2) ^ 2 + (b.Y - p3) ^ 2
+
+		if v2 ~= v3 then
+			return v2 < v3
+		end
+
+		if a.X == b.X then
+			return a.Y < b.Y
+		end
+
+		return a.X < b.X
+	end)
+
+	return vector2s
 end
 
 function Shop.coveredCells(p, p2: number, p3: number)

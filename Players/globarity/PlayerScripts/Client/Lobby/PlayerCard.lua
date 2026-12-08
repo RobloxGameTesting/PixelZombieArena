@@ -32,11 +32,11 @@ local font = Style.font
 local color2 = Color3.new(1, 1, 1)
 local touch = Kit.isTouch()
 
-local vector2 = Vector2.new(250, 242)
+local vector2 = Vector2.new(300, 242)
 
 local v = Kit.WINDOW_HEADER + 8 + vector2.Y + 12
 local v2 = 10 + vector2.X + 10
-local v3 = 520 - v2 - 10 - 4
+local v3 = 570 - v2 - 10 - 4
 
 local v4 = { base = 686, min = 0.48, max = 1 }
 local v5 = { base = 824, min = 0.75, max = 1.6 }
@@ -88,7 +88,7 @@ function PlayerCard:build()
 		OnClose = function()
 			self:close()
 		end,
-		Size = Vector2.new(520, v),
+		Size = Vector2.new(570, v),
 		BackgroundTransparency = 0,
 		Visible = false,
 		Parent = v7
@@ -166,9 +166,9 @@ function PlayerCard:build()
 	end
 
 	self.stage = v9
-	Kit.stand(v9, UDim.new(0.5, 0), UDim.new(1, -46), 150, Color3.fromRGB(255, 220, 140))
+	Kit.stand(v9, UDim.new(0.5, 18), UDim.new(1, -46), 150, Color3.fromRGB(255, 220, 140))
 	self.stand = Create("Frame", {
-		Position = UDim2.new(0.5, 0, 1, -46),
+		Position = UDim2.new(0.5, 18, 1, -46),
 		Size = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
 		ZIndex = 2,
@@ -977,7 +977,7 @@ function PlayerCard:refreshName()
 		Kit.setIcon(self.medal, v7.icon)
 	end
 
-	local v8 = 436
+	local v8 = 486
 
 	if self.friendIcon then
 		v8 -= FriendIcon.size().X + 10

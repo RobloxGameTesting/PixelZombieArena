@@ -81,9 +81,9 @@ FirstWeek.days = {
 	{
 		{
 			id = "5-1",
-			text = "Upgrade your skills 2 times",
+			text = "Upgrade a skill",
 			stat = "skillUpgrade",
-			goal = 2,
+			goal = 1,
 			reward = { money = 1500 }
 		},
 		{

@@ -17,21 +17,25 @@ Season.crateSwapMoney = 6000
 
 Season.freeCrateSwapMoney = 3000
 Season.tierRefund = 5000
+
+Season.crateFromSeason = 3
+
+Season.freeCratesAt = 1796515200
 Season.premiumRefund = 50000
 
-local function money(amount: number)
-	return { kind = "money", amount = amount }
+local function money(bonusCrateMoney: number) -- 1 equivalent call inferred from this helper
+	return { kind = "money", amount = bonusCrateMoney }
 end
 
 local function revives(amount: number)
 	return { kind = "revives", amount = amount }
 end
 
-local function boost(amount: number) -- 33 equivalent calls inferred from this helper
+local function boost(amount: number) -- 34 equivalent calls inferred from this helper
 	return { kind = "boost", amount = amount }
 end
 
-local function crate(value: string?, value2: number?)
+local function crate(value: string?, value2: number?) -- 1 equivalent call inferred from this helper
 	return {
 		kind = "crate",
 		series = value or "Necro",
@@ -50,6 +54,19 @@ local function egg(p: string, value: number?) -- 12 equivalent calls inferred fr
 		amount = value or 1
 	}
 end
+
+Season.bonusEvery = 2100
+Season.bonusMax = 60
+Season.bonusCycle = {
+	{ kind = "money", amount = 3000 },
+	boost(1), -- inferred equivalent call
+	{ kind = "money", amount = 3000 },
+	{ kind = "revives", amount = 1 },
+	{ kind = "money", amount = 5000 }
+}
+Season.bonusCrateEvery = 10
+Season.bonusCrates = 3
+Season.bonusCrateMoney = 10000
 
 local function dojo(value: number?)
 	return {
@@ -766,9 +783,13 @@ function Season.eggShown(p)
 	return v.on() and v.eggOf(p.key) ~= nil
 end
 
-function Season.rewardsOf(p, p2: number, p3: string, flag: boolean?)
+function Season.rewardsOf(p, p2: number, p3: string, flag: boolean?, p4: number?)
 	local tier = p.tiers[p2]
 	local v2 = not tier and {} or tier[p3]
+
+	if p3 == "free" and flag and not (p4 and p2 < p4) then
+		flag = false
+	end
 
 	if not (flag or tier and tier.eggs) then
 		return v2
@@ -873,6 +894,61 @@ function Season.passedPremium(p, p2: number, flag: boolean?)
 	return result
 end
 
+function Season:crateSeriesOf()
+	if self.crateSeries ~= nil then
+		return self.crateSeries or nil
+	end
+
+	self.crateSeries = false
+
+	for i = 1, Season.maxTier do
+		for _, v3 in { "free", "premium" } do
+			for _, v4 in self.tiers[i][v3] do
+				if v4.kind ~= "crate" or self.crateSeries then
+					continue
+				end
+
+				self.crateSeries = v4.series
+			end
+		end
+	end
+
+	return self.crateSeries or nil
+end
+
+function Season.bonusReward(p, p2: number, p3: number)
+	if p2 % Season.bonusCrateEvery ~= 0 then
+		return Season.bonusCycle[(p2 - 1) % #Season.bonusCycle + 1]
+	end
+
+	local crateSeries = Season.crateSeriesOf(p)
+
+	if crateSeries and p3 < Season.bonusCrates then
+		return crate(crateSeries) -- inferred equivalent call
+	end
+
+	return money(Season.bonusCrateMoney) -- inferred equivalent call
+end
+
+function Season.bonusReached(p)
+	return (math.min((typeof(p.over) ~= "number" and 0 or p.over) // Season.bonusEvery, Season.bonusMax))
+end
+
+function Season.bonusReady(p)
+	local v3 = typeof(p.overGot) ~= "number" and 0 or p.overGot
+	return (math.max(0, Season.bonusReached(p) - v3))
+end
+
+function Season.bonusProgress(p)
+	local v3 = typeof(p.over) ~= "number" and 0 or p.over
+
+	if Season.bonusReached(p) >= Season.bonusMax then
+		return Season.bonusEvery, Season.bonusEvery
+	end
+
+	return v3 % Season.bonusEvery, Season.bonusEvery
+end
+
 function Season.claimableCount(data, p: string?)
 	local v3 = data and Season.byId[data.id]
 
@@ -896,7 +972,7 @@ function Season.claimableCount(data, p: string?)
 		count += 1
 	end
 
-	return count
+	return count + Season.bonusReady(data)
 end
 
 return Season

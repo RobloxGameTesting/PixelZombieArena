@@ -209,274 +209,291 @@ function Bullets:hitPop(p, p2: number, p3: number)
 	pixel.fx:play(hitPops[math.random(#hitPops)], p2, p3)
 end
 
+local v2 = false
 function Bullets:spawn(p: number, p2: number, angle: number, gun, p3, p4: number?, p5: number?, p6: number?, value: number?, p7: number?, tag)
-	local bolt = gun.bolt == true
-	local orb = gun.orb == true
-	local v2 = GunFeel.of(gun)
-	local hitColor
+	if
+		p == p
+		and p2 == p2
+		and angle == angle
+		and math.abs(p) < 1e999
+		and math.abs(p2) < 1e999
+		and math.abs(angle) < 1e999
+	then
+		local bolt = gun.bolt == true
+		local orb = gun.orb == true
+		local v3 = GunFeel.of(gun)
+		local hitColor
 
-	if p3 then
-		hitColor = color4
-	elseif v2.impact.color then
-		hitColor = v2.impact.color
-	elseif gun.burnDps then
-		hitColor = color6
-	else
-		hitColor = if bolt then color12 else color
-	end
-
-	local pierce = gun.pierce + (not p3 and 0 or p3.pierce)
-	local set = {}
-	local hits = 0
-	local bodyLift
-
-	if value and self.matchView.pixel then
-		bodyLift = value
-	end
-
-	if typeof(tag) == "table" and tag.skipView ~= nil then
-		set[tag.skipView] = true
-	elseif tag == nil and gun.skipOrigin then
-		local enemies = self.matchView.enemies
-		local v3
-
-		if bodyLift then
-			v3 = enemies:findTouchingBody(p, p2, bodyLift, gun.bulletRadius, set)
+		if p3 then
+			hitColor = color4
+		elseif v3.impact.color then
+			hitColor = v3.impact.color
+		elseif gun.burnDps then
+			hitColor = color6
 		else
-			v3 = enemies:findTouching(p, p2 + (value or 0), gun.bulletRadius, set)
+			hitColor = if bolt then color12 else color
 		end
 
-		if v3 then
-			set[v3] = true
+		local pierce = gun.pierce + (not p3 and 0 or p3.pierce)
+		local set = {}
+		local hits = 0
+		local bodyLift
+
+		if value and self.matchView.pixel then
+			bodyLift = value
 		end
-	end
 
-	if p5 and p6 then
-		local v3
-
-		if not gun.ghost then
+		if typeof(tag) == "table" and tag.skipView ~= nil then
+			set[tag.skipView] = true
+		elseif tag == nil and gun.skipOrigin then
+			local enemies = self.matchView.enemies
 			local v4
-			v3, v4 = muzzleWall(self.matchView.geometry, p5, p6, p, p2 + (value or 0))
 
-			if v3 then
-				p2 = v4 - (value or 0)
-				p = v3
+			if bodyLift then
+				v4 = enemies:findTouchingBody(p, p2, bodyLift, gun.bulletRadius, set)
+			else
+				v4 = enemies:findTouching(p, p2 + (value or 0), gun.bulletRadius, set)
+			end
+
+			if v4 then
+				set[v4] = true
 			end
 		end
 
-		local v4
-		v4, pierce, hits = self:pointBlank(p5, p6, p, p2 + (value or 0), gun, pierce, set, hitColor, bodyLift, tag)
+		if p5 and p6 then
+			local v4
 
-		if v4 then
-			if v3 then
-				self.matchView.effects:sparks(p, p2, angle + 3.141592653589793, color2, 2)
+			if not gun.ghost then
 				local v5
+				v4, v5 = muzzleWall(self.matchView.geometry, p5, p6, p, p2 + (value or 0))
 
-				if self.matchView.juice then
-					v5 = self.matchView:juice()
+				if v4 then
+					p2 = v5 - (value or 0)
+					p = v4
 				end
+			end
 
-				if v5 then
-					v5:wallHit(p, p2, angle, p7 ~= nil and p7 == self.matchView.slot)
+			local v5
+			v5, pierce, hits = self:pointBlank(p5, p6, p, p2 + (value or 0), gun, pierce, set, hitColor, bodyLift, tag)
+
+			if v5 then
+				if v4 then
+					self.matchView.effects:sparks(p, p2, angle + 3.141592653589793, color2, 2)
+					local v6
+
+					if self.matchView.juice then
+						v6 = self.matchView:juice()
+					end
+
+					if v6 then
+						v6:wallHit(p, p2, angle, p7 ~= nil and p7 == self.matchView.slot)
+					end
+
+					if tag ~= nil and self.onEnd then
+						self.onEnd(tag, p, p2 + (value or 0), "wall")
+					end
+
+					return
 				end
-
+			else
 				if tag ~= nil and self.onEnd then
-					self.onEnd(tag, p, p2 + (value or 0), "wall")
+					self.onEnd(tag, p, p2 + (value or 0), nil)
 				end
 
 				return
 			end
+		end
+
+		local projectile = gun.projectile
+		local flag
+
+		if projectile and not IconAtlas.icons[projectile.icon] then
+			projectile = nil
+			flag = true
 		else
-			if tag ~= nil and self.onEnd then
-				self.onEnd(tag, p, p2 + (value or 0), nil)
+			flag = false
+		end
+
+		local pool
+
+		if projectile then
+			pool = self:spritePool(projectile.icon)
+		else
+			pool = if bolt or orb then self.boltPool else self.pool
+		end
+
+		local visual = pool:acquire()
+		local thickness = gun.bulletRadius * ((bolt or orb) and 2 or 1.3) * (p3 and 1.35 or 1)
+
+		if flag then
+			thickness = math.min(thickness, 10)
+		end
+
+		if projectile then
+			visual.Size = UDim2.fromOffset(projectile.size, projectile.size)
+		else
+			visual.Size = UDim2.fromOffset(2, thickness)
+			local backgroundColor = if p3 then color3 else gun.color
+			visual.BackgroundColor3 = backgroundColor
+		end
+
+		visual.Rotation = math.deg(angle)
+		placeVisual(visual, p, p2, math.cos(angle), math.sin(angle), projectile and 0 or 2) -- inferred equivalent call
+
+		local v4 = gun.trail == "soul"
+		local trailEvery = nil
+		local trailColor = nil
+		local trailPuff = false
+
+		if v3.tracer.kind == "flare" then
+			trailColor = color7
+			trailEvery = 45
+		elseif gun.trail ~= "none" then
+			if gun.trail == "plasma" then
+				trailColor = v3.impact.color or gun.color
+				trailEvery = 26
+			elseif projectile and v4 then
+				trailColor = color9
+				trailEvery = 34
+				trailPuff = true
+			elseif projectile then
+				trailColor = color5
+				trailEvery = 26
+			elseif v4 then
+				trailColor = color8
+				trailEvery = 34
+			elseif gun.trail == "bone" then
+				trailColor = color10
+				trailEvery = 22
 			end
-
-			return
 		end
-	end
 
-	local projectile = gun.projectile
-	local flag
-
-	if projectile and not IconAtlas.icons[projectile.icon] then
-		projectile = nil
-		flag = true
-	else
-		flag = false
-	end
-
-	local pool
-
-	if projectile then
-		pool = self:spritePool(projectile.icon)
-	else
-		pool = if bolt or orb then self.boltPool else self.pool
-	end
-
-	local visual = pool:acquire()
-	local thickness = gun.bulletRadius * ((bolt or orb) and 2 or 1.3) * (p3 and 1.35 or 1)
-
-	if flag then
-		thickness = math.min(thickness, 10)
-	end
-
-	if projectile then
-		visual.Size = UDim2.fromOffset(projectile.size, projectile.size)
-	else
-		visual.Size = UDim2.fromOffset(2, thickness)
-		local backgroundColor = if p3 then color3 else gun.color
-		visual.BackgroundColor3 = backgroundColor
-	end
-
-	visual.Rotation = math.deg(angle)
-	placeVisual(visual, p, p2, math.cos(angle), math.sin(angle), projectile and 0 or 2) -- inferred equivalent call
-
-	local v3 = gun.trail == "soul"
-	local trailEvery = nil
-	local trailColor = nil
-	local trailPuff = false
-
-	if v2.tracer.kind == "flare" then
-		trailColor = color7
-		trailEvery = 45
-	elseif gun.trail ~= "none" then
-		if gun.trail == "plasma" then
-			trailColor = v2.impact.color or gun.color
-			trailEvery = 26
-		elseif projectile and v3 then
-			trailColor = color9
-			trailEvery = 34
-			trailPuff = true
-		elseif projectile then
-			trailColor = color5
-			trailEvery = 26
-		elseif v3 then
-			trailColor = color8
-			trailEvery = 34
-		elseif gun.trail == "bone" then
-			trailColor = color10
-			trailEvery = 22
+		if gun.element and trailEvery then
+			trailColor = gun.bulletColor
 		end
-	end
 
-	if gun.element and trailEvery then
-		trailColor = gun.bulletColor
-	end
+		local v5
 
-	local v4
+		if gun.returning == true then
+			v5 = p7 ~= nil
+		else
+			v5 = false
+		end
 
-	if gun.returning == true then
-		v4 = p7 ~= nil
+		if v5 then
+			self.returning += 1
+		end
+
+		local list = self.list
+		local v6 = {}
+		v6.x = p
+		v6.y = p2
+		v6.angle = angle
+		v6.directionX = math.cos(angle)
+		v6.directionY = math.sin(angle)
+		local speed
+
+		if value then
+			speed = Guns.bulletSpeed(gun)
+		else
+			speed = gun.speed
+		end
+
+		v6.speed = speed
+		v6.lift = value or 0
+		v6.bodyLift = bodyLift
+		local travel
+
+		if p4 then
+			travel = math.min(gun.range, p4)
+		else
+			travel = gun.range
+		end
+
+		v6.travel = travel
+		v6.pierce = pierce
+		v6.radius = gun.bulletRadius
+		v6.gold = p3 ~= nil
+		v6.ding = p3 ~= nil and p3.ding == true
+		v6.hits = hits
+		v6.hit = set
+		v6.visual = visual
+		v6.pool = pool
+
+		v6.fullLength = projectile and 0 or v3.tracer.length or math.clamp(gun.speed * 0.034, 34, 60)
+		v6.length = projectile and 0 or 2
+		v6.traveled = 0
+		v6.thickness = thickness
+		v6.hitColor = hitColor
+		v6.ghost = gun.ghost == true
+		v6.stopAtBoss = gun.burstRadius ~= nil
+		v6.turnOnBoss = gun.turnOnBoss == true
+		v6.trailEvery = trailEvery
+		v6.trailColor = trailColor
+		v6.trailPuff = trailPuff
+		local trailLeft
+
+		if trailEvery then
+			trailLeft = trailEvery * 0.5
+		end
+
+		v6.trailLeft = trailLeft
+		local spin
+
+		if projectile and projectile.spin then
+			spin = projectile.spin
+		end
+
+		v6.spin = spin
+		v6.rotation = math.deg(angle)
+
+		v6.homing = gun.homing and {
+			range = gun.homingRange or 200,
+			cone = math.cos((math.rad(gun.homing.cone / 2))),
+			turn = math.rad(gun.homing.turn)
+		} or nil
+
+		v6.target = nil
+		v6.seekTimer = 0
+
+		v6.gun = gun
+		local stick
+
+		if (gun.stick or gun.popRadius) and gun.projectile then
+			stick = gun.projectile.icon
+		end
+
+		v6.stick = stick
+		v6.pop = gun.popRadius ~= nil and gun.projectile ~= nil and gun.popLook == nil
+		local owner
+
+		if v5 then
+			owner = p7
+		end
+
+		v6.owner = owner
+		local chainOwner
+
+		if gun.chained then
+			chainOwner = p7
+		end
+
+		v6.chainOwner = chainOwner
+		v6.back = false
+		v6.life = 0
+		v6.pierceStart = gun.pierce + (not p3 and 0 or p3.pierce)
+		v6.tag = tag
+
+		v6.mine = p7 ~= nil and p7 == self.matchView.slot and value ~= nil
+		table.insert(list, v6)
 	else
-		v4 = false
+		if not v2 then
+			v2 = true
+			warn(`[Bullets] skipped a shot with a bad number: gun {gun.id or gun.name or "?"} x {p} y {p2} angle {angle} | ` .. debug.traceback(nil, 2))
+		end
+
+		return nil
 	end
-
-	if v4 then
-		self.returning += 1
-	end
-
-	local list = self.list
-	local v5 = {}
-	v5.x = p
-	v5.y = p2
-	v5.angle = angle
-	v5.directionX = math.cos(angle)
-	v5.directionY = math.sin(angle)
-	local speed
-
-	if value then
-		speed = Guns.bulletSpeed(gun)
-	else
-		speed = gun.speed
-	end
-
-	v5.speed = speed
-	v5.lift = value or 0
-	v5.bodyLift = bodyLift
-	local travel
-
-	if p4 then
-		travel = math.min(gun.range, p4)
-	else
-		travel = gun.range
-	end
-
-	v5.travel = travel
-	v5.pierce = pierce
-	v5.radius = gun.bulletRadius
-	v5.gold = p3 ~= nil
-	v5.ding = p3 ~= nil and p3.ding == true
-	v5.hits = hits
-	v5.hit = set
-	v5.visual = visual
-	v5.pool = pool
-
-	v5.fullLength = projectile and 0 or v2.tracer.length or math.clamp(gun.speed * 0.034, 34, 60)
-	v5.length = projectile and 0 or 2
-	v5.traveled = 0
-	v5.thickness = thickness
-	v5.hitColor = hitColor
-	v5.ghost = gun.ghost == true
-	v5.stopAtBoss = gun.burstRadius ~= nil
-	v5.turnOnBoss = gun.turnOnBoss == true
-	v5.trailEvery = trailEvery
-	v5.trailColor = trailColor
-	v5.trailPuff = trailPuff
-	local trailLeft
-
-	if trailEvery then
-		trailLeft = trailEvery * 0.5
-	end
-
-	v5.trailLeft = trailLeft
-	local spin
-
-	if projectile and projectile.spin then
-		spin = projectile.spin
-	end
-
-	v5.spin = spin
-	v5.rotation = math.deg(angle)
-
-	v5.homing = gun.homing and {
-		range = gun.homingRange or 200,
-		cone = math.cos((math.rad(gun.homing.cone / 2))),
-		turn = math.rad(gun.homing.turn)
-	} or nil
-
-	v5.target = nil
-	v5.seekTimer = 0
-
-	v5.gun = gun
-	local stick
-
-	if (gun.stick or gun.popRadius) and gun.projectile then
-		stick = gun.projectile.icon
-	end
-
-	v5.stick = stick
-	v5.pop = gun.popRadius ~= nil and gun.projectile ~= nil and gun.popLook == nil
-	local owner
-
-	if v4 then
-		owner = p7
-	end
-
-	v5.owner = owner
-	local chainOwner
-
-	if gun.chained then
-		chainOwner = p7
-	end
-
-	v5.chainOwner = chainOwner
-	v5.back = false
-	v5.life = 0
-	v5.pierceStart = gun.pierce + (not p3 and 0 or p3.pierce)
-	v5.tag = tag
-
-	v5.mine = p7 ~= nil and p7 == self.matchView.slot and value ~= nil
-	table.insert(list, v5)
 end
 
 function Bullets:turnBack(state, p: number, p2: number)
@@ -491,40 +508,40 @@ function Bullets:turnBack(state, p: number, p2: number)
 	table.clear(state.hit)
 end
 
-local v2 = {}
+local v3 = {}
 function Bullets:seekTarget(data)
 	local homing = data.homing
-	local v3 = data.y + data.lift
-	local v4 = 1e999
-	local v5 = nil
+	local v4 = data.y + data.lift
+	local v5 = 1e999
+	local v6 = nil
 
-	for i = 1, self.matchView.enemies:findNear(data.x, v3, homing.range, v2) do
-		local v6 = v2[i]
+	for i = 1, self.matchView.enemies:findNear(data.x, v4, homing.range, v3) do
+		local v7 = v3[i]
 
-		if data.hit[v6] then
+		if data.hit[v7] then
 			continue
 		end
 
-		local v7 = v6.x - data.x
-		local v8 = v6.y - v3
-		local v9 = math.sqrt(v7 * v7 + v8 * v8)
-		local v10 = not (v9 > 0.001) and 1 or (v7 * data.directionX + v8 * data.directionY) / v9
+		local v8 = v7.x - data.x
+		local v9 = v7.y - v4
+		local v10 = math.sqrt(v8 * v8 + v9 * v9)
+		local v11 = not (v10 > 0.001) and 1 or (v8 * data.directionX + v9 * data.directionY) / v10
 
-		if not (homing.cone <= v10) then
+		if not (homing.cone <= v11) then
 			continue
 		end
 
-		local v11 = v9 * (2 - v10)
+		local v12 = v10 * (2 - v11)
 
-		if not (v11 < v4) then
+		if not (v12 < v5) then
 			continue
 		end
 
-		v5 = v6
-		v4 = v11
+		v6 = v7
+		v5 = v12
 	end
 
-	return v5
+	return v6
 end
 
 function Bullets:steer(state, p: number)
@@ -532,13 +549,13 @@ function Bullets:steer(state, p: number)
 	local target = state.target
 
 	if target then
-		local v3 = target.x - state.x
-		local v4 = target.y - (state.y + state.lift)
+		local v4 = target.x - state.x
+		local v5 = target.y - (state.y + state.lift)
 
 		if
 			self.matchView.enemies.views[target.id] ~= target
 			or state.hit[target]
-			or v3 * v3 + v4 * v4 > (homing.range * 1.3) ^ 2
+			or v4 * v4 + v5 * v5 > (homing.range * 1.3) ^ 2
 		then
 			state.target = nil
 			target = nil
@@ -561,18 +578,18 @@ function Bullets:steer(state, p: number)
 		end
 	end
 
-	local v3 = math.atan2(state.directionY, state.directionX)
-	local v4 = math.clamp(
-		(math.atan2(target.y - (state.y + state.lift), target.x - state.x) - v3 + 3.141592653589793) % 6.283185307179586 - 3.141592653589793,
+	local v4 = math.atan2(state.directionY, state.directionX)
+	local v5 = math.clamp(
+		(math.atan2(target.y - (state.y + state.lift), target.x - state.x) - v4 + 3.141592653589793) % 6.283185307179586 - 3.141592653589793,
 		-homing.turn * p,
 		homing.turn * p
 	)
 
-	if math.abs(v4) < 0.0001 then
+	if math.abs(v5) < 0.0001 then
 		return
 	end
 
-	local angle = v3 + v4
+	local angle = v4 + v5
 	state.angle = angle
 	local directionX = math.cos(angle)
 	local directionY = math.sin(angle)
@@ -583,30 +600,30 @@ end
 
 function Bullets.endNear(p, p2: number, p3: number, p4: number)
 	local list = p.list
-	local v3 = p4 * p4
-	local v4 = nil
+	local v4 = p4 * p4
+	local v5 = nil
 
 	for k, item in list do
 		if not item.stopAtBoss then
 			continue
 		end
 
-		local v5 = item.x - p2
-		local v6 = item.y + item.lift - p3
-		local v7 = v5 * v5 + v6 * v6
+		local v6 = item.x - p2
+		local v7 = item.y + item.lift - p3
+		local v8 = v6 * v6 + v7 * v7
 
-		if not (v7 <= v3) then
+		if not (v8 <= v4) then
 			continue
 		end
 
-		v4 = k
-		v3 = v7
+		v5 = k
+		v4 = v8
 	end
 
-	if v4 then
-		local item = list[v4]
+	if v5 then
+		local item = list[v5]
 		item.pool:release(item.visual)
-		list[v4] = list[#list]
+		list[v5] = list[#list]
 		list[#list] = nil
 	end
 end
@@ -616,96 +633,96 @@ function Bullets:update(p: number)
 	local enemies = matchView.enemies
 	local geometry = matchView.geometry
 	local effects = matchView.effects
-	local v3
+	local v4
 
 	if matchView.juice then
-		v3 = matchView:juice()
+		v4 = matchView:juice()
 	end
 
 	local deep = LowEnd.deep()
 	local view = matchView.view
-	local visibleSize, v4 = view:getVisibleSize()
+	local visibleSize, v5 = view:getVisibleSize()
 	local cameraX = view.cameraX
 	local cameraY = view.cameraY
-	local v5 = visibleSize / 2 + 120
-	local v6 = v4 / 2 + 120
+	local v6 = visibleSize / 2 + 120
+	local v7 = v5 / 2 + 120
 	local list = self.list
-	local v7 = 1
+	local v8 = 1
 
-	while v7 <= #list do
-		local item = list[v7]
+	while v8 <= #list do
+		local item = list[v8]
 
 		if item.homing then
 			self:steer(item, p)
 		end
 
-		local v8 = false
+		local v9 = false
 
 		if item.owner then
 			item.life += p
 
 			if item.back then
-				local shooterPosition, v9 = matchView:shooterPosition(item.owner)
+				local shooterPosition, v10 = matchView:shooterPosition(item.owner)
 
 				if shooterPosition then
-					local v10 = shooterPosition - item.x
-					local v11 = v9 - item.lift - item.y
-					local v12 = math.sqrt(v10 * v10 + v11 * v11)
+					local v11 = shooterPosition - item.x
+					local v12 = v10 - item.lift - item.y
+					local v13 = math.sqrt(v11 * v11 + v12 * v12)
 
-					if item.life >= 1.5 or v12 <= 20 + item.speed * p then
-						v8 = true
-					elseif v12 > 0.001 then
-						local directionX = v10 / v12
-						local directionY = v11 / v12
+					if item.life >= 1.5 or v13 <= 20 + item.speed * p then
+						v9 = true
+					elseif v13 > 0.001 then
+						local directionX = v11 / v13
+						local directionY = v12 / v13
 						item.directionX = directionX
 						item.directionY = directionY
-						item.angle = math.atan2(v11, v10)
+						item.angle = math.atan2(v12, v11)
 					end
 				else
-					v8 = true
+					v9 = true
 				end
 			end
 		end
 
-		local v9 = v8 and 0 or math.min(item.speed * p, item.travel)
-		item.travel -= v9
-		local v10 = v8 and 0 or math.max(1, (math.ceil(v9 / 12)))
-		local v11 = not (v10 > 0) and 0 or v9 / v10
-		local v12 = not v8
-		local v13 = nil
+		local v10 = v9 and 0 or math.min(item.speed * p, item.travel)
+		item.travel -= v10
+		local v11 = v9 and 0 or math.max(1, (math.ceil(v10 / 12)))
+		local v12 = not (v11 > 0) and 0 or v10 / v11
+		local v13 = not v9
+		local v14 = nil
 
-		local v14 = item.x - cameraX
-		local v15 = item.y - cameraY
+		local v15 = item.x - cameraX
+		local v16 = item.y - cameraY
 
 		if
 			not item.owner
-			and (v5 < math.abs(v14) or v6 < math.abs(v15))
-			and v14 * item.directionX + v15 * item.directionY > 0
+			and (v6 < math.abs(v15) or v7 < math.abs(v16))
+			and v15 * item.directionX + v16 * item.directionY > 0
 		then
-			v10 = 0
-			v12 = false
+			v11 = 0
+			v13 = false
 		end
 
-		for _ = 1, v10 do
-			item.x += item.directionX * v11
-			item.y += item.directionY * v11
+		for _ = 1, v11 do
+			item.x += item.directionX * v12
+			item.y += item.directionY * v12
 
 			if item.ghost or not geometry:isSolid(item.x, item.y + item.lift) then
-				local v16
+				local v17
 
 				if item.bodyLift then
-					v16 = enemies:findTouchingBody(item.x, item.y, item.bodyLift, item.radius, item.hit)
+					v17 = enemies:findTouchingBody(item.x, item.y, item.bodyLift, item.radius, item.hit)
 				else
-					v16 = enemies:findTouching(item.x, item.y + item.lift, item.radius, item.hit)
+					v17 = enemies:findTouching(item.x, item.y + item.lift, item.radius, item.hit)
 				end
 
-				if v16 then
-					item.hit[v16] = true
+				if v17 then
+					item.hit[v17] = true
 					item.hits += 1
 
-					if v3 and item.mine then
+					if v4 and item.mine then
 						effects:sparks(item.x, item.y, item.angle, item.hitColor, 6)
-						v3:hitSparks(item.x, item.y, item.angle, item.hitColor, item.gun.element ~= nil)
+						v4:hitSparks(item.x, item.y, item.angle, item.hitColor, item.gun.element ~= nil)
 					else
 						effects:sparks(item.x, item.y, item.angle, item.hitColor, deep and not item.mine and 1 or 3)
 					end
@@ -728,22 +745,22 @@ function Bullets:update(p: number)
 					end
 
 					if item.pop then
-						matchView.dojo:kunaiHit(v16, item.x, item.y, item.angle, item.gun)
+						matchView.dojo:kunaiHit(v17, item.x, item.y, item.angle, item.gun)
 					end
 
 					if item.tag ~= nil and self.onHit then
-						self.onHit(item.tag, v16, item.x, item.y + item.lift)
+						self.onHit(item.tag, v17, item.x, item.y + item.lift)
 					end
 
 					item.pierce -= 1
 
-					if item.turnOnBoss and v16.def.boss and item.owner and not item.back then
+					if item.turnOnBoss and v17.def.boss and item.owner and not item.back then
 						self:turnBack(item, item.x, item.y)
 						break
 					end
 
-					if item.pierce < 0 or item.stopAtBoss and v16.def.boss then
-						v12 = false
+					if item.pierce < 0 or item.stopAtBoss and v17.def.boss then
+						v13 = false
 						break
 					end
 				end
@@ -753,36 +770,36 @@ function Bullets:update(p: number)
 					item.y,
 					item.angle + 3.141592653589793,
 					color2,
-					v3 and item.mine and 6 or deep and not item.mine and 1 or 2
+					v4 and item.mine and 6 or deep and not item.mine and 1 or 2
 				)
 
-				if v3 then
-					v3:wallHit(item.x, item.y, item.angle, item.mine)
+				if v4 then
+					v4:wallHit(item.x, item.y, item.angle, item.mine)
 				end
 
 				if item.owner then
-					self:turnBack(item, item.x - item.directionX * v11, item.y - item.directionY * v11)
+					self:turnBack(item, item.x - item.directionX * v12, item.y - item.directionY * v12)
 					break
 				end
 
-				v12 = false
-				v13 = "wall"
+				v13 = false
+				v14 = "wall"
 				break
 			end
 		end
 
-		if v12 and item.travel <= 0 then
+		if v13 and item.travel <= 0 then
 			if item.owner and not item.back then
 				self:turnBack(item, item.x, item.y)
 			else
-				v12 = false
-				v13 = "range"
+				v13 = false
+				v14 = "range"
 			end
 		end
 
-		if v12 then
+		if v13 then
 			local visual = item.visual
-			item.traveled += v9
+			item.traveled += v10
 
 			if item.length < item.fullLength then
 				item.length = math.min(item.fullLength, (math.max(2, item.traveled / 0.8)))
@@ -797,7 +814,7 @@ function Bullets:update(p: number)
 			end
 
 			if item.trailEvery then
-				item.trailLeft -= v9
+				item.trailLeft -= v10
 
 				if item.trailLeft <= 0 then
 					item.trailLeft += item.trailEvery
@@ -810,22 +827,22 @@ function Bullets:update(p: number)
 				end
 			end
 
-			v7 += 1
+			v8 += 1
 		else
-			local v16 = v13 == "range"
+			local v17 = v14 == "range"
 
-			if v13 and item.stick and (not v16 or geometry:isWalkable(item.x, item.y + item.lift)) then
+			if v14 and item.stick and (not v17 or geometry:isWalkable(item.x, item.y + item.lift)) then
 				local dojo = matchView.dojo
 				local x = item.x
-				local v17
+				local v18
 
-				if v16 then
-					v17 = item.y + item.lift
+				if v17 then
+					v18 = item.y + item.lift
 				else
-					v17 = item.y
+					v18 = item.y
 				end
 
-				dojo:stick(x, v17, item.angle, item.stick, v16)
+				dojo:stick(x, v18, item.angle, item.stick, v17)
 			end
 
 			if item.owner then
@@ -833,11 +850,11 @@ function Bullets:update(p: number)
 			end
 
 			if item.tag ~= nil and self.onEnd then
-				self.onEnd(item.tag, item.x, item.y + item.lift, v13)
+				self.onEnd(item.tag, item.x, item.y + item.lift, v14)
 			end
 
 			item.pool:release(item.visual)
-			list[v7] = list[#list]
+			list[v8] = list[#list]
 			list[#list] = nil
 		end
 	end

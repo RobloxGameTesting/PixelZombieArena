@@ -21,6 +21,8 @@ local AimAssist = require(script.Parent.AimAssist)
 local color = Color3.fromRGB(255, 80, 70)
 
 local color2 = Color3.new(1, 1, 1)
+
+local color3 = Color3.fromRGB(255, 226, 60)
 local _ = { from = 0.82, to = 1.12 }
 
 local LocalController = {}
@@ -564,12 +566,28 @@ function LocalController:showReticle(data)
 
 		Pool.show(reticle)
 		local reticleFlashing = os.clock() < (self.reticleFlashUntil or 0)
+		local reticleStyle = Settings.get("markColor") * 10 + Settings.get("markSize")
 
-		if reticleFlashing ~= self.reticleFlashing then
+		if reticleFlashing ~= self.reticleFlashing or reticleStyle ~= self.reticleStyle then
 			self.reticleFlashing = reticleFlashing
-			local v = reticleFlashing and 54 or 40
-			reticle.Size = UDim2.fromOffset(v, v)
-			local imageColor = if reticleFlashing then color2 else color
+			self.reticleStyle = reticleStyle
+			local v = Settings.mark()
+			local v2 = 40 * v.scale
+
+			if reticleFlashing then
+				v2 *= 1.35
+			end
+
+			local v3 = math.round(v2)
+			reticle.Size = UDim2.fromOffset(v3, v3)
+			local imageColor
+
+			if reticleFlashing then
+				imageColor = if v.white then color3 else color2
+			else
+				imageColor = v.color
+			end
+
 			reticle.ImageColor3 = imageColor
 		end
 

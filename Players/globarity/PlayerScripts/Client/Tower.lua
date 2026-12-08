@@ -179,6 +179,12 @@ local function block(parent, p: number, p2: number, p3: number, p4: number, back
 	return parent2
 end
 
+local count = 0
+function Tower:nextSeq()
+	count += 1
+	return count
+end
+
 function Tower.new(lobby, p: string, onExit, data)
 	local object = setmetatable({}, Tower)
 	local def = Towers.byId[p] or Towers.list[1]
@@ -375,6 +381,7 @@ function Tower.new(lobby, p: string, onExit, data)
 	object.best = data and data.best or 0
 	object.sendTimer = 0
 	object.clientState = Net.get("ClientState")
+	object.request = Net.get("Request")
 
 	for _, v17 in object.map.markers or {} do
 		if v17.kind == "G" then
@@ -419,6 +426,18 @@ end
 local v15 = { "log", "gift", "candy", "ice", "crystal" }
 local v16 = { ["="] = "", ["~"] = "_slick", x = "_crumble", ["^"] = "_bounce" }
 
+function Tower:isRestStep(p: number?): boolean
+	if not p or p <= 0 then
+		return false
+	end
+
+	if self.def.hard then
+		return p % TowerMap.HARD_REST == 0
+	end
+
+	return self.milestoneSteps[p] == true
+end
+
 function Tower:artRun(parent, p: string, p2: number, p3: number, p4: number)
 	local sprites = self.sprites
 	local map = self.map
@@ -435,13 +454,7 @@ function Tower:artRun(parent, p: string, p2: number, p3: number, p4: number)
 		for _ = 1, v20 do
 			table.insert(v19, "tower_perch")
 		end
-	elseif
-		p == "="
-		and v20 == 4
-		and map.rowStep
-		and self.milestoneSteps[map.rowStep[p4] or -1]
-		and sprites:get("tower_rest")
-	then
+	elseif p == "=" and v20 == 4 and map.rowStep and self:isRestStep(map.rowStep[p4]) and sprites:get("tower_rest") then
 		v19 = { "tower_rest" }
 	elseif
 		p == "="
@@ -487,6 +500,35 @@ function Tower:artRun(parent, p: string, p2: number, p3: number, p4: number)
 		for _, v22 in v19 do
 			if not sprites:get(v22) then
 				return nil
+			end
+		end
+	end
+
+	if self.def.hard then
+		local v21 = map.rowStep and map.rowStep[p4]
+
+		if not v21 then
+			if v17 then
+				v21 = (v17 - 1) * TowerMap.STEPS + 1
+			else
+				v21 = nil
+			end
+		end
+
+		local v22 = not v21 and 0 or math.clamp(v21 // 100, 0, 4)
+
+		for k, v23 in v19 do
+			local v24 = v23 .. "_hard"
+			local v25
+
+			if v22 > 0 then
+				v25 = `{v24}_h{v22}`
+			end
+
+			if v25 and sprites:get(v25) then
+				v19[k] = v25
+			elseif sprites:get(v24) then
+				v19[k] = v24
 			end
 		end
 	end
@@ -586,9 +628,9 @@ function Tower:drawGround(parent)
 
 	local cols = map.cols
 	local sprites = self.sprites
-	local towerBaseM = sprites:get("tower_base_m")
+	local art = self:art("tower_base_m")
 
-	if towerBaseM then
+	if art then
 		local v17 = -20 * tile
 		local v18 = tile * 12 / 15
 		local v19 = (cols + 40) * tile
@@ -606,20 +648,43 @@ function Tower:drawGround(parent)
 		towerFloor.Name = "TowerFloor"
 
 		for i = -19, cols + 20 do
-			sprites:apply(Sprites.slot(towerFloor, 1), towerBaseM, 1, false, 1, (i - 1) * 15, 0)
+			sprites:apply(Sprites.slot(towerFloor, 1), art, 1, false, 1, (i - 1) * 15, 0)
 		end
 	else
 		block(parent, 0, 0, cols * tile, tile * 6, v14.wall, v14.plankTop)
 	end
 
-	local towerGround = self.sprites:get("tower_ground")
+	local art2 = self:art("tower_ground")
 
-	if towerGround then
+	if art2 then
 		local towerGroundArt = self.sprites:holder(parent, 0)
 		towerGroundArt.Name = "TowerGroundArt"
 		towerGroundArt.Position = UDim2.fromScale(map.cols * tile / 2, 0)
-		self.sprites:apply(Sprites.slot(towerGroundArt, 1), towerGround, 1)
+		self.sprites:apply(Sprites.slot(towerGroundArt, 1), art2, 1)
 	end
+
+	local towerHardSign
+
+	if self.def.hard then
+		towerHardSign = sprites:get("tower_hard_sign")
+	end
+
+	if towerHardSign then
+		local towerHardSign2 = sprites:holder(parent, 0)
+		towerHardSign2.Name = "TowerHardSign"
+		towerHardSign2.Position = UDim2.fromScale(map.cols * tile / 2 - 150 * sprites.unit, 0)
+		sprites:apply(Sprites.slot(towerHardSign2, 1), towerHardSign, 1)
+	end
+end
+
+function Tower:art(p: string)
+	local v17 = self.def.hard and self.sprites:get(p .. "_hard")
+
+	if v17 then
+		return v17
+	end
+
+	return self.sprites:get(p)
 end
 
 function Tower:createBoard(parent)
@@ -693,17 +758,21 @@ function Tower:createBoard(parent)
 		end
 	})
 
-	self.board:setData(self.lobby:leaderboardData("tower"))
+	self.board:setData(self.lobby:leaderboardData(self:boardId()))
 	self.boardAskedAt = -1e999
 end
 
-function Tower:openBoard()
-	self.lobby:openMenu("Leaderboard", "tower")
+function Tower:boardId(): string
+	return if self.def.hard then "towerHard" else "tower"
 end
 
-function Tower.setBoardData(p, p2)
-	if p.board then
-		p.board:setData(p2)
+function Tower:openBoard()
+	self.lobby:openMenu("Leaderboard", self:boardId())
+end
+
+function Tower:setBoardData(p, p2: string?)
+	if self.board and (p2 == nil or p2 == self:boardId()) then
+		self.board:setData(p)
 	end
 end
 
@@ -714,7 +783,7 @@ function Tower:updateBoard(p: number)
 
 	if p - self.boardAskedAt >= 60 then
 		self.boardAskedAt = p
-		self.lobby:requestLeaderboard("tower")
+		self.lobby:requestLeaderboard(self:boardId())
 	end
 
 	if p - (self.boardTickAt or -1e999) >= 1 then
@@ -825,7 +894,7 @@ function Tower:drawChunk(p: number)
 			continue
 		end
 
-		if not (step ~= self.def.topStep or not (step <= (self.best or 0))) then
+		if not ((step ~= self.def.topStep or not (step <= (self.best or 0))) and Towers.hasReward(v19)) then
 			continue
 		end
 
@@ -1081,25 +1150,27 @@ function Tower:updateChunks()
 	local v19 = cameraY + v17 * 3.4
 	TowerMap.ensure(map, (math.floor(v18 / tile)))
 
-	for k, chunk in map.chunks do
-		local v20 = (chunk.top - 1) * tile
-		local v21 = chunk.bottom * tile
-		local v22
+	local chunkRange, v20 = TowerMap.chunkRange(map, v18, v19)
 
-		if v18 <= v21 then
-			v22 = v20 <= v19
-		else
-			v22 = false
+	for i = chunkRange, v20 do
+		if not self.chunkViews[i] then
+			self:drawChunk(i)
+		end
+	end
+
+	for k in self.chunkViews do
+		local chunk = map.chunks[k]
+
+		if not (chunk and (k < chunkRange or v20 < k)) then
+			continue
 		end
 
-		if v22 and not self.chunkViews[k] then
-			self:drawChunk(k)
-		elseif not v22 and self.chunkViews[k] then
-			local v23 = math.min(math.abs(v20 - cameraY), (math.abs(v21 - cameraY)))
+		local v21 = (chunk.top - 1) * tile
+		local v22 = chunk.bottom * tile
+		local v23 = math.min(math.abs(v21 - cameraY), (math.abs(v22 - cameraY)))
 
-			if v17 * 2 * 3 < v23 then
-				self:dropChunk(k)
-			end
+		if v17 * 2 * 3 < v23 then
+			self:dropChunk(k)
 		end
 	end
 
@@ -1185,40 +1256,58 @@ function Tower:updateBounces(p: number)
 	end
 end
 
-function Tower:updateCrumbles(p: number)
+local v17 = { normal = 0, hard = 0.6 }
+local v18 = { normal = 0.9, hard = 0.55 }
+local v19 = { normal = 0.6, hard = 0.4 }
+function Tower:updateCrumbles(crackAt: number)
 	local map = self.map
+	local unit = self.sprites.unit
 
 	for k, chunkView in self.chunkViews do
 		local crumbleTime = map.chunks[k].crumbleTime or 0.8
 
 		for _, crumble in chunkView.crumbles do
-			local v17 = map.crumble[crumble.key]
+			local cracked = map.crumble[crumble.key]
 			local visible = true
-			local v18 = 0
+			local v20 = 0
 
-			if v17 then
-				local v19 = p - v17
+			if cracked then
+				local v21 = crackAt - cracked
 
-				if crumbleTime <= v19 and v19 < crumbleTime + 3 then
+				if crumbleTime <= v21 and v21 < crumbleTime + 3 then
 					visible = false
-				elseif v19 < crumbleTime then
-					v18 = math.sin(v19 * 60) * 1.5
+				elseif v21 < crumbleTime then
+					v20 = (math.floor(v21 * 16) % 2 == 0 and 1 or -1) * 1 * unit
+				end
+
+				if crumble.cracked ~= cracked then
+					crumble.cracked = cracked
+					local v22 = self.def.hard and "hard" or "normal"
+
+					if v21 < 0.25 and crackAt - (self.crackAt or -1e999) >= v17[v22] then
+						self.crackAt = crackAt
+						Sounds.play("IceShatter", v18[v22], 1.3)
+						Haptics.play("crack", v19[v22])
+					end
 				end
 			end
 
 			local frame = crumble.frame
 
 			if crumble.slots then
-				local art = v17 and p - v17 < crumbleTime and (p - v17 < crumbleTime / 2 and 2 or 3) or 1
+				local art = cracked
+					and crackAt - cracked < crumbleTime
+					and (crackAt - cracked < crumbleTime / 2 and 2 or 3)
+					or 1
 
 				if art ~= crumble.art then
 					crumble.art = art
 
 					for _, slot in crumble.slots do
-						local v19 = self.sprites:get(slot.name)
+						local v21 = self.sprites:get(slot.name)
 
-						if v19 then
-							self.sprites:apply(slot.slot, v19, math.min(art, #v19.frames), false, 1, slot.ox, 0)
+						if v21 then
+							self.sprites:apply(slot.slot, v21, math.min(art, #v21.frames), false, 1, slot.ox, 0)
 						end
 					end
 				end
@@ -1228,7 +1317,7 @@ function Tower:updateCrumbles(p: number)
 				frame.Visible = visible
 			end
 
-			local udim = UDim2.fromScale(crumble.x + v18, frame.Position.Y.Scale)
+			local udim = UDim2.fromScale(crumble.x + v20, frame.Position.Y.Scale)
 
 			if frame.Position ~= udim then
 				frame.Position = udim
@@ -1256,28 +1345,28 @@ function Tower:drawMarker(parent, data, p: number)
 		return
 	end
 
-	local v17 = x - p
-	local v18 = y - tile * 1.6
-	local v19 = p * 2
-	local v20 = tile * 1.6
+	local v20 = x - p
+	local v21 = y - tile * 1.6
+	local v22 = p * 2
+	local v23 = tile * 1.6
 	local pole = v14.pole
 	Create("Frame", {
-		Position = UDim2.fromScale(v17, v18),
-		Size = UDim2.fromScale(v19, v20),
+		Position = UDim2.fromScale(v20, v21),
+		Size = UDim2.fromScale(v22, v23),
 		BackgroundColor3 = pole,
 		BorderSizePixel = 0,
 		ZIndex = 4,
 		Parent = parent
 	})
 
-	local v21 = x + p
-	local v22 = y - tile * 1.6
-	local v23 = tile * 0.8
-	local v24 = tile * 0.5
+	local v24 = x + p
+	local v25 = y - tile * 1.6
+	local v26 = tile * 0.8
+	local v27 = tile * 0.5
 	local flag = v14.flag
 	Create("Frame", {
-		Position = UDim2.fromScale(v21, v22),
-		Size = UDim2.fromScale(v23, v24),
+		Position = UDim2.fromScale(v24, v25),
+		Size = UDim2.fromScale(v26, v27),
 		BackgroundColor3 = flag,
 		BorderSizePixel = 0,
 		ZIndex = 4,
@@ -1296,14 +1385,22 @@ function Tower:createHud(p)
 		onJump = function(flag: boolean)
 			self:jump(flag)
 		end,
+		checkpoints = self.def.checkpoints,
+		onCheckpoint = function(p2: number)
+			self:goCheckpoint(p2)
+		end,
 		onBoard = function()
 			self:openBoard()
 		end,
 		onCheer = function(_: number, p2: string)
-			local v17 = p2 == "top" and 1.8 or p2 == "hundred" and 1 or 0.6
-			self.cheerUntil = math.max(self.cheerUntil or 0, os.clock() + v17)
+			local v20 = p2 == "top" and 1.8 or p2 == "hundred" and 1 or 0.6
+			self.cheerUntil = math.max(self.cheerUntil or 0, os.clock() + v20)
 		end
 	})
+
+	if self.def.hard and self.hud.setHard then
+		self.hud:setHard(true)
+	end
 
 	if self.stacked then
 		self.hud:setSteps(self.step, self.best)
@@ -1363,14 +1460,25 @@ function Tower:requestLeave()
 	end)
 end
 
+function Tower:goCheckpoint(p: number)
+	local now = os.clock()
+
+	if self.leaving or now < (self.checkpointAt or 0) + 1 then
+		return
+	end
+
+	self.checkpointAt = now
+	Net.get("Request"):FireServer("TowerCheckpoint", p)
+end
+
 function Tower:bindInput()
 	table.insert(self.connections, UserInputService.InputBegan:Connect(function(input, gameProcessed: boolean)
-		if gameProcessed or not set[input.KeyCode] then
-			if not gameProcessed and input.KeyCode == Enum.KeyCode.E and self.boardNear then
-				self:openBoard()
-			end
-		else
+		if not gameProcessed and set[input.KeyCode] then
 			self.jumpQueued = true
+		elseif not gameProcessed and input.KeyCode == Enum.KeyCode.E and self.boardNear then
+			self:openBoard()
+		elseif not gameProcessed and input.KeyCode == Enum.KeyCode.C and self.hud.checkpointStep then
+			self:goCheckpoint(self.hud.checkpointStep)
 		end
 	end))
 
@@ -1385,6 +1493,14 @@ function Tower:bindInput()
 			self.hud:confirmLeave()
 		elseif p == Enum.KeyCode.ButtonY and padJumpHeld and not flag and self.boardNear then
 			self:openBoard()
+		elseif
+			p == Enum.KeyCode.ButtonY
+			and padJumpHeld
+			and not flag
+			and not Gamepad.isFocused()
+			and self.hud.checkpointStep
+		then
+			self:goCheckpoint(self.hud.checkpointStep)
 		end
 	end)
 	table.insert(self.connections, { Disconnect = disconnect })
@@ -1395,23 +1511,23 @@ function Tower:readTunables()
 		return
 	end
 
-	local v17 = {}
+	local v20 = {}
 
-	for _, v18 in v2 do
-		local v19 = workspace:GetAttribute(v18[1])
-		local v20 = v18[2]
+	for _, v21 in v2 do
+		local v22 = workspace:GetAttribute(v21[1])
+		local v23 = v21[2]
 		local params = self.params
 
-		if typeof(v19) ~= "number" or v19 ~= v19 or not (v19 >= 0) then
-			v19 = Platformer.defaults[v20]
+		if typeof(v22) ~= "number" or v22 ~= v22 or not (v22 >= 0) then
+			v22 = Platformer.defaults[v23]
 		end
 
-		params[v20] = v19
+		params[v23] = v22
 
-		table.insert(v17, string.format("%s %s", v18[3], (tostring(math.round(self.params[v20] * 100) / 100))))
+		table.insert(v20, string.format("%s %s", v21[3], (tostring(math.round(self.params[v23] * 100) / 100))))
 	end
 
-	local text = table.concat(v17, " · ") .. "  (workspace Tower*)"
+	local text = table.concat(v20, " · ") .. "  (workspace Tower*)"
 
 	if self.tuneLabel and self.tuneLabel.Text ~= text then
 		self.tuneLabel.Text = text
@@ -1421,86 +1537,86 @@ end
 function Tower:readInput()
 	if isStudio and typeof(workspace:GetAttribute("TowerFakeX")) == "number" then
 		local towerFakeJump = workspace:GetAttribute("TowerFakeJump")
-		local v17 = towerFakeJump ~= self.fakeJump
+		local v20 = towerFakeJump ~= self.fakeJump
 		self.fakeJump = towerFakeJump
 		return {
 			x = workspace:GetAttribute("TowerFakeX"),
 			down = workspace:GetAttribute("TowerFakeDown") == true,
 			jumpHeld = workspace:GetAttribute("TowerFakeHold") == true,
-			jumpPressed = v17 or self.jumpQueued
+			jumpPressed = v20 or self.jumpQueued
 		}
 	else
-		local v17 = 0
+		local v20 = 0
 		local down = false
-		local v18 = self.lobby:getOpenMenu() ~= nil or self.hud:isConfirming()
-		local v19
+		local v21 = self.lobby:getOpenMenu() ~= nil or self.hud:isConfirming()
+		local v22
 
 		if UserInputService:GetFocusedTextBox() == nil then
 			local success, result = pcall(function()
 				local chatInputBarConfiguration = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
 				return chatInputBarConfiguration ~= nil and chatInputBarConfiguration.IsFocused
 			end)
-			v19 = success and result == true
+			v22 = success and result == true
 		else
-			v19 = true
+			v22 = true
 		end
 
-		if not v18 then
-			local v20, v21
+		if not v21 then
+			local v23, v24
 
-			if v19 then
-				v20 = false
-				v21 = false
+			if v22 then
+				v23 = false
+				v24 = false
 			else
 				local flag = true
 
-				for _, v22 in v4 do
-					if UserInputService:IsKeyDown(v22) then
-						v20 = true
+				for _, v25 in v4 do
+					if UserInputService:IsKeyDown(v25) then
+						v23 = true
 						flag = false
 						break
 					end
 				end
 
 				if flag then
-					v20 = false
+					v23 = false
 				end
 
 				local flag2 = true
 
-				for _, v22 in v5 do
-					if UserInputService:IsKeyDown(v22) then
-						v21 = true
+				for _, v25 in v5 do
+					if UserInputService:IsKeyDown(v25) then
+						v24 = true
 						flag2 = false
 						break
 					end
 				end
 
 				if flag2 then
-					v21 = false
+					v24 = false
 				end
 			end
 
-			if v20 or v21 then
-				v17 = (v21 and 1 or 0) - (v20 and 1 or 0)
+			if v23 or v24 then
+				v20 = (v24 and 1 or 0) - (v23 and 1 or 0)
 			else
-				local move, v22 = self.controls:getMove()
+				local move, v25 = self.controls:getMove()
 
 				if math.abs(move) > 0.25 then
-					v17 = math.clamp(move / 0.85, -1, 1)
+					v20 = math.clamp(move / 0.85, -1, 1)
 				end
 
-				down = v22 > 0.6
+				down = v25 > 0.6
 			end
 
 			if not down then
-				down = not v19
+				down = not v22
 
 				if down then
 					local flag = true
 
-					for _, v22 in v3 do
-						if UserInputService:IsKeyDown(v22) then
+					for _, v25 in v3 do
+						if UserInputService:IsKeyDown(v25) then
 							down = true
 							flag = false
 							break
@@ -1514,47 +1630,47 @@ function Tower:readInput()
 			end
 		end
 
-		local v20 = false
+		local v23 = false
 
 		for k in set do
-			if v19 or not UserInputService:IsKeyDown(k) then
+			if v22 or not UserInputService:IsKeyDown(k) then
 				continue
 			end
 
-			v20 = true
+			v23 = true
 		end
 
-		local v21 = v20 or self.touchJumpHeld or self.padJumpHeld
-		local jumpPressed = self.jumpQueued and not v18
+		local v24 = v23 or self.touchJumpHeld or self.padJumpHeld
+		local jumpPressed = self.jumpQueued and not v21
 
-		if v18 then
+		if v21 then
 			self.jumpQueued = false
 		end
 
 		return {
-			x = v17,
+			x = v20,
 			down = down,
-			jumpHeld = v21 and not v18,
+			jumpHeld = v24 and not v21,
 			jumpPressed = jumpPressed
 		}
 	end
 end
 
 local function snowballView(world, flag: boolean, sprites)
-	local v17 = sprites and sprites:get(flag and "tower_snowball_b" or "tower_snowball_s")
+	local v20 = sprites and sprites:get(flag and "tower_snowball_b" or "tower_snowball_s")
 
-	if v17 then
+	if v20 then
 		local towerSnowball = sprites:holder(world, 8)
 		towerSnowball.Name = "TowerSnowball"
-		local v18 = v17.frames[1][3]
-		local v19 = v17.frames[1][4]
-		sprites:apply(Sprites.slot(towerSnowball, 1), v17, 1, false, 1, -math.floor(v18 / 2), -math.floor(v19 / 2))
+		local v21 = v20.frames[1][3]
+		local v22 = v20.frames[1][4]
+		sprites:apply(Sprites.slot(towerSnowball, 1), v20, 1, false, 1, -math.floor(v21 / 2), -math.floor(v22 / 2))
 		return towerSnowball
 	else
-		local v18 = flag and 12 or 7
+		local v21 = flag and 12 or 7
 		local parent = Create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromScale(v18 * 2, v18 * 2),
+			Size = UDim2.fromScale(v21 * 2, v21 * 2),
 			BackgroundColor3 = v14.snow,
 			BorderSizePixel = 0,
 			ZIndex = 8,
@@ -1572,12 +1688,12 @@ function Tower:throwSnowball(p: number, p2: number, p3: number, p4: number, big:
 		return
 	end
 
-	local v17 = if big then v10.big else v10.small
+	local v20 = if big then v10.big else v10.small
 	table.insert(self.snowballs, {
 		x = p,
 		y = p2,
-		vx = p3 * v17,
-		vy = p4 * v17,
+		vx = p3 * v20,
+		vy = p4 * v20,
 		big = big,
 		age = 0,
 		view = snowballView(self.world, big, self.sprites)
@@ -1586,18 +1702,60 @@ function Tower:throwSnowball(p: number, p2: number, p3: number, p4: number, big:
 	Sounds.play("Throw", 0.6, big and 0.8 or 1.1)
 end
 
-function Tower:updateElves(thrownAt: number)
+function Tower:updateElves(p: number)
 	local map = self.map
 	local view = self.view
-	local v17 = view.screenSize.Y / 2 / view.scale
+	local v20 = view.screenSize.Y / 2 / view.scale
+	local v21
 
-	local v18 = self.hud and self.hud.setEdgeWarnings and {} or nil
+	if map.tower and map.tower.hard then
+		local body = self.body
 
-	for k, elve in map.elves do
-		local v19 = math.abs(elve.y - self.cameraY) < v17 * 1.5
-		local v20 = self.elfViews[k]
+		if body.grounded then
+			self.elfHold = body.surface == "x"
+		end
 
-		if v19 and not v20 then
+		local elfLastNow = self.elfLastNow or p
+		self.elfLastNow = p
+		self.elfClock = self.elfClock or p
+
+		if not self.elfHold then
+			self.elfClock += math.max(0, p - elfLastNow)
+		end
+
+		v21 = self.elfClock
+	else
+		v21 = p
+	end
+
+	local v22 = self.hud and self.hud.setEdgeWarnings and {} or nil
+
+	local v23 = {}
+
+	for k in self.elfViews do
+		table.insert(v23, k)
+	end
+
+	local chunkRange, v24 = TowerMap.chunkRange(map, self.cameraY - v20 * 1.5, self.cameraY + v20 * 1.5)
+
+	for i = chunkRange, v24 do
+		local chunk = map.chunks[i]
+
+		for j = chunk.elfFrom or 1, chunk.elfTo or 0 do
+			if not self.elfViews[j] then
+				table.insert(v23, j)
+			end
+		end
+	end
+
+	table.sort(v23)
+
+	for _, v25 in v23 do
+		local elve = map.elves[v25]
+		local v26 = math.abs(elve.y - self.cameraY) < v20 * 1.5
+		local v27 = self.elfViews[v25]
+
+		if v26 and not v27 then
 			local dir = elve.x < map.width / 2 and 1 or -1
 			local towerElf = self.sprites:get("tower_elf")
 
@@ -1605,23 +1763,23 @@ function Tower:updateElves(thrownAt: number)
 				local towerElf2 = self.sprites:holder(self.world, 6)
 				towerElf2.Name = "TowerElf"
 				towerElf2.Position = UDim2.fromScale(elve.x - tile / 2, elve.y)
-				local v21 = towerElf.frames[1][3]
-				local v22 = towerElf.frames[1][4]
+				local v28 = towerElf.frames[1][3]
+				local v29 = towerElf.frames[1][4]
 				local flipped = dir < 0
-				local v23 = v9[flipped and 2 or 1]
-				v20 = {
+				local v30 = v9[flipped and 2 or 1]
+				v27 = {
 					holder = towerElf2,
 					slot = Sprites.slot(towerElf2, 1),
 					art = towerElf,
 					flipped = flipped,
-					ox = v23 - math.floor(v21 / 2) + (not flipped and 0 or v21),
-					oy = -v22,
+					ox = v30 - math.floor(v28 / 2) + (not flipped and 0 or v28),
+					oy = -v29,
 					dir = dir,
 					warned = false,
 					thrownAt = -1e999
 				}
 
-				self.sprites:apply(v20.slot, towerElf, 1, flipped, 1, v20.ox, v20.oy)
+				self.sprites:apply(v27.slot, towerElf, 1, flipped, 1, v27.ox, v27.oy)
 			else
 				local root = block( -- inferred equivalent call
 					self.world,
@@ -1633,100 +1791,101 @@ function Tower:updateElves(thrownAt: number)
 					nil,
 					6
 				)
-				local v21 = block(root, 0.1, -0.35, 0.8, 0.4, v14.elfHat, nil, 7) -- inferred equivalent call
-				v21.Size = UDim2.fromScale(0.8, 0.4)
-				v21.Position = UDim2.fromScale(0.1, -0.3)
-				v20 = { root = root, dir = dir, warned = false }
+				local v28 = block(root, 0.1, -0.35, 0.8, 0.4, v14.elfHat, nil, 7) -- inferred equivalent call
+				v28.Size = UDim2.fromScale(0.8, 0.4)
+				v28.Position = UDim2.fromScale(0.1, -0.3)
+				v27 = { root = root, dir = dir, warned = false }
 			end
 
-			self.elfViews[k] = v20
-		elseif not v19 and v20 then
-			(v20.root or v20.holder):Destroy()
+			self.elfViews[v25] = v27
+		elseif not v26 and v27 then
+			(v27.root or v27.holder):Destroy()
 
-			if v20.arrow then
-				v20.arrow:Destroy()
+			if v27.arrow then
+				v27.arrow:Destroy()
 			end
 
-			self.elfViews[k] = nil
-			v20 = nil
+			self.elfViews[v25] = nil
+			v27 = nil
 		end
 
-		if not v20 then
+		if not v27 then
 			continue
 		end
 
-		local v21 = (thrownAt + k * 0.53) % 3
-		local v22 = v21 >= 2.5
+		local every = elve.every or 3
+		local v28 = (v21 + v25 * 0.53) % every
+		local v29 = every - 0.5 <= v28
 
-		if v22 then
-			v20.warned = true
-			local v23 = math.floor(v21 * 16) % 2 == 0
+		if v29 then
+			v27.warned = true
+			local v30 = math.floor(p * 16) % 2 == 0
 
-			if v20.art then
-				self.sprites:apply(v20.slot, v20.art, v23 and 3 or 4, v20.flipped, 1, v20.ox, v20.oy)
+			if v27.art then
+				self.sprites:apply(v27.slot, v27.art, v30 and 3 or 4, v27.flipped, 1, v27.ox, v27.oy)
 			else
 				local backgroundColor
 
-				if v23 then
+				if v30 then
 					backgroundColor = v14.snow
 				else
 					backgroundColor = v14.elf
 				end
 
-				if v20.root.BackgroundColor3 ~= backgroundColor then
-					v20.root.BackgroundColor3 = backgroundColor
+				if v27.root.BackgroundColor3 ~= backgroundColor then
+					v27.root.BackgroundColor3 = backgroundColor
 				end
 			end
 
-			local elfOffscreen, v24 = self:elfOffscreen(elve)
+			local elfOffscreen, v31 = self:elfOffscreen(elve)
 
-			if v18 then
+			if v22 then
 				if elfOffscreen then
-					table.insert(v18, {
+					table.insert(v22, {
 						side = elfOffscreen < 0 and "left" or "right",
-						y = math.clamp(v24 / math.max(1, view.screenSize.Y), 0, 1),
-						urgent = v21 >= 2.8
+						y = math.clamp(v31 / math.max(1, view.screenSize.Y), 0, 1),
+						urgent = every - 0.2 <= v28
 					})
 				end
 			else
-				self:elfArrow(v20, elfOffscreen, v24, v23)
+				self:elfArrow(v27, elfOffscreen, v31, v30)
 			end
-		elseif v20.warned then
-			v20.warned = false
+		elseif v27.warned then
+			v27.warned = false
 
-			if v20.root then
-				v20.root.BackgroundColor3 = v14.elf
+			if v27.root then
+				v27.root.BackgroundColor3 = v14.elf
 			end
 
-			v20.thrownAt = thrownAt
-			self:elfArrow(v20, nil, 0, false)
-			self:throwSnowball(elve.x + v20.dir * tile * 0.5, elve.y - tile * 0.9, v20.dir, 0, elve.big)
+			v27.thrownAt = p
+			self:elfArrow(v27, nil, 0, false)
+			self:throwSnowball(elve.x + v27.dir * tile * 0.5, elve.y - tile * 0.9, v27.dir, 0, elve.big)
 		end
 
-		if not v20.art or v22 then
+		if not v27.art or v29 then
 			continue
 		end
 
-		local v23 = thrownAt - v20.thrownAt
-		local v24
+		local v30 = p - v27.thrownAt
+		local v31
 
-		if v23 >= 0 and v23 < 0.18 then
-			v24 = 5
-		elseif v23 >= 0 and v23 < 0.8799999999999999 then
-			v24 = math.floor((v23 - 0.18) / 0.17) % 2 + 6
+		if v30 >= 0 and v30 < 0.18 then
+			v31 = 5
+		elseif v30 >= 0 and v30 < 0.8799999999999999 then
+			v31 = math.floor((v30 - 0.18) / 0.17) % 2 + 6
 		else
-			v24 = math.floor((thrownAt + k * 0.37) * 2) % 2 + 1
+			v31 = math.floor((p + v25 * 0.37) * 2) % 2 + 1
 		end
 
-		self.sprites:apply(v20.slot, v20.art, v24, v20.flipped, 1, v20.ox, v20.oy)
+		self.sprites:apply(v27.slot, v27.art, v31, v27.flipped, 1, v27.ox, v27.oy)
 	end
 
-	if v18 then
-		local edgeWarned = #v18 > 0
+	if v22 then
+		local edgeWarned = #v22 > 0
 
 		if edgeWarned or self.edgeWarned then
 			self.edgeWarned = edgeWarned
-			self.hud:setEdgeWarnings(v18)
+			self.hud:setEdgeWarnings(v22)
 		end
 	end
 end
@@ -1736,27 +1895,27 @@ function Tower:updateCannons(p: number)
 	local body = self.body
 
 	for k, cannon in map.cannons do
-		local v17 = math.abs(cannon.y - body.y) < v13
-		local v18 = self.cannonViews[k]
+		local v20 = math.abs(cannon.y - body.y) < v13
+		local v21 = self.cannonViews[k]
 
-		if v17 then
-			local v19 = (p + k * 0.71) % 3
-			local v20 = v19 >= 2.5
+		if v20 then
+			local v22 = (p + k * 0.71) % 3
+			local v23 = v22 >= 2.5
 
-			if v18 == nil then
-				v18 = { fired = false }
-				self.cannonViews[k] = v18
+			if v21 == nil then
+				v21 = { fired = false }
+				self.cannonViews[k] = v21
 			end
 
-			if v20 and not v18.fired then
-				v18.warned = true
+			if v23 and not v21.fired then
+				v21.warned = true
 			end
 
-			if v19 < 0.1 and v18.warned then
-				v18.warned = false
+			if v22 < 0.1 and v21.warned then
+				v21.warned = false
 				self:throwSnowball(cannon.x + cannon.dir * tile * 0.6, cannon.y, cannon.dir, 0, true)
 			end
-		elseif v18 then
+		elseif v21 then
 			self.cannonViews[k] = nil
 		end
 	end
@@ -1772,35 +1931,35 @@ function Tower:updateSnowballs(p: number)
 		snowball.age += p
 		snowball.x += snowball.vx * p
 		snowball.y += snowball.vy * p
-		local v17 = snowball.big and 12 or 7
-		local v18 = snowball.age > 4
-		local v19 = math.floor(snowball.x / tile) + 1
-		local v20 = math.floor(snowball.y / tile) + 1
-		local v21 = TowerMap.SOLID[Platformer.cell(self.map, v19, v20)] and true or v18
+		local v20 = snowball.big and 12 or 7
+		local v21 = snowball.age > 4
+		local v22 = math.floor(snowball.x / tile) + 1
+		local v23 = math.floor(snowball.y / tile) + 1
+		local v24 = TowerMap.SOLID[Platformer.cell(self.map, v22, v23)] and true or v21
 
 		if
-			not v21
+			not v24
 			and (not isStudio or workspace:GetAttribute("TowerCalm") ~= true)
-			and snowball.x + v17 > body.x - halfWidth
-			and snowball.x - v17 < body.x + halfWidth
-			and snowball.y + v17 > body.y - params.height
-			and snowball.y - v17 < body.y
+			and snowball.x + v20 > body.x - halfWidth
+			and snowball.x - v20 < body.x + halfWidth
+			and snowball.y + v20 > body.y - params.height
+			and snowball.y - v20 < body.y
 		then
-			local v22 = snowball.big and "big" or "small"
-			local v23
+			local v25 = snowball.big and "big" or "small"
+			local v26
 
 			if snowball.vx == 0 then
-				v23 = body.x >= snowball.x and 1 or -1
+				v26 = body.x >= snowball.x and 1 or -1
 			else
-				v23 = math.sign(snowball.vx)
+				v26 = math.sign(snowball.vx)
 			end
 
-			Platformer.push(body, v23 * v11[v22], v12[v22])
+			Platformer.push(body, v26 * v11[v25], v12[v25])
 			Sounds.play("Hit", 0.7)
-			v21 = true
+			v24 = true
 		end
 
-		if v21 then
+		if v24 then
 			snowball.view:Destroy()
 			table.remove(self.snowballs, i)
 		else
@@ -1811,12 +1970,12 @@ end
 
 function Tower:updateWind(p: number)
 	local body = self.body
-	local v17 = math.floor(body.y / tile) + 1
+	local v20 = math.floor(body.y / tile) + 1
 	local windX = 0
 
-	for _, v18 in isStudio and workspace:GetAttribute("TowerCalm") == true and {} or self.map.wind do
-		if v18.top <= v17 and v17 <= v18.bottom and p % v18.every < 1.2 then
-			windX = v18.dir * v18.push * tile
+	for _, v21 in isStudio and workspace:GetAttribute("TowerCalm") == true and {} or self.map.wind do
+		if v21.top <= v20 and v20 <= v21.bottom and p % v21.every < 1.2 then
+			windX = v21.dir * v21.push * tile
 			break
 		end
 	end
@@ -1829,11 +1988,11 @@ function Tower:setPeers(items)
 
 	for _, item in items do
 		slotSet[item.slot] = true
-		local v17 = self.peers[item.slot]
+		local v20 = self.peers[item.slot]
 
-		if not v17 then
-			local v18 = self.lobby.lookOfSlot and self.lobby:lookOfSlot(item.slot) or Looks.DEFAULT
-			local character = CharacterArt.class(true).new(self.characterLayer, v18, 76)
+		if not v20 then
+			local v21 = self.lobby.lookOfSlot and self.lobby:lookOfSlot(item.slot) or Looks.DEFAULT
+			local character = CharacterArt.class(true).new(self.characterLayer, v21, 76)
 			character:setGunHidden(true)
 
 			if character.shadow and character.shadow.label then
@@ -1841,7 +2000,7 @@ function Tower:setPeers(items)
 			end
 
 			character:setDepth(5)
-			local v19 = Create("Frame", {
+			local v22 = Create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Size = UDim2.fromScale(160, 20),
 				BackgroundTransparency = 1,
@@ -1855,13 +2014,13 @@ function Tower:setPeers(items)
 				Text = text,
 				TextSize = 14,
 				Outline = true,
-				Parent = v19
+				Parent = v22
 			})
-			v17 = {
+			v20 = {
 				slot = item.slot,
 				character = character,
-				plate = v19,
-				tag = TowerHud.headTag(v19, 14),
+				plate = v22,
+				tag = TowerHud.headTag(v22, 14),
 				x = item.x,
 				y = item.y,
 				step = item.step,
@@ -1869,22 +2028,22 @@ function Tower:setPeers(items)
 				pose = { idle = 0, emote = {} }
 			}
 
-			self.peers[item.slot] = v17
+			self.peers[item.slot] = v20
 		end
 
-		if item.step > (v17.best or 0) and v17.best then
-			v17.tag.newBest(item.step)
+		if item.step > (v20.best or 0) and v20.best then
+			v20.tag.newBest(item.step)
 		end
 
-		v17.best = math.max(v17.best or item.step, item.step)
+		v20.best = math.max(v20.best or item.step, item.step)
 		local x = item.x
 		local y = item.y
-		v17.tx = x
-		v17.ty = y
-		v17.facing = item.facing
-		v17.grounded = item.grounded
-		v17.step = item.step
-		v17.tag.setStep(item.step)
+		v20.tx = x
+		v20.ty = y
+		v20.facing = item.facing
+		v20.grounded = item.grounded
+		v20.step = item.step
+		v20.tag.setStep(item.step)
 	end
 
 	for k, peer in self.peers do
@@ -1948,14 +2107,14 @@ function Tower:drawPet(state, p: number, p2: number, p3: number, ground2: boolea
 	end
 
 	local path = state.path
-	local v17 = path[#path]
+	local v20 = path[#path]
 
-	if v17 and not (math.abs(p2 - v17.x) + math.abs(p3 - v17.y) > 140) then
-		if math.abs(p2 - v17.x) + math.abs(p3 - v17.y) >= 2 then
-			state.length += math.sqrt((p2 - v17.x) ^ 2 + (p3 - v17.y) ^ 2)
+	if v20 and not (math.abs(p2 - v20.x) + math.abs(p3 - v20.y) > 140) then
+		if math.abs(p2 - v20.x) + math.abs(p3 - v20.y) >= 2 then
+			state.length += math.sqrt((p2 - v20.x) ^ 2 + (p3 - v20.y) ^ 2)
 			table.insert(path, { x = p2, y = p3, ground = ground2, len = state.length })
-		elseif ground2 and not v17.ground then
-			v17.ground = true
+		elseif ground2 and not v20.ground then
+			v20.ground = true
 		end
 	else
 		table.clear(path)
@@ -1969,22 +2128,22 @@ function Tower:drawPet(state, p: number, p2: number, p3: number, ground2: boolea
 
 	local function at(p4: number)
 		for i = #path, 2, -1 do
-			local v18 = path[i - 1]
-			local v19 = path[i]
+			local v21 = path[i - 1]
+			local v22 = path[i]
 
-			if v18.len <= p4 then
-				local v20 = not (v19.len > v18.len) and 1 or math.min(1, (p4 - v18.len) / (v19.len - v18.len))
+			if v21.len <= p4 then
+				local v23 = not (v22.len > v21.len) and 1 or math.min(1, (p4 - v21.len) / (v22.len - v21.len))
 				local ground
 
-				if v20 >= 0.999 then
-					ground = v19.ground
-				elseif v20 <= 0.001 then
-					ground = v18.ground
+				if v23 >= 0.999 then
+					ground = v22.ground
+				elseif v23 <= 0.001 then
+					ground = v21.ground
 				else
-					ground = v18.ground and v19.ground
+					ground = v21.ground and v22.ground
 				end
 
-				return v18.x + (v19.x - v18.x) * v20, v18.y + (v19.y - v18.y) * v20, ground
+				return v21.x + (v22.x - v21.x) * v23, v21.y + (v22.y - v21.y) * v23, ground
 			end
 		end
 
@@ -1992,11 +2151,11 @@ function Tower:drawPet(state, p: number, p2: number, p3: number, ground2: boolea
 	end
 
 	local cursor = math.max(state.cursor or 0, state.length - 40)
-	local v18, v19, v20 = at(cursor)
+	local v21, v22, v23 = at(cursor)
 
-	if not v20 and cursor < state.length then
+	if not v23 and cursor < state.length then
 		cursor = math.min(state.length, cursor + p * 320)
-		v18, v19, v20 = at(cursor)
+		v21, v22, v23 = at(cursor)
 	end
 
 	state.cursor = cursor
@@ -2005,71 +2164,71 @@ function Tower:drawPet(state, p: number, p2: number, p3: number, ground2: boolea
 		table.remove(path, 1)
 	end
 
-	local v21 = 0
+	local v24 = 0
 
-	if v20 and ground2 and math.abs(v19 - p3) < 2 and math.abs(v18 - p2) < 24 then
-		local v22 = v18 - p2 > 0.5 and 1 or v18 - p2 < -0.5 and -1 or -(value or 1)
-		local v23 = math.floor(v19 / tile + 0.5) + 1
+	if v23 and ground2 and math.abs(v22 - p3) < 2 and math.abs(v21 - p2) < 24 then
+		local v25 = v21 - p2 > 0.5 and 1 or v21 - p2 < -0.5 and -1 or -(value or 1)
+		local v26 = math.floor(v22 / tile + 0.5) + 1
 
-		for _, v24 in { 24, 16, 8 } do
-			local v25 = p2 + v22 * v24 - v18
-			local cell = Platformer.cell(self.map, math.floor((v18 + v25) / tile) + 1, v23)
+		for _, v27 in { 24, 16, 8 } do
+			local v28 = p2 + v25 * v27 - v21
+			local cell = Platformer.cell(self.map, math.floor((v21 + v28) / tile) + 1, v26)
 
 			if Platformer.SOLID[cell] or Platformer.THIN[cell] then
-				v21 = v25
+				v24 = v28
 				break
 			end
 		end
 	end
 
 	local rest = state.rest or 0
-	state.rest = rest + math.clamp(v21 - rest, p * -110, p * 110)
-	local v22 = v18 + state.rest
-	local v23 = (not state.x and 0 or math.sqrt((v22 - state.x) ^ 2 + (v19 - state.y) ^ 2)) / math.max(p, 0.001)
+	state.rest = rest + math.clamp(v24 - rest, p * -110, p * 110)
+	local v25 = v21 + state.rest
+	local v26 = (not state.x and 0 or math.sqrt((v25 - state.x) ^ 2 + (v22 - state.y) ^ 2)) / math.max(p, 0.001)
 
-	if state.x and math.abs(v22 - state.x) > 0.5 then
-		state.facing = state.x < v22 and 1 or -1
+	if state.x and math.abs(v25 - state.x) > 0.5 then
+		state.facing = state.x < v25 and 1 or -1
 	end
 
-	state.x = v22
-	state.y = v19
+	state.x = v25
+	state.y = v22
 	local now = os.clock()
 
-	if v23 > 8 then
+	if v26 > 8 then
 		state.stillSince = now
 	end
 
-	local v24
+	local v27
 
-	if v20 then
-		if v23 > 150 then
-			v24 = "run"
-		elseif v23 > 8 then
-			v24 = "walk"
+	if v23 then
+		if v26 > 150 then
+			v27 = "run"
+		elseif v26 > 8 then
+			v27 = "walk"
 		elseif now - state.stillSince > 1.4 then
-			v24 = "sit"
+			v27 = "sit"
 		else
-			v24 = "idle"
+			v27 = "idle"
 		end
 	else
-		v24 = follow.flier and "run" or follow:hasAnim("hop") and "hop" or "run"
+		v27 = follow.flier and "run" or follow:hasAnim("hop") and "hop" or "run"
 	end
 
-	if v23 <= 8 and v20 and math.abs(p2 - v22) > 2 then
-		state.facing = v22 <= p2 and 1 or -1
+	if v26 <= 8 and v23 and math.abs(p2 - v25) > 2 then
+		state.facing = v25 <= p2 and 1 or -1
 	end
 
-	follow.shadowOff = not v20
+	follow.shadowOff = not v23
 	follow:setDepth(state.depth)
-	follow:preview(p, now, v22, v19, v24, state.facing or 1, true)
+	follow:preview(p, now, v25, v22, v27, state.facing or 1, true)
 end
 
 function Tower:drawPeers(p: number)
 	for _, peer in self.peers do
-		local v17 = 1 - math.exp(p * -14)
+		local v20 = 1 - math.exp(p * -14)
 		local x = peer.x
-		peer.x += ((peer.tx or peer.x) - peer.x) * v17
-		peer.y += ((peer.ty or peer.y) - peer.y) * v17
+		peer.x += ((peer.tx or peer.x) - peer.x) * v20
+		peer.y += ((peer.ty or peer.y) - peer.y) * v20
 		local pose = peer.pose
 		table.clear(pose.emote)
 		pose.walk = nil
@@ -2101,8 +2260,8 @@ function Tower:drawPeers(p: number)
 			continue
 		end
 
-		local v18 = self.lobby.petOfSlot and self.lobby:petOfSlot(peer.slot)
-		self:drawPet(peer.pet, p, peer.x, peer.y, peer.grounded == true, peer.facing or 1, v18)
+		local v21 = self.lobby.petOfSlot and self.lobby:petOfSlot(peer.slot)
+		self:drawPet(peer.pet, p, peer.x, peer.y, peer.grounded == true, peer.facing or 1, v21)
 	end
 end
 
@@ -2112,31 +2271,33 @@ function Tower:refreshNextGift()
 	end
 
 	if self.hud.setLadder then
-		local v17 = {}
+		local v20 = {}
 
-		for k, v18 in self.def.milestones or {} do
-			table.insert(v17, {
-				step = v18.step,
-				text = Towers.nextText(v18),
-				name = v18.name,
-				kind = v18.costume and "costume" or v18.egg and "egg" or v18.crate and "crate" or "tokens",
-				item = v18.costume or v18.crate or v18.egg,
-				icon = v18.icon,
-				tokens = v18.tokens,
-				got = self.gifts // 2 ^ (k - 1) % 2 == 1
-			})
+		for k, v21 in self.def.milestones or {} do
+			if Towers.hasReward(v21) then
+				table.insert(v20, {
+					step = v21.step,
+					text = Towers.nextText(v21),
+					name = v21.name,
+					kind = v21.costume and "costume" or v21.egg and "egg" or v21.crate and "crate" or "tokens",
+					item = v21.costume or v21.crate or v21.egg,
+					icon = v21.icon,
+					tokens = v21.tokens,
+					got = self.gifts // 2 ^ (k - 1) % 2 == 1
+				})
+			end
 		end
 
-		self.hud:setLadder(v17)
+		self.hud:setLadder(v20)
 	end
 
 	if not self.hud.setNextGift then
 		return
 	end
 
-	for k, v17 in self.def.milestones or {} do
-		if self.gifts // 2 ^ (k - 1) % 2 == 0 then
-			self.hud:setNextGift(v17.step, Towers.nextText(v17))
+	for k, v20 in self.def.milestones or {} do
+		if self.gifts // 2 ^ (k - 1) % 2 == 0 and Towers.hasReward(v20) then
+			self.hud:setNextGift(v20.step, Towers.nextText(v20))
 			return
 		end
 	end
@@ -2147,8 +2308,8 @@ end
 function Tower:giftPop(instance)
 	local position = instance.Position
 	local size = instance.Size
-	local v17 = position.X.Scale + size.X.Scale / 2
-	local v18 = position.Y.Scale + size.Y.Scale / 2
+	local v20 = position.X.Scale + size.X.Scale / 2
+	local v21 = position.Y.Scale + size.Y.Scale / 2
 	local scale = size.X.Scale
 	local scale2 = size.Y.Scale
 
@@ -2172,7 +2333,7 @@ function Tower:giftPop(instance)
 	end
 
 	Kit.tween(instance, 0.22, {
-		Position = UDim2.fromScale(v17 - scale * 1.6 / 2, v18 - scale2 * 1.6 / 2),
+		Position = UDim2.fromScale(v20 - scale * 1.6 / 2, v21 - scale2 * 1.6 / 2),
 		Size = UDim2.fromScale(scale * 1.6, scale2 * 1.6),
 		BackgroundTransparency = 1
 	})
@@ -2191,14 +2352,14 @@ function Tower:giftPop(instance)
 	local parent = instance.Parent
 
 	for i = 1, 18 do
-		local v19 = -1.5707963267948966 + (math.random() - 0.5) * 3.141592653589793 * 1.6
-		local v20 = v6[1] + math.random() * (v6[2] - v6[1])
-		local v21 = (i % 3 + 1) * unit
+		local v22 = -1.5707963267948966 + (math.random() - 0.5) * 3.141592653589793 * 1.6
+		local v23 = v6[1] + math.random() * (v6[2] - v6[1])
+		local v24 = (i % 3 + 1) * unit
 		local frame = Create("Frame", {
 			Name = "GiftBit",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(v17, v18),
-			Size = UDim2.fromScale(v21, v21),
+			Position = UDim2.fromScale(v20, v21),
+			Size = UDim2.fromScale(v24, v24),
 			BackgroundColor3 = v7[(i - 1) % #v7 + 1],
 			BorderSizePixel = 0,
 			ZIndex = 8,
@@ -2207,10 +2368,10 @@ function Tower:giftPop(instance)
 
 		table.insert(self.pops, {
 			frame = frame,
-			x = v17,
-			y = v18,
-			vx = math.cos(v19) * v20,
-			vy = math.sin(v19) * v20,
+			x = v20,
+			y = v21,
+			vx = math.cos(v22) * v23,
+			vy = math.sin(v22) * v23,
 			age = 0,
 			life = 0.9 * (0.7 + math.random() * 0.5)
 		})
@@ -2221,7 +2382,7 @@ function Tower:giftPop(instance)
 	if fxTowerGiftPop then
 		local giftPopArt = self.sprites:holder(parent, 9)
 		giftPopArt.Name = "GiftPopArt"
-		giftPopArt.Position = UDim2.fromScale(self.sprites:snap(v17), position.Y.Scale + scale2)
+		giftPopArt.Position = UDim2.fromScale(self.sprites:snap(v20), position.Y.Scale + scale2)
 		local slot = Sprites.slot(giftPopArt, 1)
 		self.sprites:apply(slot, fxTowerGiftPop, 1)
 		table.insert(self.pops, {
@@ -2262,14 +2423,14 @@ function Tower:updatePops(p: number)
 			pop.x += pop.vx * p
 			pop.y += pop.vy * p
 			pop.frame.Position = UDim2.fromScale(self.sprites:snap(pop.x), self.sprites:snap(pop.y))
-			local v17 = pop.age / pop.life
+			local v20 = pop.age / pop.life
 
-			if v17 > 0.6 then
-				pop.frame.BackgroundTransparency = v17 > 0.85 and 0.6 or 0.3
+			if v20 > 0.6 then
+				pop.frame.BackgroundTransparency = v20 > 0.85 and 0.6 or 0.3
 			end
 		else
-			local v17 = math.min(#pop.art.frames, math.floor(pop.age * 18) + 1)
-			self.sprites:apply(pop.slot, pop.art, v17)
+			local v20 = math.min(#pop.art.frames, math.floor(pop.age * 18) + 1)
+			self.sprites:apply(pop.slot, pop.art, v20)
 		end
 	end
 end
@@ -2277,6 +2438,22 @@ end
 function Tower:onEvent(p: string, data)
 	if p == "TowerPeers" then
 		self:setPeers(data.list or {})
+	elseif p == "TowerWarp" then
+		local body = Platformer.newBody(self.map, self.body.time)
+		local x = data.x
+		local y = data.y
+		body.x = x
+		body.y = y
+		self.body = body
+		local x2 = body.x
+		local y2 = body.y
+		self.prevX = x2
+		self.prevY = y2
+		self.pendingLand = nil
+		TowerMap.ensureStep(self.map, (data.step or 0) + 20)
+		self.cameraY = body.y - 38
+		self.step = data.step or self.step
+		self.hud:setSteps(self.step, self.best)
 	elseif p == "TowerBest" then
 		self.best = math.max(self.best, data.best or 0)
 		self.hud:setSteps(self.step, self.best)
@@ -2284,8 +2461,8 @@ function Tower:onEvent(p: string, data)
 		local step = data.step
 		local def = self.def
 
-		for k, v17 in def.milestones or {} do
-			if v17.step == step then
+		for k, v20 in def.milestones or {} do
+			if v20.step == step then
 				self.gifts = bit32.bor(self.gifts, 2 ^ (k - 1))
 			end
 		end
@@ -2311,18 +2488,18 @@ function Tower:hudMargins()
 	local towerHudMargins = isStudio and workspace:GetAttribute("TowerHudMargins")
 
 	if type(towerHudMargins) == "string" then
-		local v17, v18 = string.match(towerHudMargins, "^%s*(%d+)%s*,%s*(%d+)%s*$")
+		local v20, v21 = string.match(towerHudMargins, "^%s*(%d+)%s*,%s*(%d+)%s*$")
 
-		if v17 then
-			return tonumber(v17), (tonumber(v18))
+		if v20 then
+			return tonumber(v20), (tonumber(v21))
 		end
 	end
 
 	local hud = self.hud
 
 	if hud and hud.sideMargins then
-		local sideMargins, v17 = hud:sideMargins()
-		return math.max(0, tonumber(sideMargins) or 0), (math.max(0, tonumber(v17) or 0))
+		local sideMargins, v20 = hud:sideMargins()
+		return math.max(0, tonumber(sideMargins) or 0), (math.max(0, tonumber(v20) or 0))
 	end
 
 	return 0, 0
@@ -2367,15 +2544,15 @@ function Tower:elfArrow(state, arrowSide: number?, p: number, flag: boolean)
 		end
 
 		local x = self.view.screenSize.X
-		local v17
+		local v20
 
 		if arrowSide < 0 then
-			v17 = (self.fitLeft or 0) + 6 + 15
+			v20 = (self.fitLeft or 0) + 6 + 15
 		else
-			v17 = x - (self.fitRight or 0) - 6 - 15
+			v20 = x - (self.fitRight or 0) - 6 - 15
 		end
 
-		local udim = UDim2.fromOffset(math.round(v17), (math.round(p)))
+		local udim = UDim2.fromOffset(math.round(v20), (math.round(p)))
 
 		if arrow.Position ~= udim then
 			arrow.Position = udim
@@ -2407,25 +2584,25 @@ function Tower:elfOffscreen(p)
 	local screenSize = view.screenSize
 	local fitLeft = self.fitLeft or 0
 	local fitRight = self.fitRight or 0
-	local v17 = (screenSize.X - fitLeft - fitRight) / 2 / scale
-	local v18 = view.cameraX + (fitLeft - fitRight) / 2 / scale
-	local v19 = screenSize.Y / 2 + (p.y - tile * 0.6 - view.cameraY) * scale
+	local v20 = (screenSize.X - fitLeft - fitRight) / 2 / scale
+	local v21 = view.cameraX + (fitLeft - fitRight) / 2 / scale
+	local v22 = screenSize.Y / 2 + (p.y - tile * 0.6 - view.cameraY) * scale
 
-	if v19 < 0 or screenSize.Y < v19 then
-		return nil, v19
+	if v22 < 0 or screenSize.Y < v22 then
+		return nil, v22
 	end
 
-	if p.x < v18 - v17 then
-		return -1, v19
+	if p.x < v21 - v20 then
+		return -1, v22
 	end
 
 	local x = p.x
 
-	if v18 + v17 < x then
-		return 1, v19
+	if v21 + v20 < x then
+		return 1, v22
 	end
 
-	return nil, v19
+	return nil, v22
 end
 
 function Tower:zoom()
@@ -2445,8 +2622,8 @@ function Tower:fitScale(state)
 	self.fitZoom = self:zoom()
 
 	if isStudio and workspace:GetAttribute("TowerFitWhole") == true then
-		local v17 = state.screenSize.X - hudMargins - fitRight
-		local v18 = (self.map.width + 20) / state.pixelUnit
+		local v20 = state.screenSize.X - hudMargins - fitRight
+		local v21 = (self.map.width + 20) / state.pixelUnit
 		self.fitFollow = false
 
 		if self:phoneMode() == "B" then
@@ -2463,12 +2640,12 @@ function Tower:fitScale(state)
 			state.uiScale.Scale = state.scale
 			state.groundScale.Scale = state.scale
 		else
-			if v18 * state.pixelStep <= v17 then
+			if v21 * state.pixelStep <= v20 then
 				return
 			end
 
-			local v19 = state.pixelPhoneZoom and 0.25 or Kit.isTouch() and 0.5 or 1
-			local pixelStep = math.max(1, math.floor(v17 / v18 / v19 + 1e-6) * v19)
+			local v22 = state.pixelPhoneZoom and 0.25 or Kit.isTouch() and 0.5 or 1
+			local pixelStep = math.max(1, math.floor(v20 / v21 / v22 + 1e-6) * v22)
 
 			if state.pixelStep <= pixelStep then
 				return
@@ -2483,8 +2660,8 @@ function Tower:fitScale(state)
 		end
 	else
 		self.fitFollow = true
-		local v17 = state.pixelPhoneZoom and 0.25 or Kit.isTouch() and 0.5 or 1
-		local pixelStep = math.max(v17, math.floor(state.pixelStep * self.fitZoom / v17 + 0.5) * v17)
+		local v20 = state.pixelPhoneZoom and 0.25 or Kit.isTouch() and 0.5 or 1
+		local pixelStep = math.max(v20, math.floor(state.pixelStep * self.fitZoom / v20 + 0.5) * v20)
 
 		if pixelStep ~= state.pixelStep then
 			print(`[Tower] zoom {state.screenSize.X}×{state.screenSize.Y}: {state.pixelStep} × {self.fitZoom} → {pixelStep} screen px per art px`)
@@ -2503,41 +2680,41 @@ function Tower:fitCameraX(value: number)
 	local x = view.screenSize.X
 	local fitLeft = self.fitLeft or 0
 	local fitRight = self.fitRight or 0
-	local v17 = (x - fitLeft - fitRight) / 2 / scale
-	local v18 = (fitLeft + (x - fitLeft - fitRight) / 2 - x / 2) / scale
+	local v20 = (x - fitLeft - fitRight) / 2 / scale
+	local v21 = (fitLeft + (x - fitLeft - fitRight) / 2 - x / 2) / scale
 
 	local unit = self.sprites.unit
-	local v19 = math.round(v18 / unit) * unit
+	local v22 = math.round(v21 / unit) * unit
 	local map = self.map
-	local v20 = map.width + 20
+	local v23 = map.width + 20
 
-	if v20 <= v17 * 2 then
-		return map.width / 2 - v19
+	if v23 <= v20 * 2 then
+		return map.width / 2 - v22
 	end
 
 	if self.fitFollow then
-		return math.clamp(value, v17 - 10, map.width + 10 - v17) - v19
+		return math.clamp(value, v20 - 10, map.width + 10 - v20) - v22
 	end
 
-	local v21 = x / 2 / scale
+	local v24 = x / 2 / scale
 
-	if v20 <= v21 * 2 then
-		local v22 = v21 - v20 / 2
-		return map.width / 2 - math.clamp(v19, -v22, v22)
+	if v23 <= v24 * 2 then
+		local v25 = v24 - v23 / 2
+		return map.width / 2 - math.clamp(v22, -v25, v25)
 	end
 
-	return (math.clamp(value, v21 - 10, map.width + 10 - v21))
+	return (math.clamp(value, v24 - 10, map.width + 10 - v24))
 end
 
 function Tower:update(p: number)
-	local v17 = math.min(p, 0.1)
+	local v20 = math.min(p, 0.1)
 	self:readTunables()
 	local input = self:readInput()
 	local body = self.body
 	local map = self.map
 	local params = self.params
 	local step = Platformer.STEP
-	self.accumulator += v17
+	self.accumulator += v20
 	local flag = true
 
 	if self.stacked then
@@ -2546,9 +2723,9 @@ function Tower:update(p: number)
 
 		if now - (self.fitCheckAt or -1e999) >= 0.5 then
 			self.fitCheckAt = now
-			local hudMargins, v18 = self:hudMargins()
+			local hudMargins, v21 = self:hudMargins()
 
-			if hudMargins ~= self.fitLeft or v18 ~= self.fitRight or self:zoom() ~= self.fitZoom then
+			if hudMargins ~= self.fitLeft or v21 ~= self.fitRight or self:zoom() ~= self.fitZoom then
 				self.view:updateScale()
 				self.view.cameraPosition = nil
 			end
@@ -2589,13 +2766,13 @@ function Tower:update(p: number)
 	end
 
 	if self.stacked then
-		self:updateStacked(v17)
+		self:updateStacked(v20)
 	else
 		self:updatePlayground()
 	end
 
-	self:draw(v17)
-	self.hud:update(v17)
+	self:draw(v20)
+	self.hud:update(v20)
 
 	if isStudio and workspace:GetAttribute("TowerDebug") == true then
 		local Players = game:GetService("Players")
@@ -2616,14 +2793,14 @@ function Tower:updateStacked(p: number)
 
 		if step and step ~= self.step then
 			if self.best < step then
-				local v17 = math.max(self.best, self.dingPeak or 0)
-				local v18 = step // 10 * 10
+				local v20 = math.max(self.best, self.dingPeak or 0)
+				local v21 = step // 10 * 10
 
-				if v17 < v18 and v18 >= 10 and v18 % 100 ~= 0 and not self.milestoneSteps[v18] then
-					Sounds.play("ComboTier", 0.35, math.min(0.3, v18 // 10 % 10 * 0.03) + 1)
+				if v20 < v21 and v21 >= 10 and v21 % 100 ~= 0 and not self.milestoneSteps[v21] then
+					Sounds.play("ComboTier", 0.35, math.min(0.3, v21 // 10 % 10 * 0.03) + 1)
 				end
 
-				self.dingPeak = math.max(v17, step)
+				self.dingPeak = math.max(v20, step)
 			end
 
 			self.step = step
@@ -2665,32 +2842,52 @@ function Tower:updateStacked(p: number)
 	self:updateBoard(time)
 	self.sendTimer += p
 	local pendingLand = self.pendingLand
-	local v17 = isStudio and workspace:GetAttribute("TowerMuteState") == true
+	local v20 = isStudio and workspace:GetAttribute("TowerMuteState") == true
 
-	if pendingLand and (v17 or not self.leaving) then
+	if pendingLand and (v20 or not self.leaving) then
 		self.pendingLand = nil
 	end
 
-	if pendingLand and not (v17 or self.leaving) then
+	if pendingLand and not (v20 or self.leaving) then
 		self.pendingLand = nil
-		self.clientState:FireServer(
-			pendingLand.x,
-			pendingLand.y,
-			self.facing == 1 and 0 or 3.141592653589793,
-			true,
-			pendingLand.row
-		)
-	end
+		local aim = self.facing == 1 and 0 or 3.141592653589793
+		local towerDropLand
 
-	if self.sendTimer >= 0.1 and not (self.leaving or v17) then
-		self.sendTimer = 0
-		local v18
-
-		if body.grounded then
-			v18 = body.surfaceRow or math.floor(body.y / tile + 0.5) + 1
+		if isStudio then
+			towerDropLand = workspace:GetAttribute("TowerDropLand")
 		end
 
-		self.clientState:FireServer(body.x, body.y, self.facing == 1 and 0 or 3.141592653589793, body.grounded, v18)
+		if typeof(towerDropLand) == "number" and towerDropLand >= 1 then
+			workspace:SetAttribute("TowerDropLand", towerDropLand - 1)
+		elseif isStudio and workspace:GetAttribute("TowerLandFixOff") == true then
+			self.clientState:FireServer(pendingLand.x, pendingLand.y, aim, true, pendingLand.row, self:nextSeq())
+		else
+			self.request:FireServer("TowerLand", {
+				x = pendingLand.x,
+				y = pendingLand.y,
+				aim = aim,
+				row = pendingLand.row,
+				seq = self:nextSeq()
+			})
+		end
+	end
+
+	if self.sendTimer >= 0.1 and not (self.leaving or v20) then
+		self.sendTimer = 0
+		local v21
+
+		if body.grounded then
+			v21 = body.surfaceRow or math.floor(body.y / tile + 0.5) + 1
+		end
+
+		self.clientState:FireServer(
+			body.x,
+			body.y,
+			self.facing == 1 and 0 or 3.141592653589793,
+			body.grounded,
+			v21,
+			self:nextSeq()
+		)
 	end
 end
 
@@ -2731,48 +2928,48 @@ function Tower:updatePlayground()
 		end
 	end
 
-	local v17 = math.max(0, (math.floor((map.startY - body.y) / tile + 0.5)))
-	self.hud:setSteps(v17, self.bestHeight)
+	local v20 = math.max(0, (math.floor((map.startY - body.y) / tile + 0.5)))
+	self.hud:setSteps(v20, self.bestHeight)
 end
 
 function Tower:draw(p: number)
 	local body = self.body
 	local map = self.map
-	local v17 = self.accumulator / Platformer.STEP
-	local v18 = self.prevX + (body.x - self.prevX) * v17
-	local v19 = self.prevY + (body.y - self.prevY) * v17
+	local v20 = self.accumulator / Platformer.STEP
+	local v21 = self.prevX + (body.x - self.prevX) * v20
+	local v22 = self.prevY + (body.y - self.prevY) * v20
 
-	local v20 = body.time - (1 - v17) * Platformer.STEP
+	local v23 = body.time - (1 - v20) * Platformer.STEP
 	local unit = self.sprites.unit
 
 	for k, mover in map.movers do
-		local v21 = self.moverViews[k]
-		local v22 = math.abs((mover.row - 1) * tile - self.cameraY) < 900
+		local v24 = self.moverViews[k]
+		local v25 = math.abs((mover.row - 1) * tile - self.cameraY) < 900
 
-		if v22 and not v21 then
-			v21 = block(self.world, 0, 0, 1, 1, v14.mover, v14.moverTop, 3)
-			self.moverViews[k] = v21
-		elseif not v22 and v21 then
-			v21:Destroy()
+		if v25 and not v24 then
+			v24 = block(self.world, 0, 0, 1, 1, v14.mover, v14.moverTop, 3)
+			self.moverViews[k] = v24
+		elseif not v25 and v24 then
+			v24:Destroy()
 			self.moverViews[k] = nil
-			v21 = nil
+			v24 = nil
 		end
 
-		if not v21 then
+		if not v24 then
 			continue
 		end
 
-		local moverAt, v23, v24 = Platformer.moverAt(mover, v20)
-		local udim = UDim2.fromScale(self.sprites:snap(moverAt), v23)
+		local moverAt, v26, v27 = Platformer.moverAt(mover, v23)
+		local udim = UDim2.fromScale(self.sprites:snap(moverAt), v26)
 
-		if v21.Position ~= udim then
-			v21.Position = udim
+		if v24.Position ~= udim then
+			v24.Position = udim
 		end
 
-		local udim2 = UDim2.fromScale(v24, 4 * unit)
+		local udim2 = UDim2.fromScale(v27, 4 * unit)
 
-		if v21.Size ~= udim2 then
-			v21.Size = udim2
+		if v24.Size ~= udim2 then
+			v24.Size = udim2
 		end
 	end
 
@@ -2797,9 +2994,9 @@ function Tower:draw(p: number)
 			{ 1, -3 }
 		}
 	else
-		local v21 = math.sin(os.clock() * 18) * 12
-		local near = v21 + -55
-		local far = 225 - v21
+		local v24 = math.sin(os.clock() * 18) * 12
+		local near = v24 + -55
+		local far = 225 - v24
 		emote.near = near
 		emote.far = far
 		pose.feetOverride = {
@@ -2813,21 +3010,21 @@ function Tower:draw(p: number)
 	end
 
 	if body.grounded and os.clock() < (self.cheerUntil or 0) then
-		local v21 = math.sin(os.clock() * 14) * 16
-		local near = v21 + -45
-		local far = 220 - v21
+		local v24 = math.sin(os.clock() * 14) * 16
+		local near = v24 + -45
+		local far = 220 - v24
 		emote.near = near
 		emote.far = far
 	end
 
 	character:setFacing(self.facing)
 	character:setPoseAim(pose, self.facing == 1 and 0 or 3.141592653589793, 0)
-	character:setPosition(UDim2.fromScale(v18, v19))
+	character:setPosition(UDim2.fromScale(v21, v22))
 	self:drawPet(
 		self.pet,
 		p,
-		v18,
-		v19,
+		v21,
+		v22,
 		body.grounded,
 		self.facing,
 		self.lobby.petOfSlot and self.lobby:petOfSlot(self.lobby.slot)
@@ -2837,18 +3034,18 @@ function Tower:draw(p: number)
 
 	local view = self.view
 	local scale = view.scale
-	local v21 = view.screenSize.X / 2 / scale
-	local v22 = view.screenSize.Y / 2 / scale
-	local v23 = v19 - 38 - v22 * 2 * 0.1
-	local v24 = self.cameraY
+	local v24 = view.screenSize.X / 2 / scale
+	local v25 = view.screenSize.Y / 2 / scale
+	local v26 = v22 - 38 - v25 * 2 * 0.1
+	local v27 = self.cameraY
 
-	if v23 < v24 - 40 then
-		v24 = v23 + 40
-	elseif v24 + 50 < v23 then
-		v24 = v23 - 50
+	if v26 < v27 - 40 then
+		v27 = v26 + 40
+	elseif v27 + 50 < v26 then
+		v27 = v26 - 50
 	end
 
-	local v25 = body.vy > 400 and 14 or 7
+	local v28 = body.vy > 400 and 14 or 7
 
 	if body.vy > 400 then
 		if not self.bannersCleared and self.hud.clearBanners then
@@ -2860,31 +3057,31 @@ function Tower:draw(p: number)
 	end
 
 	if p > 0 then
-		v24 = self.cameraY + (v24 - self.cameraY) * (1 - math.exp(-v25 * p))
+		v27 = self.cameraY + (v27 - self.cameraY) * (1 - math.exp(-v28 * p))
 	end
 
 	local cameraY
 
 	if self.stacked then
-		cameraY = math.min(v24, map.startY + tile * 3 - v22)
-	elseif map.height <= v22 * 2 then
+		cameraY = math.min(v27, map.startY + tile * 3 - v25)
+	elseif map.height <= v25 * 2 then
 		cameraY = map.height / 2
 	else
-		cameraY = math.clamp(v24, v22, map.height - v22)
+		cameraY = math.clamp(v27, v25, map.height - v25)
 	end
 
 	self.cameraY = cameraY
-	local v26
+	local v29
 
 	if self.stacked then
-		v26 = self:fitCameraX(v18)
-	elseif map.width <= v21 * 2 then
-		v26 = map.width / 2
+		v29 = self:fitCameraX(v21)
+	elseif map.width <= v24 * 2 then
+		v29 = map.width / 2
 	else
-		v26 = math.clamp(v18, v21, map.width - v21)
+		v29 = math.clamp(v21, v24, map.width - v24)
 	end
 
-	view:setCamera(v26, cameraY)
+	view:setCamera(v29, cameraY)
 
 	if self.stacked then
 		self:updateChunks()
@@ -2935,13 +3132,13 @@ function Tower:destroy()
 		self.skyView = nil
 	end
 
-	for _, v17 in { self.groundGui, self.gameGui, self.hudGui } do
-		v17:Destroy()
+	for _, v20 in { self.groundGui, self.gameGui, self.hudGui } do
+		v20:Destroy()
 	end
 
-	for _, v17 in self.hidden do
-		if v17.Parent then
-			v17.Enabled = true
+	for _, v20 in self.hidden do
+		if v20.Parent then
+			v20.Enabled = true
 		end
 	end
 

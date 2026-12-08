@@ -529,6 +529,7 @@ return {
 		price = 70,
 		useInterval = 1.2,
 		mechGap = 0.9,
+		lateGap = { from = 400, perWave = 0 },
 		range = 300,
 		touchRange = 240,
 		airTime = 0.5,

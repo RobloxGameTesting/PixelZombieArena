@@ -447,7 +447,7 @@ local function pixelPortIndex(bunker, k: number, count: number) -- 1 equivalent 
 	return (math.clamp(math.round((k - 0.5) / count * count2 + 0.5), 1, count2))
 end
 
-local function seatLabel(parent, p: number)
+local function seatLabel(badge, p: number)
 	return Create("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromOffset(0, -p - 12),
@@ -460,17 +460,17 @@ local function seatLabel(parent, p: number)
 		TextStrokeTransparency = 0.15,
 		Text = `0/{4}`,
 		ZIndex = 10,
-		Parent = parent
+		Parent = badge
 	})
 end
 
-function v12.Bunker(parent, p, p2)
+function v12.Bunker(parent, p, state)
 	local size = p.size
 	local halfSize = size / 2
 	local v13 = halfSize - 9
 	local v14 = v13 - 36
 	local v15 = -halfSize + 36 - 9
-	p2.shadow = shadow(parent, size, size, 2) -- inferred equivalent call
+	state.shadow = shadow(parent, size, size, 2) -- inferred equivalent call
 
 	local art = Create("Frame", {
 		Size = UDim2.fromOffset(0, 0),
@@ -479,7 +479,7 @@ function v12.Bunker(parent, p, p2)
 		Parent = parent
 	})
 
-	p2.art = art
+	state.art = art
 
 	Shapes.polygon(art, {
 		Vector2.new(-v13, -halfSize),
@@ -503,17 +503,17 @@ function v12.Bunker(parent, p, p2)
 	local v16 = halfSize - 6 - 24
 	local v17 = (halfSize - 6 - 5) * 2
 	local v18 = v16 - 4.5 - 1.5
-	p2.seatLamps = {}
+	state.seatLamps = {}
 
 	for i = 1, 4 do
-		p2.seatLamps[i] = part(art, (i - 2.5) * 16, (v14 + v18 - 1.5) / 2, 7, 3.5, v.seatOff, {
+		state.seatLamps[i] = part(art, (i - 2.5) * 16, (v14 + v18 - 1.5) / 2, 7, 3.5, v.seatOff, {
 			z = 5,
 			stroke = v.bunkerSeam,
 			strokeThickness = 1
 		})
 	end
 
-	p2.seatLabel = seatLabel(art, halfSize)
+	state.seatLabel = seatLabel(state.badge or art, halfSize)
 	part(art, 0, v18, v17 + 6, 3, v.bunkerLip, { z = 5, outline = true })
 	part(art, 0, v16, v17, 9, v.bunkerSlit, { z = 4, outline = true })
 	part(art, 0, v16 + 4.5 + 1, v17, 2, v.bunkerLip, { z = 5 })
@@ -534,7 +534,7 @@ function v12.Bunker(parent, p, p2)
 
 	local v19 = (v14 - halfSize) / 2
 	local v20 = v14 + halfSize
-	p2.body = part(art, 0, v19, v13 * 2, v20, v.bunkerTop, { z = 4, outline = true })
+	state.body = part(art, 0, v19, v13 * 2, v20, v.bunkerTop, { z = 4, outline = true })
 	part(art, 0, -halfSize + 2, v13 * 2 - 4, 1.5, v.bunkerTopLight, { z = 5 })
 
 	for _, v21 in { -1, 1 } do
@@ -870,6 +870,7 @@ function StructureViews.new(matchView)
 	object.byCell = {}
 	object.bunkers = {}
 	object.dropping = {}
+	object.quietLands = {}
 	object.handFlames = {}
 	object.ventFlames = {}
 	object.gearLevels = {}
@@ -1135,6 +1136,17 @@ function StructureViews:createView(id: number, gearId: string, owner: number, p:
 		root = root
 	}
 
+	if def.kind == "Bunker" then
+		view.badge = Create("Frame", {
+			Position = root.Position,
+			Size = UDim2.fromOffset(0, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 1,
+			Visible = false,
+			Parent = self.matchView.view.layers.Text
+		})
+	end
+
 	local pixel = self.matchView.pixel
 	local v15 = pixel and pixel:structureDrawer(def)
 
@@ -1144,6 +1156,11 @@ function StructureViews:createView(id: number, gearId: string, owner: number, p:
 		view.pixelX = snapped
 		view.pixelY = snapped2
 		root.Position = UDim2.fromScale(view.pixelX, view.pixelY)
+
+		if view.badge then
+			view.badge.Position = root.Position
+		end
+
 		v15(root, def, view, self.matchView.view.layers.Marks)
 
 		if view.orbHeight then
@@ -1151,7 +1168,7 @@ function StructureViews:createView(id: number, gearId: string, owner: number, p:
 		end
 
 		if view.art and not view.seatLabel then
-			view.seatLabel = seatLabel(view.art, def.size / 2)
+			view.seatLabel = seatLabel(view.badge or view.art, def.size / 2)
 		end
 	else
 		v12[def.kind](root, def, view)
@@ -1218,7 +1235,9 @@ function StructureViews:showHp(state)
 		if unit then
 			local v17 = math.max(1, (math.round(hpWidth / unit))) * unit
 			local v18 = 2 * unit
-			state.hpBar = part(state.art or state.root, 0, v16, v17, v18, color5, { z = 10 })
+			state.hpBar = part(state.badge or state.art or state.root, 0, v16, v17, v18, color5, {
+				z = 10
+			})
 			Create("UIStroke", { Color = Shapes.OUTLINE, Thickness = unit, Parent = state.hpBar })
 			state.hpFill = Create("Frame", {
 				Size = UDim2.fromScale(1, 1),
@@ -1231,7 +1250,7 @@ function StructureViews:showHp(state)
 			state.hpGradient = Create("UIGradient", { Rotation = 90, Parent = state.hpFill })
 			state.hpColor = nil
 		else
-			state.hpBar = part(state.art or state.root, 0, v16, hpWidth, 5, Color3.fromRGB(25, 25, 25), {
+			state.hpBar = part(state.badge or state.art or state.root, 0, v16, hpWidth, 5, Color3.fromRGB(25, 25, 25), {
 				z = 10,
 				corner = udim
 			})
@@ -2020,7 +2039,7 @@ function StructureViews:updateVentFlames(p: number, p2: number, p3: number, p4: 
 
 		local view = self.views[k]
 
-		if not view or view.shown == false then
+		if not view or view.shown == false or not self:fxKeep(view) then
 			v14 = false
 		end
 
@@ -2286,6 +2305,10 @@ function StructureViews:remove(p: number)
 		view.hpBar:Destroy()
 	end
 
+	if view.badge then
+		view.badge:Destroy()
+	end
+
 	self.bunkers[p] = nil
 
 	if Shop.onGrid(view.def) then
@@ -2542,6 +2565,12 @@ function StructureViews:updateBunkers(p: number)
 		local occupants = bunker.occupants
 		local count = #occupants
 
+		local mineShown = table.find(occupants, self.matchView.slot) ~= nil
+
+		if mineShown ~= (bunker.mineShown == true) and bunker.setOutline and bunker.setOutline(mineShown) then
+			bunker.mineShown = mineShown
+		end
+
 		if count ~= bunker.seated then
 			bunker.seated = count
 
@@ -2767,25 +2796,53 @@ function StructureViews:updateDrops(p: number)
 	end
 end
 
+function StructureViews:setBadge(data)
+	local badge = data.badge
+
+	if badge then
+		badge.Visible = data.shown ~= false and data.landed ~= false
+	end
+end
+
+function StructureViews.markQuietLand(p, p2: number, p3: number)
+	local now = os.clock()
+
+	for k, quietLand in p.quietLands do
+		if now - quietLand > 3 then
+			p.quietLands[k] = nil
+		end
+	end
+
+	p.quietLands[`{math.round(p2)},{math.round(p3)}`] = now
+end
+
 function StructureViews:landBunker(data)
 	local matchView = self.matchView
+	self:setBadge(data)
 	local halfSize = data.def.size / 2
 	matchView.effects:dust(data.x, data.y + halfSize * 0.4, data.def.size * 1.15, color)
-	matchView.effects:gibs(data.x, data.y + halfSize * 0.5, v4, 10, 1.1)
+	local formatted = `{math.round(data.x)},{math.round(data.y)}`
 
-	local landRadius = data.def.landRadius or halfSize
-	matchView.effects:ring(data.x, data.y, landRadius, color2)
-	matchView.effects:ring(data.x, data.y, landRadius * 0.65, color2)
-	local volumeAt = matchView:volumeAt(data.x, data.y)
-	Sounds.play("BunkerLand", volumeAt)
-	local localPlayer = matchView.localPlayer
-	local v14 = data.x - localPlayer.x
-	local v15 = data.y - localPlayer.y
-	local v16 = 1 - math.clamp(math.sqrt(v14 * v14 + v15 * v15) / 650, 0, 1)
+	if self.quietLands[formatted] then
+		self.quietLands[formatted] = nil
+		Sounds.play("BunkerLand", matchView:volumeAt(data.x, data.y) * 0.4)
+	else
+		matchView.effects:gibs(data.x, data.y + halfSize * 0.5, v4, 10, 1.1)
 
-	if v16 > 0 then
-		matchView:shake(v16 * 10)
-		Haptics.play("boom", v16 * 0.8)
+		local landRadius = data.def.landRadius or halfSize
+		matchView.effects:ring(data.x, data.y, landRadius, color2)
+		matchView.effects:ring(data.x, data.y, landRadius * 0.65, color2)
+		local volumeAt = matchView:volumeAt(data.x, data.y)
+		Sounds.play("BunkerLand", volumeAt)
+		local localPlayer = matchView.localPlayer
+		local v14 = data.x - localPlayer.x
+		local v15 = data.y - localPlayer.y
+		local v16 = 1 - math.clamp(math.sqrt(v14 * v14 + v15 * v15) / 650, 0, 1)
+
+		if v16 > 0 then
+			matchView:shake(v16 * 10)
+			Haptics.play("boom", v16 * 0.8)
+		end
 	end
 end
 
@@ -3423,6 +3480,11 @@ function StructureViews:hideLaser(p)
 	end
 end
 
+function StructureViews:fxKeep(p)
+	local otherFx = self.matchView.otherFx
+	return otherFx == nil or otherFx:keepId(p.owner, p.id, "gear")
+end
+
 function StructureViews:updateLaser(state, p: number)
 	local def = state.def
 	local matchView = self.matchView
@@ -3466,7 +3528,20 @@ function StructureViews:updateLaser(state, p: number)
 	end
 
 	local v19 = math.clamp((p - (state.laserSince or p)) / math.max(0.05, def.rampTime or 1), 0, 1)
-	self:updateBounce(state, p, x, v15)
+	local fxKeep = self:fxKeep(state)
+	local v20
+
+	if fxKeep then
+		v20 = x
+	end
+
+	local v21
+
+	if fxKeep then
+		v21 = v15
+	end
+
+	self:updateBounce(state, p, v20, v21)
 	local volumeAt = matchView:volumeAt(state.x, state.y)
 
 	if volumeAt > 0.02 then
@@ -3487,6 +3562,11 @@ function StructureViews:updateLaser(state, p: number)
 		self.laserLoud = math.max(self.laserLoud or 0, volumeAt)
 	end
 
+	if not fxKeep then
+		self:hideLaser(state)
+		return
+	end
+
 	local laserArt = self:laserArt(state)
 
 	if laserArt then
@@ -3494,41 +3574,41 @@ function StructureViews:updateLaser(state, p: number)
 		local unit = sprites.unit
 		local snapped = sprites:snap(v17)
 		local snapped2 = sprites:snap(v18)
-		local v20 = x - snapped
-		local v21 = v15 - snapped2
-		local v22 = math.max(1, (math.round(math.sqrt(v20 * v20 + v21 * v21) / unit)))
-		local v23 = math.atan2(v21, v20)
-		local v24 = math.cos(v23)
-		local v25 = math.sin(v23)
+		local v22 = x - snapped
+		local v23 = v15 - snapped2
+		local v24 = math.max(1, (math.round(math.sqrt(v22 * v22 + v23 * v23) / unit)))
+		local v25 = math.atan2(v23, v22)
+		local v26 = math.cos(v25)
+		local v27 = math.sin(v25)
 		local frame = math.min(#laserArt.beam.frames, math.floor(v19 * #laserArt.beam.frames) + 1)
-		local v26
+		local v28
 
 		if laserArt.cap and laserArt.endSprite then
-			v26 = math.min(
+			v28 = math.min(
 				sheetRect(sprites, laserArt.endSprite, math.min(frame, #laserArt.endSprite.frames))[3], -- inferred equivalent call
-				(math.max(0, v22 - 2))
+				(math.max(0, v24 - 2))
 			)
 		else
-			v26 = 0
+			v28 = 0
 		end
 
 		if frame ~= laserArt.frame then
 			laserArt.frame = frame
-			local v27 = sheetRect(sprites, laserArt.beam, frame) -- inferred equivalent call
-			laserArt.body.ImageRectOffset = Vector2.new(v27[1], v27[2])
-			laserArt.body.ImageRectSize = Vector2.new(v27[3], v27[4])
-			laserArt.body.TileSize = UDim2.fromOffset(v27[3], v27[4])
-			laserArt.rows = v27[4]
+			local v29 = sheetRect(sprites, laserArt.beam, frame) -- inferred equivalent call
+			laserArt.body.ImageRectOffset = Vector2.new(v29[1], v29[2])
+			laserArt.body.ImageRectSize = Vector2.new(v29[3], v29[4])
+			laserArt.body.TileSize = UDim2.fromOffset(v29[3], v29[4])
+			laserArt.rows = v29[4]
 
 			if laserArt.cap then
-				local v28 = sheetRect(sprites, laserArt.endSprite, math.min(frame, #laserArt.endSprite.frames)) -- inferred equivalent call
-				laserArt.cap.ImageRectOffset = Vector2.new(v28[1], v28[2])
-				laserArt.cap.ImageRectSize = Vector2.new(v28[3], v28[4])
-				laserArt.capRows = v28[4]
+				local v30 = sheetRect(sprites, laserArt.endSprite, math.min(frame, #laserArt.endSprite.frames)) -- inferred equivalent call
+				laserArt.cap.ImageRectOffset = Vector2.new(v30[1], v30[2])
+				laserArt.cap.ImageRectSize = Vector2.new(v30[3], v30[4])
+				laserArt.capRows = v30[4]
 			end
 		end
 
-		local v27 = math.max(1, v22 - v26)
+		local v29 = math.max(1, v24 - v28)
 
 		local barrelBehind = state.barrelBehind == true
 
@@ -3545,20 +3625,20 @@ function StructureViews:updateLaser(state, p: number)
 		end
 
 		laserArt.holder.Position = UDim2.fromScale(snapped, snapped2)
-		laserArt.body.Size = UDim2.fromOffset(v27, laserArt.rows)
-		laserArt.body.Position = UDim2.fromOffset(v24 * v27 / 2, v25 * v27 / 2)
-		laserArt.body.Rotation = math.deg(v23)
+		laserArt.body.Size = UDim2.fromOffset(v29, laserArt.rows)
+		laserArt.body.Position = UDim2.fromOffset(v26 * v29 / 2, v27 * v29 / 2)
+		laserArt.body.Rotation = math.deg(v25)
 
 		if laserArt.cap then
-			local v28 = v27 + v26 / 2
-			laserArt.cap.Size = UDim2.fromOffset(v26, laserArt.capRows or laserArt.rows)
-			laserArt.cap.Position = UDim2.fromOffset(v24 * v28, v25 * v28)
-			laserArt.cap.Rotation = math.deg(v23)
+			local v30 = v29 + v28 / 2
+			laserArt.cap.Size = UDim2.fromOffset(v28, laserArt.capRows or laserArt.rows)
+			laserArt.cap.Position = UDim2.fromOffset(v26 * v30, v27 * v30)
+			laserArt.cap.Rotation = math.deg(v25)
 		end
 
 		if laserArt.muzzleSlot then
-			local v28 = #laserArt.muzzleSprite.frames
-			sprites:apply(laserArt.muzzleSlot, laserArt.muzzleSprite, math.floor(p * 12) % v28 + 1)
+			local v30 = #laserArt.muzzleSprite.frames
+			sprites:apply(laserArt.muzzleSlot, laserArt.muzzleSprite, math.floor(p * 12) % v30 + 1)
 		end
 
 		self.laserHits = (self.laserHits or 0) + 1
@@ -3568,11 +3648,11 @@ function StructureViews:updateLaser(state, p: number)
 			laserArt.hit.Position = UDim2.fromScale(sprites:snap(x), sprites:snap(v15))
 
 			if laserArt.hitSprite then
-				local v28 = #laserArt.hitSprite.frames
+				local v30 = #laserArt.hitSprite.frames
 				sprites:apply(
 					laserArt.hitSlot,
 					laserArt.hitSprite,
-					math.floor(p * Sprites.fps(laserArt.hitSprite, nil, 14)) % v28 + 1
+					math.floor(p * Sprites.fps(laserArt.hitSprite, nil, 14)) % v30 + 1
 				)
 			end
 
@@ -3590,10 +3670,10 @@ function StructureViews:updateLaser(state, p: number)
 
 			if beamOwner.glowOn or Glow.take(beamOwner, "laserBeam") then
 				local glow = beamOwner.glow
-				local v28 = (laserArt.rows or 3) * Glow.KINDS.laserBeam.thick
-				glow.Size = UDim2.fromOffset(v22 + v28, v28)
-				glow.Position = UDim2.fromOffset(v24 * v22 / 2, v25 * v22 / 2)
-				glow.Rotation = math.deg(v23)
+				local v30 = (laserArt.rows or 3) * Glow.KINDS.laserBeam.thick
+				glow.Size = UDim2.fromOffset(v24 + v30, v30)
+				glow.Position = UDim2.fromOffset(v26 * v24 / 2, v27 * v24 / 2)
+				glow.Rotation = math.deg(v25)
 				glow.ImageColor3 = def.color
 				glow.ImageTransparency = Glow.KINDS.laserBeam.alpha - v19 * 0.18
 			end
@@ -3687,6 +3767,10 @@ function StructureViews:update(p: number, p2: number)
 				end
 			end
 
+			if view2.badge then
+				self:setBadge(view2)
+			end
+
 			if not view2.jet or v17 then
 				continue
 			end
@@ -3732,7 +3816,7 @@ function StructureViews:update(p: number, p2: number)
 	local count2 = 0
 
 	for _, v14 in self.animated do
-		if not (v14.jet and v14.shown and (v14.jet.visible or bit32.band(v14.flags, Firing) ~= 0)) then
+		if not (v14.jet and v14.shown and (v14.jet.visible or bit32.band(v14.flags, Firing) ~= 0 and self:fxKeep(v14))) then
 			continue
 		end
 
@@ -4004,18 +4088,20 @@ function StructureViews:update(p: number, p2: number)
 					Sounds.play("FlameJet", self.matchView:volumeAt(v23.x, v23.y))
 				end
 
-				if pilotOn or v23.jet.visible then
+				local v25 = pilotOn and self:fxKeep(v23)
+
+				if v25 or v23.jet.visible then
 					local jetDegrees = v23.jetDegrees or math.deg(v23.shownAngle)
-					local v25
+					local v26
 
 					if v22 > 0 and (not v20 or self:jetDistance(v23) <= v20) then
 						v22 -= 1
-						v25 = v18
+						v26 = v18
 					else
-						v25 = 0
+						v26 = 0
 					end
 
-					self:updateJet(v23, pilotOn, jetDegrees, v23.offsetX, v23.offsetY, p2, p, v25, v21)
+					self:updateJet(v23, v25, jetDegrees, v23.offsetX, v23.offsetY, p2, p, v26, v21)
 				end
 			end
 		end

@@ -504,7 +504,7 @@ function Crates.seriesOf(p: string?)
 	return v[p]
 end
 
-local function realDef(p) -- 3 equivalent calls inferred from this helper
+local function realDef(p) -- 4 equivalent calls inferred from this helper
 	if p.kind == "gun" then
 		return Guns.byId[p.id]
 	end
@@ -733,7 +733,44 @@ function Crates.hidesGun(p, p2, flag: boolean)
 	return Crates.eventOver(Crates.series[p.crate], v2)
 end
 
-function Crates.odds(data, callback, p)
+Crates.classPity = 100
+local v2 = { id = "class100" }
+Crates.classPityId = v2.id
+
+function Crates.classItem(p)
+	if p == nil then
+		return nil
+	end
+
+	for _, item in p.items do
+		if item.kind == "class" then
+			return item
+		end
+	end
+
+	return nil
+end
+
+function Crates.classLive(p)
+	if p == nil or p.kind ~= "class" then
+		return false
+	end
+
+	local v3 = realDef(p) -- inferred equivalent call
+	return v3 ~= nil and (v3.enabled == nil or Missions.on(v3))
+end
+
+function Crates.classLeft(p, p2, value: number?)
+	local classItem = Crates.classItem(p)
+
+	if classItem == nil or p2 == nil or Crates.owns(p2, classItem) or not Crates.classLive(classItem) then
+		return nil
+	end
+
+	return (math.max(1, Crates.classPity - (value or 0)))
+end
+
+function Crates.odds(data, callback, p, p2: number?)
 	local function ownsAll(items): boolean
 		for _, item in items do
 			if not callback(data.byItem[item]) then
@@ -744,43 +781,43 @@ function Crates.odds(data, callback, p)
 		return true
 	end
 
-	local v2 = data.items
-	local v3 = nil
+	local v3 = data.items
+	local v4 = nil
 
-	for _, v4 in data.pity do
-		local v5 = v4.untilOwned
+	for _, v5 in data.pity do
+		local v6 = v5.untilOwned
 
-		if v5 then
+		if v6 then
 			local flag = true
 
-			for _, item in v4.items do
+			for _, item in v5.items do
 				if not callback(data.byItem[item]) then
-					v5 = false
+					v6 = false
 					flag = false
 					break
 				end
 			end
 
 			if flag then
-				v5 = true
+				v6 = true
 			end
 		end
 
-		if not v5 and (p[v4.id] or 0) + 1 >= v4.every then
-			v3 = v4
-			v2 = {}
+		if not v6 and (p[v5.id] or 0) + 1 >= v5.every then
+			v4 = v5
+			v3 = {}
 
-			for _, item in v4.items do
-				local v6 = data.byItem[item]
+			for _, item in v5.items do
+				local v7 = data.byItem[item]
 
-				if not callback(v6) then
-					table.insert(v2, v6)
+				if not callback(v7) then
+					table.insert(v3, v7)
 				end
 			end
 
-			if #v2 == 0 then
-				for _, item in v4.items do
-					table.insert(v2, data.byItem[item])
+			if #v3 == 0 then
+				for _, item in v5.items do
+					table.insert(v3, data.byItem[item])
 				end
 			end
 
@@ -788,10 +825,19 @@ function Crates.odds(data, callback, p)
 		end
 	end
 
+	if v4 == nil and p2 ~= nil and p2 + 1 >= Crates.classPity then
+		local classItem = Crates.classItem(data)
+
+		if classItem and not callback(classItem) and Crates.classLive(classItem) then
+			v4 = v2
+			v3 = { classItem }
+		end
+	end
+
 	local total = 0
 
-	for _, v4 in v2 do
-		total += v4.weight
+	for _, v5 in v3 do
+		total += v5.weight
 	end
 
 	local result = {}
@@ -799,11 +845,11 @@ function Crates.odds(data, callback, p)
 	for _, item in data.items do
 		table.insert(result, {
 			item = item,
-			chance = table.find(v2, item) == nil and 0 or item.weight / total
+			chance = table.find(v3, item) == nil and 0 or item.weight / total
 		})
 	end
 
-	return result, v3
+	return result, v4
 end
 
 function Crates.groupPool(p, callback)
@@ -837,17 +883,17 @@ function Crates.unbundle(p, p2: number, callback)
 	local groupPool = Crates.groupPool(p, callback)
 	local total = 0
 
-	for _, v2 in groupPool do
-		total += v2.weight
+	for _, v3 in groupPool do
+		total += v3.weight
 	end
 
 	local total2 = 0
 
-	for _, v2 in groupPool do
-		total2 += v2.weight / total
+	for _, v3 in groupPool do
+		total2 += v3.weight / total
 
 		if p2 < total2 then
-			return v2
+			return v3
 		end
 	end
 
@@ -864,8 +910,8 @@ function Crates.groupChances(p, p2, callback)
 	local groupPool = Crates.groupPool(p2, callback)
 	local total2 = 0
 
-	for _, v2 in groupPool do
-		total2 += v2.weight
+	for _, v3 in groupPool do
+		total2 += v3.weight
 	end
 
 	local result = {}
@@ -874,8 +920,8 @@ function Crates.groupChances(p, p2, callback)
 		result[item.id] = 0
 	end
 
-	for _, v2 in groupPool do
-		result[v2.id] = math.round(p2.weight / total * v2.weight / total2 * 1000) / 10
+	for _, v3 in groupPool do
+		result[v3.id] = math.round(p2.weight / total * v3.weight / total2 * 1000) / 10
 	end
 
 	return result
@@ -920,11 +966,11 @@ function Crates.pick(items, p: number)
 end
 
 function Crates.advance(p, p2, p3)
-	for _, v2 in p.pity do
-		if table.find(v2.items, p3.id) then
-			p2[v2.id] = 0
+	for _, v3 in p.pity do
+		if table.find(v3.items, p3.id) then
+			p2[v3.id] = 0
 		else
-			p2[v2.id] = (p2[v2.id] or 0) + 1
+			p2[v3.id] = (p2[v3.id] or 0) + 1
 		end
 	end
 end

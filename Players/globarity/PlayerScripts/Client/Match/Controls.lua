@@ -10,6 +10,7 @@ local Kit = require(script.Parent.Parent.UI.Kit)
 local PixelUi = require(script.Parent.Parent.UI.PixelUi)
 local Pool = require(script.Parent.Parent.Util.Pool)
 local Style = require(script.Parent.Parent.UI.Style)
+local TouchTap = require(script.Parent.Parent.UI.TouchTap)
 
 local set = { [Enum.UserInputState.End] = true, [Enum.UserInputState.Cancel] = true }
 
@@ -622,12 +623,11 @@ function Controls:touchBegan(input, origin: Vector2)
 		if self.onDash then
 			self.onDash()
 		end
-	elseif self.moveOnly or not self.fire or self.fire.input or not self:hitsFireButton(origin) then
-		if (self.moveOnly or origin.X < self.gui.AbsoluteSize.X / 2) and not self.moveStick.input then
-			startStick(self.moveStick, input, origin)
-		end
-	else
+	elseif not self.moveOnly and self.fire and not self.fire.input and self:hitsFireButton(origin) then
 		self:setFireHeld(input, origin)
+	elseif (self.moveOnly or origin.X < self.gui.AbsoluteSize.X / 2) and not self.moveStick.input then
+		startStick(self.moveStick, input, origin)
+		TouchTap.claim(input)
 	end
 end
 

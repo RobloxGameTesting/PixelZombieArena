@@ -477,7 +477,7 @@ Raid.overseer = {
 		mechRange = 260
 	},
 	escape = {
-		time = 75,
+		time = 45,
 		descend = 2.5,
 		boardWait = 5,
 		radius = 180,

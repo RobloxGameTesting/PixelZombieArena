@@ -1533,6 +1533,7 @@ function ReforgePanel:today()
 
 	return {
 		first = reforge.first,
+		retired = reforge.retired,
 		blocked = reforge.blocked,
 		freeLeft = Reforge.freePerDay,
 		paid = 0
@@ -1552,23 +1553,41 @@ function ReforgePanel:buildButton(data)
 		v7 = false
 	end
 
-	local v8 = v7 or today.freeLeft > 0
+	local v8 = today.retired and today.retired[gun.id]
+	local v9 = not v7
+
+	if v9 then
+		if typeof(v8) == "table" then
+			v9 = v8[tostring(slot)] == true
+		else
+			v9 = false
+		end
+	end
+
+	local v10 = v7 or v9 or today.freeLeft > 0
 	local price
 
-	if not (v8 or today.blocked) then
+	if not (v10 or today.blocked) then
 		price = Reforge.price(gun)
 	end
 
-	local v9 = not price and 0 or price - self.profile.money
-	local v10 = ""
+	local v11 = not price and 0 or price - self.profile.money
+	local v12 = ""
 	local textColor = color.textDim
 
-	if v8 then
+	if v10 then
 		self.button = self:mainButton(data, "primary", `Reforge slot {slot} FREE`, function()
 			self:roll("Free")
 		end)
 		self.freeRoot = self.button.root
-		v10 = if v7 then "First one is free!" else "1 free every day"
+
+		if v7 then
+			v12 = "First one is free!"
+		elseif v9 then
+			v12 = "Punchy is weak here: free roll!"
+		else
+			v12 = "1 free every day"
+		end
 	elseif price then
 		self.button = ShopParts.moneyButton({
 			AnchorPoint = Vector2.new(0.5, 1),
@@ -1583,10 +1602,10 @@ function ReforgePanel:buildButton(data)
 			Parent = self.holder
 		})
 
-		v10 = `Next: {ShopParts.withCommas(price)}`
+		v12 = `Next: {ShopParts.withCommas(price)}`
 
-		if v9 > 0 then
-			v10 = `You need {ShopParts.withCommas(v9)} more money`
+		if v11 > 0 then
+			v12 = `You need {ShopParts.withCommas(v11)} more money`
 			textColor = color.deny
 			self.button.setEnabled(false)
 		end
@@ -1599,7 +1618,7 @@ function ReforgePanel:buildButton(data)
 		self.holder,
 		UDim2.new(0, 8, 1, -(data.buttonH + 10 + data.noteH)),
 		UDim2.fromOffset(data.lw, data.noteH),
-		v10,
+		v12,
 		font.bold,
 		self:q(21, 16),
 		{ Fit = self:q(17, 12), TextColor3 = textColor }

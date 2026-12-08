@@ -26,6 +26,7 @@ local v = {
 	BANNER_H = 190,
 	BANNER_TITLE = 60,
 	CLIMB_BTN = Vector2.new(300, 92),
+	PAIR_BTN = Vector2.new(150, 76),
 	PAD = 20,
 	GAP = 16,
 	TOP_H = 50,
@@ -58,6 +59,7 @@ local v2 = {
 	BANNER_H = 150,
 	BANNER_TITLE = 60,
 	CLIMB_BTN = Vector2.new(320, 100),
+	PAIR_BTN = Vector2.new(200, 106),
 	PAD = 10,
 	GAP = 14,
 	TOP_H = 52,
@@ -660,7 +662,14 @@ function HolidayTab:buildTowerBanner(layoutOrder: number)
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		}) })
 
-	self.bannerRun = TowerBannerRun.new(v3, self.contentW, BANNER_H, self.contentW - 24 - g.CLIMB_BTN.X, 1, 3)
+	self.bannerRun = TowerBannerRun.new(
+		v3,
+		self.contentW,
+		BANNER_H,
+		self.contentW - 24 - math.max(g.CLIMB_BTN.X, g.PAIR_BTN.X * 2 + 12),
+		1,
+		3
+	)
 
 	if not self.bannerRun then
 		local create = Create("ImageLabel", {
@@ -725,11 +734,11 @@ function HolidayTab:buildTowerBanner(layoutOrder: number)
 		Parent = v3
 	})
 
-	local function climb() -- 1 equivalent call inferred from this helper
+	local function climb(flag: boolean?) -- 3 equivalent calls inferred from this helper
 		if self.onClimb then
-			self.onClimb()
+			self.onClimb(flag)
 		elseif self.lobbyView and self.lobbyView.climbTower then
-			self.lobbyView:climbTower()
+			self.lobbyView:climbTower(flag)
 		end
 	end
 	self.climbButton = Kit.button({
@@ -740,13 +749,38 @@ function HolidayTab:buildTowerBanner(layoutOrder: number)
 		Text = "Climb!",
 		TextSize = self.compact and 48 or 42,
 		ZIndex = 4,
-		OnClick = climb,
+		OnClick = function()
+			climb(false) -- inferred equivalent call
+		end,
 		Parent = v3
 	})
 
+	self.hardButton = Kit.button({
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -24, 0.5, 0),
+		Size = UDim2.fromOffset(g.PAIR_BTN.X, g.PAIR_BTN.Y),
+		Kind = "danger",
+		Icon = "skull",
+		IconSize = self.compact and 40 or 34,
+		Text = "Hard",
+		TextSize = self.compact and 44 or 38,
+		ZIndex = 4,
+		OnClick = function()
+			if self.hardOpen then
+				climb(true) -- inferred equivalent call
+			elseif self.lobbyView and self.lobbyView.toast then
+				Sounds.play("Denied")
+				self.lobbyView.toast:show(`Reach step {200} on Normal to unlock Hard`, Style.color.accent)
+			end
+		end,
+		Parent = v3
+	})
+
+	self.hardButton.label.RichText = true
+	self.hardButton.root.Visible = false
 	v3.Activated:Connect(function()
 		Sounds.play("UIClick")
-		climb() -- inferred equivalent call
+		climb(false) -- inferred equivalent call
 	end)
 
 	v3.Selectable = false
@@ -1062,6 +1096,51 @@ function HolidayTab:setProfile(profile)
 	end
 end
 
+function HolidayTab:refreshTowerButtons(p)
+	local hard
+
+	if typeof(p) == "table" then
+		hard = p.hard or nil
+	end
+
+	local visible = typeof(hard) == "table"
+	local hardOpen = visible and hard.open == true
+	local g = self.g
+	local climbButton = self.climbButton
+	local hardButton = self.hardButton
+
+	if not (climbButton and hardButton) then
+		return
+	end
+
+	if visible then
+		climbButton.root.Size = UDim2.fromOffset(g.PAIR_BTN.X, g.PAIR_BTN.Y)
+		climbButton.root.Position = UDim2.new(1, -24 - g.PAIR_BTN.X - 12, 0.5, 0)
+	else
+		climbButton.root.Size = UDim2.fromOffset(g.CLIMB_BTN.X, g.CLIMB_BTN.Y)
+		climbButton.root.Position = UDim2.new(1, -24, 0.5, 0)
+	end
+
+	hardButton.root.Visible = visible
+
+	if not visible or self.hardOpen == hardOpen then
+		return
+	end
+
+	self.hardOpen = hardOpen
+	hardButton.setIcon(hardOpen and "skull" or "lock")
+	local v3 = self.compact and 32 or 20
+	hardButton.setText(hardOpen and "Hard" or `Hard\n<font size="{v3}">Step {200}</font>`)
+
+	local imageLabel = hardButton.face and hardButton.face:FindFirstChildOfClass("ImageLabel")
+
+	if imageLabel then
+		imageLabel.ImageTransparency = hardOpen and 0 or 0.4
+	end
+
+	hardButton.label.TextTransparency = hardOpen and 0 or 0.2
+end
+
 function HolidayTab:refresh()
 	local data = HolidayTab.dataOf(self.profile)
 
@@ -1073,13 +1152,16 @@ function HolidayTab:refresh()
 	self.capLabel.Text = ""
 
 	if self.towerBanner then
-		local resume = (data.tower or {}).resume
+		local tower = data.tower or {}
+
+		local resume = tower.resume
 		local v3 = typeof(resume) == "table"
 			and typeof(resume.step) == "number"
 			and resume.step > 0
 			and typeof(resume.untilAt) == "number"
 			and resume.untilAt > workspace:GetServerTimeNow()
 		self.climbButton.setText(v3 and "Continue!" or "Climb!")
+		self:refreshTowerButtons(tower)
 	end
 
 	if self.doubleBand then

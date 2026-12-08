@@ -5,7 +5,7 @@ local PixelArt = require(script.Parent.Parent.PixelArt)
 local Platform = require(script.Parent.Parent.Platform)
 local Pool = require(script.Parent.Parent.Util.Pool)
 
-local vector2 = Vector2.new(70, 62)
+local vector2 = Vector2.new(76, 62)
 
 local CharacterBake = {}
 CharacterBake.__index = CharacterBake
@@ -25,7 +25,7 @@ local count3 = 0
 local lastTime = 0
 local total4 = 0
 local count4 = 0
-local function countLive(p: number) -- 4 equivalent calls inferred from this helper
+local function countLive(p: number) -- 7 equivalent calls inferred from this helper
 	total2 += p
 
 	if isStudio then
@@ -294,7 +294,7 @@ local function blit(p, target, p2, p3: number, p4: number, flag: boolean, color:
 	local w = v3.w
 	local v4 = math.round(p2.anchor[1])
 	local v5 = math.round(p2.anchor[2])
-	local v6 = p3 + 35
+	local v6 = p3 + 38
 
 	if flag then
 		v4 = w - v4
@@ -323,12 +323,12 @@ local function blit(p, target, p2, p3: number, p4: number, flag: boolean, color:
 			v11 = 0
 		end
 
-		if v11 + v10 > 70 then
-			v10 = 70 - v11
+		if v11 + v10 > 76 then
+			v10 = 76 - v11
 		end
 
 		if v10 > 0 then
-			buffer.copy(target, (v9 * 70 + v11) * 4, buf, (run * w + run2) * 4, v10 * 4)
+			buffer.copy(target, (v9 * 76 + v11) * 4, buf, (run * w + run2) * 4, v10 * 4)
 		end
 	end
 
@@ -338,8 +338,8 @@ local function blit(p, target, p2, p3: number, p4: number, flag: boolean, color:
 		local v9 = v7 + partial[i]
 		local v10 = v8 + partial[i + 1]
 
-		if not (v9 < 0 or v9 >= 70 or v10 < 0 or v10 >= 62) then
-			blend(target, (v10 * 70 + v9) * 4, partial[i + 2], partial[i + 3], partial[i + 4], partial[i + 5])
+		if not (v9 < 0 or v9 >= 76 or v10 < 0 or v10 >= 62) then
+			blend(target, (v10 * 76 + v9) * 4, partial[i + 2], partial[i + 3], partial[i + 4], partial[i + 5])
 		end
 	end
 end
@@ -352,7 +352,7 @@ local function blitSlow(p, buf, p2, p3: number, p4: number, flag: boolean, color
 	local v6 = frame[4]
 	local v7 = math.round(p2.anchor[1])
 	local v8 = math.round(p2.anchor[2])
-	local v9 = p3 + 35
+	local v9 = p3 + 38
 
 	if flag then
 		v7 = v5 - v7
@@ -405,11 +405,11 @@ local function blitSlow(p, buf, p2, p3: number, p4: number, flag: boolean, color
 
 			local v21 = v10 + j
 
-			if v21 < 0 or v21 >= 70 then
+			if v21 < 0 or v21 >= 76 then
 				continue
 			end
 
-			local v22 = (v16 * 70 + v21) * 4
+			local v22 = (v16 * 76 + v21) * 4
 
 			local v23 = buffer.readu8(v4, v19)
 			local v24 = buffer.readu8(v4, v19 + 1)
@@ -433,7 +433,7 @@ local function blitSlow(p, buf, p2, p3: number, p4: number, flag: boolean, color
 	end
 end
 
-local function canSpend(): boolean -- 1 equivalent call inferred from this helper
+local function canSpend(): boolean -- 2 equivalent calls inferred from this helper
 	if not renderSteppedConnection then
 		renderSteppedConnection = RunService.RenderStepped:Connect(function()
 			total = 0
@@ -464,8 +464,8 @@ function CharacterBake.new(parent, zIndex: number)
 		baked.BackgroundTransparency = 1
 		baked.ResampleMode = Enum.ResamplerMode.Pixelated
 		baked.ImageContent = Content.fromObject(editable)
-		baked.Size = UDim2.fromOffset(70, 62)
-		baked.Position = UDim2.fromOffset(-35, -52)
+		baked.Size = UDim2.fromOffset(76, 62)
+		baked.Position = UDim2.fromOffset(-38, -52)
 		baked.ZIndex = zIndex
 		baked.Visible = false
 		baked.Parent = parent
@@ -493,7 +493,7 @@ function CharacterBake:setShown(shown: boolean)
 	self.shown = shown
 
 	if shown then
-		Pool.show(self.label, UDim2.fromOffset(-35, -52))
+		Pool.show(self.label, UDim2.fromOffset(-38, -52))
 	else
 		Pool.hide(self.label, udim)
 	end
@@ -512,7 +512,7 @@ function CharacterBake:show(p, p2: string, items): boolean
 		end
 
 		local lastTime2 = os.clock()
-		v3 = buffer.create(17360)
+		v3 = buffer.create(18848)
 		local v4
 
 		if isStudio and workspace:GetAttribute("BakeSlowBlit") == true then
@@ -546,6 +546,11 @@ function CharacterBake:show(p, p2: string, items): boolean
 			if v7 then
 				self.cache[v7] = nil
 				self.usedAt[v7] = nil
+
+				if self.derived then
+					self.derived[v7] = nil
+				end
+
 				self.cached -= 1
 			end
 		end
@@ -560,6 +565,100 @@ function CharacterBake:show(p, p2: string, items): boolean
 	count3 += 1
 	self.key = p2
 	return true
+end
+
+local function derivedOf(p, p2: string)
+	p.derived = p.derived or {}
+	local v3 = p.derived[p2]
+
+	if not v3 then
+		v3 = {}
+		p.derived[p2] = v3
+	end
+
+	return v3
+end
+
+local function whiteOf(buf: buffer)
+	local buf2 = buffer.create(18848)
+
+	for i = 0, 4711 do
+		local v3 = buffer.readu8(buf, i * 4 + 3)
+
+		if v3 > 0 then
+			buffer.writeu32(buf2, i * 4, v3 * 16777216 + 16777215)
+		end
+	end
+
+	return buf2
+end
+
+local function ringOf(buf: buffer, p: number)
+	local buf2 = buffer.create(18848)
+
+	for i = 0, 61 do
+		local v3 = i * 76
+
+		for j = 0, 75 do
+			if not (buffer.readu8(buf, (v3 + j) * 4 + 3) > 0) then
+				continue
+			end
+
+			for k = -p, p do
+				local v4 = i + k
+
+				if not (v4 >= 0 and v4 < 62) then
+					continue
+				end
+
+				local v5 = p - math.abs(k)
+
+				for i2 = -v5, v5 do
+					local v6 = j + i2
+
+					if not (v6 >= 0 and v6 < 76) then
+						continue
+					end
+
+					local v7 = (v4 * 76 + v6) * 4
+
+					if buffer.readu8(buf, v7 + 3) == 0 then
+						buffer.writeu32(buf2, v7, 4294967295)
+					end
+				end
+			end
+		end
+	end
+
+	return buf2
+end
+
+local function derivedBuffer(state, key: string, buf: buffer, p)
+	local v3 = derivedOf(state, key)
+	local v4 = v3[p]
+
+	if v4 then
+		return v4
+	end
+
+	if not canSpend() then -- inferred equivalent call
+		return nil
+	end
+
+	local lastTime2 = os.clock()
+	local selected
+
+	if p == "flash" then
+		selected = whiteOf(buf)
+	else
+		selected = ringOf(buf, p)
+	end
+
+	local v5 = os.clock() - lastTime2
+	total += v5
+	total4 += v5
+	v3[p] = selected
+	return selected
 end
 
 function CharacterBake:setFlash(imageTransparency: number)
@@ -582,8 +681,8 @@ function CharacterBake:setFlash(imageTransparency: number)
 			flash.BackgroundTransparency = 1
 			flash.ResampleMode = Enum.ResamplerMode.Pixelated
 			flash.ImageContent = Content.fromObject(editable)
-			flash.Size = UDim2.fromOffset(70, 62)
-			flash.Position = UDim2.fromOffset(-35, -52)
+			flash.Size = UDim2.fromOffset(76, 62)
+			flash.Position = UDim2.fromOffset(-38, -52)
 			flash.ZIndex = self.label.ZIndex + 1
 			flash.Visible = false
 			flash.Parent = self.label.Parent
@@ -593,19 +692,10 @@ function CharacterBake:setFlash(imageTransparency: number)
 		end
 
 		local v3 = self.key and self.cache[self.key]
+		local v4 = v3 and flash2.key ~= self.key and derivedBuffer(self, self.key, v3, "flash")
 
-		if v3 and flash2.key ~= self.key then
-			local buf = buffer.create(17360)
-
-			for i = 0, 4339 do
-				local v4 = buffer.readu8(v3, i * 4 + 3)
-
-				if v4 > 0 then
-					buffer.writeu32(buf, i * 4, v4 * 16777216 + 16777215)
-				end
-			end
-
-			flash2.image:WritePixelsBuffer(Vector2.zero, vector2, buf)
+		if v4 then
+			flash2.image:WritePixelsBuffer(Vector2.zero, vector2, v4)
 			flash2.key = self.key
 		end
 
@@ -625,10 +715,154 @@ function CharacterBake:setFlash(imageTransparency: number)
 	end
 end
 
+function CharacterBake:setOutline(imageColor: Color3?, value: number?, value2: number?)
+	local width = math.clamp(math.floor(value2 or 1), 1, 3)
+	local outline2 = self.outline
+
+	if imageColor then
+		if not outline2 then
+			local editable = PixelArt.newEditable(vector2, "Bake")
+
+			if not editable then
+				return
+			end
+
+			local outline = Instance.new("ImageLabel")
+			outline.Name = "Outline"
+			outline.BackgroundTransparency = 1
+			outline.ResampleMode = Enum.ResamplerMode.Pixelated
+			outline.ImageContent = Content.fromObject(editable)
+			outline.Size = UDim2.fromOffset(76, 62)
+			outline.Position = UDim2.fromOffset(-38, -52)
+			outline.ZIndex = -50
+			outline.Parent = self.label.Parent
+			outline2 = { label = outline, image = editable, key = nil, width = nil }
+			self.outline = outline2
+			countLive(1) -- inferred equivalent call
+		end
+
+		local v3 = self.key and self.cache[self.key]
+		local v4 = v3
+			and (outline2.key ~= self.key or outline2.width ~= width)
+			and derivedBuffer(self, self.key, v3, width)
+
+		if v4 then
+			outline2.image:WritePixelsBuffer(Vector2.zero, vector2, v4)
+			outline2.key = self.key
+			outline2.width = width
+		end
+
+		local v5
+
+		if v3 == nil then
+			v5 = false
+		else
+			v5 = self.shown == true
+		end
+
+		outline2.label.ImageColor3 = imageColor
+		outline2.label.ImageTransparency = v5 and (value or 0) or 1
+	elseif outline2 then
+		outline2.label.ImageTransparency = 1
+	end
+end
+
+local object3 = setmetatable({}, { __mode = "k" })
+function CharacterBake.spriteOutline(p, p2, value: number?)
+	if not (CharacterBake.enabled() and p2) then
+		return nil
+	end
+
+	local pad = math.clamp(math.floor(value or 1), 1, 3)
+	local v3 = object3[p2]
+	local v4 = v3 and v3[pad]
+
+	if v4 ~= nil then
+		return v4 or nil
+	end
+
+	if not sheetImage(p, p2.sheet) then
+		return nil
+	end
+
+	local frame = p2.frames[1]
+	local v5 = frame[3]
+	local v6 = frame[4]
+	local v7 = pixels(p, p2)
+	local v8 = v5 + pad * 2
+	local v9 = v6 + pad * 2
+	local editable = PixelArt.newEditable(Vector2.new(v8, v9), "Bake")
+
+	if editable then
+		local function solid(p3: number, p4: number): boolean -- 2 equivalent calls inferred from this helper
+			return not (p3 < 0 or p4 < 0 or v5 <= p3 or v6 <= p4) and buffer.readu8(v7, (p4 * v5 + p3) * 4 + 3) > 0
+		end
+
+		local buf = buffer.create(v8 * v9 * 4)
+
+		for i = 0, v9 - 1 do
+			for j = 0, v8 - 1 do
+				local v10 = j - pad
+				local v11 = i - pad
+
+				if solid(v10, v11) then -- inferred equivalent call
+					continue
+				end
+
+				local flag = false
+
+				for k = -pad, pad do
+					local v12 = pad - math.abs(k)
+
+					for i2 = -v12, v12 do
+						if solid(v10 + i2, v11 + k) then -- inferred equivalent call
+							flag = true
+							break
+						end
+					end
+
+					if flag then
+						break
+					end
+				end
+
+				if flag then
+					buffer.writeu32(buf, (i * v8 + j) * 4, 4294967295)
+				end
+			end
+		end
+
+		editable:WritePixelsBuffer(Vector2.zero, Vector2.new(v8, v9), buf)
+		countLive(1) -- inferred equivalent call
+		local v10 = {
+			content = Content.fromObject(editable),
+			w = v8,
+			h = v9,
+			pad = pad,
+			image = editable
+		}
+		local v11 = v3 or {}
+		v11[pad] = v10
+		object3[p2] = v11
+		return v10
+	else
+		local v10 = v3 or {}
+		v10[pad] = false
+		object3[p2] = v10
+		return nil
+	end
+end
+
 function CharacterBake.destroy(data)
 	data.image:Destroy()
 	data.label:Destroy()
 	countLive(-1) -- inferred equivalent call
+
+	if data.outline then
+		data.outline.image:Destroy()
+		data.outline.label:Destroy()
+		countLive(-1) -- inferred equivalent call
+	end
 
 	if data.flash then
 		data.flash.image:Destroy()

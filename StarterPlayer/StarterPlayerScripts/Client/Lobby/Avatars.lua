@@ -252,6 +252,8 @@ function Avatars:createView(data)
 	return view
 end
 
+local color2 = Color3.fromRGB(255, 150, 140)
+
 function Avatars:setBadge(data, data2)
 	local v2 = Classes[data2.class or "Survivor"] or Classes.Survivor
 	Kit.setIcon(data.emblem, v2.emblem)
@@ -268,10 +270,29 @@ function Avatars:setBadge(data, data2)
 		Kit.setIcon(data.medal, v3.icon)
 	end
 
-	local bestWave = data2.bestWave or 0
-	data.trophy.Visible = bestWave > 0
-	data.wave.Visible = bestWave > 0
-	data.wave.Text = tostring(bestWave)
+	local v4
+
+	if data2.nameHard == true then
+		v4 = (data2.hardWave or 0) > 0
+	else
+		v4 = false
+	end
+
+	local v5
+
+	if v4 then
+		v5 = data2.hardWave
+	else
+		v5 = data2.bestWave or 0
+	end
+
+	Kit.setTrophy(data.trophy, v4)
+	data.trophy.Visible = v5 > 0
+	data.wave.Visible = v5 > 0
+	data.wave.Text = tostring(v5)
+	local wave = data.wave
+	local textColor = if v4 then color2 else Style.color.text
+	wave.TextColor3 = textColor
 end
 
 function Avatars:setRoster(items)

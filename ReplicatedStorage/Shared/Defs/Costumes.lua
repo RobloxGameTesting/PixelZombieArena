@@ -1,6 +1,7 @@
 local Looks = require(script.Parent.Parent.Looks)
 local Season = require(script.Parent.Season)
 local CampEvent = require(script.Parent.CampEvent)
+local Towers = require(script.Parent.Towers)
 local Thumbs = require(script.Parent.Thumbs)
 local withCommas = require(script.Parent.Parent.Util.withCommas)
 
@@ -33,6 +34,8 @@ Costumes.items = {
 	fg_santaspecs = { event = "Xmas2026", crate = "Holiday" },
 	cape_holiday = { event = "Xmas2026", crate = "Holiday" },
 	hat_reindeer = { event = "Xmas2026", tower = 400 },
+	wings_ice_crystal = { event = "Xmas2026", tower = 200, towerHard = true },
+	fx_blizzard = { event = "Xmas2026", tower = 400, towerHard = true },
 	hair_twintails = { price = 8000 },
 	hair_halfup = { price = 8000 },
 	hair_shaggy = { price = 8000 },
@@ -71,6 +74,8 @@ Costumes.items = {
 	fx_buddy_sparks = { invite = 1 },
 	hat_crown_gold = { rank = 3 },
 	hat_crown_silver = { rank = 10 },
+	hat_towercrown = { towerCrown = 10 },
+	hat_towercrown_gold = { towerCrown = 3 },
 	hat_paw_beanie = { book = "Camp", grade = 1 },
 	fx_paw_prints = { book = "Camp", grade = 2 },
 	hat_night_cap = { book = "Moon", grade = 1 },
@@ -293,8 +298,12 @@ function Costumes.shown(p, p2: string, p3: number)
 
 	local v6 = item and item.season and Season.byId[item.season]
 
-	if v6 and Season.clock(p3) < v6.startsAt then
+	if v6 and Season.clock(p3) < v6.startsAt or item and item.towerHard and not Towers.hardOn() then
 		return Costumes.owns(p, p2)
+	end
+
+	if item and item.towerCrown then
+		return Costumes.crownTower(p3) ~= nil or Costumes.owns(p, p2)
 	end
 
 	if item and item.event then
@@ -390,6 +399,30 @@ function Costumes.rewardOf(p: string)
 	return nil
 end
 
+function Costumes.crownTower(p: number?)
+	local state, v6 = CampEvent.state(p or math.floor((workspace:GetServerTimeNow())))
+
+	if state ~= "live" or not v6 then
+		return nil, false
+	end
+
+	for _, item in Towers.list do
+		if item.medalTitle and not item.hard and item.event == v6.id then
+			local v7 = false
+
+			for _, item2 in Towers.list do
+				if item2.hardOf == item.id and item2.medalTitle then
+					v7 = true
+				end
+			end
+
+			return item, v7
+		end
+	end
+
+	return nil, false
+end
+
 function Costumes.unlockText(p: string)
 	local price = Costumes.priceOf(p)
 
@@ -428,41 +461,54 @@ function Costumes.unlockText(p: string)
 
 		local item = Costumes.items[p]
 
-		if item and item.tower then
+		if item and item.towerCrown then
+			local crownTower, v7 = Costumes.crownTower()
+			local v8 = not crownTower and "Gift Tower" or crownTower.name
+
+			if v7 then
+				return `Finish in the {v8} Top {item.towerCrown} (Normal or Hard)`
+			end
+
+			return `Finish in the {v8} Top {item.towerCrown}`
+		elseif item and item.tower then
+			if item.towerHard then
+				return `Reach step {item.tower} in the Gift Tower (Hard)`
+			end
+
 			return `Reach step {item.tower} in the Gift Tower`
+		else
+			if item and item.crate then
+				return `Find it in {item.crate} Crates`
+			end
+
+			if item and item.firstWeek then
+				return "From the 7-Day Quest"
+			end
+
+			if item and item.merchant then
+				return "Sold by the Mystery Merchant"
+			end
+
+			if item and item.firstPurchase then
+				return "Gift with your first Robux purchase"
+			end
+
+			if Costumes.inviteOf(p) then
+				return "Invite a friend and finish a match together"
+			end
+
+			local reward, v7, v8 = Costumes.rewardOf(p)
+
+			if not reward then
+				return "Locked"
+			end
+
+			if v8 == "premium" then
+				return `Unlock in {reward.name} Premium · Tier {v7}`
+			end
+
+			return `Unlock in {reward.name} Pass · Tier {v7}`
 		end
-
-		if item and item.crate then
-			return `Find it in {item.crate} Crates`
-		end
-
-		if item and item.firstWeek then
-			return "From the 7-Day Quest"
-		end
-
-		if item and item.merchant then
-			return "Sold by the Mystery Merchant"
-		end
-
-		if item and item.firstPurchase then
-			return "Gift with your first Robux purchase"
-		end
-
-		if Costumes.inviteOf(p) then
-			return "Invite a friend and finish a match together"
-		end
-
-		local reward, v7, v8 = Costumes.rewardOf(p)
-
-		if not reward then
-			return "Locked"
-		end
-
-		if v8 == "premium" then
-			return `Unlock in {reward.name} Premium · Tier {v7}`
-		end
-
-		return `Unlock in {reward.name} Pass · Tier {v7}`
 	end
 end
 

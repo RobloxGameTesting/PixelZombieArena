@@ -112,11 +112,17 @@ local v17 = {
 	boots = { height = 300, feet = 82 }
 }
 
-local v18 = 12 + Season.maxTier * v13
+local function bonusWidth() -- 3 equivalent calls inferred from this helper
+	return v13 * 2 - 12
+end
+local v18 = 12 + Season.maxTier * v13 + 12 + bonusWidth() + 22 -- inferred equivalent call
+local color9 = Color3.fromRGB(255, 236, 150)
+local color10 = Color3.fromRGB(255, 246, 210)
 local v19 = v10 + v11 + 8
 local v20 = 30
 local v21 = 38
-local color9 = Color3.fromRGB(255, 214, 80)
+local color11 = Color3.fromRGB(255, 214, 80)
+
 local v22 = Kit.touchSize(62, 72)
 local v23 = Kit.touchSize(20, 22)
 local v24 = Kit.touchSize(13, 16)
@@ -141,7 +147,7 @@ local function useCompactLayout()
 	v14 = 2
 	v15 = 96
 	v16 = 104
-	v18 = 12 + Season.maxTier * v13
+	v18 = 12 + Season.maxTier * v13 + 12 + bonusWidth() + 22 -- inferred equivalent call
 	v20 = 40
 	v21 = 46
 	v22 = 120
@@ -154,29 +160,29 @@ end
 local SeasonPass = {}
 SeasonPass.__index = SeasonPass
 
-local function rewardIcon(reward)
-	if reward.kind == "money" then
-		return if reward.amount >= 8000 then "moneyStack" else "money"
-	elseif reward.kind == "revives" then
-		if reward.amount >= 3 then
+local function rewardIcon(data)
+	if data.kind == "money" then
+		return if data.amount >= 8000 then "moneyStack" else "money"
+	elseif data.kind == "revives" then
+		if data.amount >= 3 then
 			return "reviveTickets5"
 		end
 
 		return "reviveTicket"
 	else
-		if reward.kind == "boost" then
+		if data.kind == "boost" then
 			return "diamondBoost"
 		end
 
-		if reward.kind == "crate" then
-			local v28 = Crates.series[reward.series]
+		if data.kind == "crate" then
+			local v28 = Crates.series[data.series]
 			return if v28 then v28.icon else "crate"
 		else
-			if reward.kind ~= "egg" then
+			if data.kind ~= "egg" then
 				return "wardrobe"
 			end
 
-			local egg = Pets.eggOf(reward.key)
+			local egg = Pets.eggOf(data.key)
 			return if egg then egg.icon else "egg_Camp"
 		end
 	end
@@ -263,20 +269,16 @@ local function rewardDescription(reward)
 	end
 end
 
-local function rewardLabel(reward)
-	if reward.kind == "money" then
-		return withCommas(reward.amount)
+local function rewardLabel(p)
+	if p.kind == "money" then
+		return withCommas(p.amount)
 	end
 
-	if
-		reward.kind == "revives"
-		or reward.kind == "boost"
-		or (reward.kind == "crate" or reward.kind == "egg") and reward.amount > 1
-	then
-		return `x{reward.amount}`
+	if p.kind == "revives" or p.kind == "boost" or (p.kind == "crate" or p.kind == "egg") and p.amount > 1 then
+		return `x{p.amount}`
 	end
 
-	return rewardName(reward)
+	return rewardName(p)
 end
 
 local function timeText(p: number) -- 2 equivalent calls inferred from this helper
@@ -343,6 +345,13 @@ function SeasonPass.new(page, windowScale, lobbyView)
 		object:refreshPrices()
 	end)
 	table.insert(lobbyView.connections, object.priceConnection)
+
+	object.policyConnection = Purchases.onPolicy(function()
+		if not object.destroyed and object.profile then
+			object:refresh(object.profile)
+		end
+	end)
+	table.insert(lobbyView.connections, object.policyConnection)
 	Purchases.loadPrices()
 	object:refreshPrices()
 	return object
@@ -351,6 +360,7 @@ end
 function SeasonPass:destroy()
 	self.destroyed = true
 	self.priceConnection:Disconnect()
+	self.policyConnection:Disconnect()
 end
 
 function SeasonPass:buildPoster()
@@ -597,6 +607,20 @@ function SeasonPass:buildPoster()
 	})
 
 	self.premiumBuy = v29
+
+	self.swapNote = StoreCards.text({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -198),
+		Size = UDim2.new(1, -24, 0, 44),
+		FontFace = font.bold,
+		Text = "On your account, Premium crates and eggs become 6,000 Money each.",
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
+		Visible = false,
+		ZIndex = 5,
+		Parent = parent2
+	}, Kit.touchSize(15, 19), 2)
 	local text2 = StoreCards.text({
 		Position = UDim2.fromOffset(12, 0),
 		Size = UDim2.new(1, -24, 0, 30),
@@ -1160,6 +1184,16 @@ function SeasonPass:buildHeader()
 		end)
 		self.tierButtons[k] = { column = v38, button = buyButton, key = v32 }
 	end
+
+	local v32 = self.compact and 396 or 240
+	self.tierBlocked = StoreCards.text({
+		Position = UDim2.fromOffset(v7 - v32, 0),
+		Size = UDim2.fromOffset(v32, v8),
+		Text = "Tier skips can't be bought on your account.",
+		TextWrapped = true,
+		Visible = false,
+		Parent = parent
+	}, self.compact and 30 or Kit.touchSize(16, 20), 2)
 end
 
 function SeasonPass:buildTrack()
@@ -1206,7 +1240,7 @@ function SeasonPass:buildTrack()
 		})
 	end
 
-	local function laneLabel(p: number, p2: string, p3: string, text: string, color10: Color3)
+	local function laneLabel(p: number, p2: string, p3: string, text: string, color12: Color3)
 		local v28 = StoreCards.THEMES[p2]
 		local parent2
 
@@ -1261,7 +1295,7 @@ function SeasonPass:buildTrack()
 			Size = UDim2.new(1, 0, 0, self.compact and 32 or 24),
 			FontFace = font.display,
 			Text = text,
-			TextColor3 = color10,
+			TextColor3 = color12,
 			Parent = parent2
 		}, self.compact and 30 or Kit.touchSize(16, 20), 2))
 	end
@@ -1417,6 +1451,284 @@ function SeasonPass:buildTrack()
 		v30.free = self:createCard(i, "free", columnCenter3, v14)
 		self.columns[i] = v30
 	end
+
+	self:createBonusCard()
+end
+
+function SeasonPass:createBonusCard()
+	local compact = self.compact
+	local v28 = self:columnCenter(Season.maxTier) + v13 / 2 + 12
+	local v29 = v14
+	local v30 = v16 + vector2_3.Y - v14
+	local card = StoreCards.card({
+		Name = "Bonus",
+		Position = UDim2.fromOffset(v28, v29),
+		Size = Vector2.new(bonusWidth(), v30), -- inferred equivalent call
+		Theme = "gold",
+		Parent = self.scroll
+	})
+
+	card.root.SelectionOrder = Season.maxTier + 1
+	local innerSize = card.innerSize
+	local v31 = compact and 30 or Kit.touchSize(24, 28)
+	local v32 = compact and 26 or Kit.touchSize(15, 19)
+	card.title = StoreCards.text({
+		Position = UDim2.fromOffset(0, compact and 2 or 6),
+		Size = UDim2.new(1, 0, 0, compact and 34 or 30),
+		FontFace = font.display,
+		Text = "BONUS",
+		TextColor3 = color9,
+		ZIndex = 5,
+		Parent = card.inner
+	}, v31, 2)
+
+	local touch = compact or Kit.isTouch()
+	card.touch = touch
+
+	if not touch then
+		card.every = StoreCards.text({
+			Position = UDim2.fromOffset(0, 36),
+			Size = UDim2.new(1, 0, 0, 20),
+			FontFace = font.heavy,
+			Text = `Every {withCommas(Season.bonusEvery)} XP`,
+			TextColor3 = color10,
+			ZIndex = 5,
+			Parent = card.inner
+		}, v32, 2)
+	end
+
+	card.artY = compact and 70 or 104
+	card.artSize = compact and 56 or 70
+	card.label = StoreCards.text({
+		Position = UDim2.fromOffset(0, card.artY + card.artSize / 2 + 4),
+		Size = UDim2.new(1, 0, 0, compact and 32 or 28),
+		FontFace = font.display,
+		Text = "",
+		ZIndex = 5,
+		Parent = card.inner
+	}, compact and 30 or Kit.touchSize(22, 26), 2)
+	card.complete = StoreCards.text({
+		Position = UDim2.fromOffset(0, card.artY + card.artSize / 2 + 2),
+		Size = UDim2.new(1, 0, 0, 40),
+		FontFace = font.display,
+		Text = "COMPLETE",
+		TextColor3 = color9,
+		Visible = false,
+		ZIndex = 6,
+		Parent = card.inner
+	}, compact and 34 or 30, 2)
+
+	card.completeNote = StoreCards.text({
+		Position = UDim2.fromOffset(8, card.artY + card.artSize / 2 + 46),
+		Size = UDim2.new(1, -16, 0, compact and 70 or 48),
+		FontFace = font.heavy,
+		Text = "All bonus rewards claimed",
+		TextColor3 = color10,
+		TextWrapped = true,
+		Visible = false,
+		ZIndex = 6,
+		Parent = card.inner
+	}, v32, 2)
+
+	card.badge = PixelUi.image("ui_chip", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -10, 0, 4),
+		Size = UDim2.fromOffset(compact and 58 or 46, compact and 40 or 30),
+		ImageColor3 = Color3.fromRGB(255, 60, 60),
+		Visible = false,
+		ZIndex = 10,
+		Parent = card.root
+	})
+
+	card.badgeText = StoreCards.text({
+		Size = UDim2.fromScale(1, 1),
+		FontFace = font.display,
+		Text = "",
+		ZIndex = 9,
+		Parent = card.badge
+	}, compact and 28 or 20, 2)
+	local v34 = compact and 52 or 40
+	local v35 = innerSize.Y - v34 - 8 - (touch and 22 or 44)
+	card.bar = Kit.bar({
+		Position = UDim2.fromOffset(12, v35),
+		Size = UDim2.fromOffset(innerSize.X - 24, compact and 14 or 16),
+		Color = Color3.fromRGB(255, 210, 70),
+		Trail = false,
+		Parent = card.inner
+	})
+	card.barText = StoreCards.text({
+		Position = UDim2.fromOffset(0, v35 + 18),
+		Size = UDim2.new(1, 0, 0, 22),
+		FontFace = font.heavy,
+		Text = "",
+		TextColor3 = color10,
+		Visible = not touch,
+		ZIndex = 6,
+		Parent = card.inner
+	}, v32, 2)
+
+	card.button = Kit.button({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.fromOffset(innerSize.X - 24, v34),
+		Kind = "secondary",
+		Text = "",
+		TextSize = compact and 30 or Kit.touchSize(20, 24),
+		ZIndex = 7,
+		OnClick = function()
+			self:claimBonus()
+		end,
+		Parent = card.inner
+	})
+
+	card.pulse = PixelUi.image("ui_card_selected", {
+		Size = UDim2.fromScale(1, 1),
+		ImageColor3 = color5,
+		Visible = false,
+		ZIndex = 0,
+		Parent = card.root
+	})
+
+	card.lock = Kit.icon("lock", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -2, 0, 2),
+		Size = UDim2.fromOffset(26, 26),
+		Visible = false,
+		ZIndex = 9,
+		Parent = card.root
+	})
+
+	self.bonus = card
+end
+
+function SeasonPass:claimBonus()
+	local view = self.view
+
+	if not view or self.bonusPending or Season.bonusReady(view) <= 0 then
+		return
+	end
+
+	self.bonusPending = os.clock() + 4
+	Sounds.play("RewardPop")
+	Haptics.play("notify", 0.6)
+	self.request:FireServer("SeasonClaim", "bonus")
+	self:refresh(self.profile)
+end
+
+function SeasonPass:refreshBonus(p, p2: number)
+	local bonus = self.bonus
+
+	if not bonus then
+		return
+	end
+
+	local bonusGot = typeof(p.overGot) ~= "number" and 0 or p.overGot
+
+	if self.bonusGot ~= bonusGot then
+		self.bonusGot = bonusGot
+		self.bonusPending = nil
+	end
+
+	if self.bonusPending and os.clock() >= self.bonusPending then
+		self.bonusPending = nil
+	end
+
+	local bonusReached = Season.bonusReached(p)
+	local v28 = self.bonusPending and 0 or Season.bonusReady(p)
+	local visible = Season.bonusMax <= bonusGot
+	local v29 = Season.maxTier <= p2
+	local title = bonus.title
+	local text
+
+	if visible then
+		text = `BONUS {Season.bonusMax}/{Season.bonusMax}`
+	else
+		text = `BONUS {bonusReached}/{Season.bonusMax}`
+	end
+
+	title.Text = text
+
+	if bonus.every then
+		bonus.every.Visible = not visible
+	end
+
+	local v30
+
+	if v28 > 0 then
+		v30 = bonusGot + 1
+	else
+		v30 = math.min(bonusReached + 1, Season.bonusMax)
+	end
+
+	local v31 = typeof(p.overCrates) ~= "number" and 0 or p.overCrates
+	local bonusReward = Season.bonusReward(self.season, v30, v31)
+	local icon = visible and "check" or rewardIcon(bonusReward)
+
+	if bonus.icon ~= icon then
+		bonus.icon = icon
+
+		for _, art in bonus.arts do
+			art.rays:Destroy()
+			art.image:Destroy()
+		end
+
+		table.clear(bonus.arts)
+		StoreCards.art(bonus, {
+			Center = Vector2.new(bonus.innerSize.X / 2, bonus.artY),
+			Size = bonus.artSize,
+			Icon = icon
+		})
+	end
+
+	bonus.label.Visible = not visible
+	local label = bonus.label
+	local text2
+
+	if bonusReward.kind == "money" then
+		text2 = `+{withCommas(bonusReward.amount)}`
+	else
+		text2 = rewardLabel(bonusReward)
+	end
+
+	label.Text = text2
+	bonus.complete.Visible = visible
+	bonus.completeNote.Visible = visible
+	local badge = bonus.badge
+	badge.Visible = v28 > 0 and not visible
+	bonus.badgeText.Text = `x{v28}`
+	local bonusProgress, v32 = Season.bonusProgress(p)
+	local visible2 = v29 and not visible
+	bonus.bar.root.Visible = visible2
+	bonus.barText.Visible = visible2 and not bonus.touch
+
+	if visible2 then
+		local v40 = not (v32 > 0) and 1 or bonusProgress / v32
+		bonus.bar.fill.Size = UDim2.fromScale(v40, 1)
+		bonus.bar.fill.Visible = v40 > 0.001
+		bonus.barText.Text = `{withCommas(bonusProgress)} / {withCommas(v32)} XP`
+	end
+
+	bonus.button.root.Visible = not visible
+
+	if v29 then
+		if v28 > 0 then
+			bonus.button.setText(`Claim {v28}`)
+			bonus.button.setKind("primary")
+		else
+			bonus.button.setText("Keep playing")
+			bonus.button.setKind("disabled")
+		end
+	else
+		bonus.button.setText(`Tier {Season.maxTier}`)
+		bonus.button.setKind("disabled")
+	end
+
+	bonus.button.face.SelectionOrder = v28 > 0 and -5 or 60
+	bonus.lock.Visible = not v29
+
+	bonus.pulse.Visible = v28 > 0
+	bonus.state = v28 > 0 and "claimable" or "bonus"
+	return v28
 end
 
 function SeasonPass:columnCenter(p: number)
@@ -1957,18 +2269,18 @@ function SeasonPass:showTooltip(card)
 	tip.description.Text = table.concat(v29, " ")
 	tip.description.TextColor3 = color.textDim
 	local state = self:stateOf(card)
-	local color10
+	local color12
 
 	if card.lane == "premium" then
-		color10 = color4
+		color12 = color4
 	else
-		color10 = Color3.fromRGB(184, 204, 244)
+		color12 = Color3.fromRGB(184, 204, 244)
 	end
 
 	if state == "claimable" then
 		tip.status.Text = "Ready to claim! Click to claim."
 		tip.status.TextColor3 = color5
-		color10 = color5
+		color12 = color5
 	elseif state == "claimed" then
 		tip.status.Text = "Claimed"
 		tip.status.TextColor3 = color.clear
@@ -1992,9 +2304,9 @@ function SeasonPass:showTooltip(card)
 	name.TextColor3 = textColor
 
 	if tip.stroke then
-		tip.stroke.Color = color10
+		tip.stroke.Color = color12
 	else
-		tip.frame.ImageColor3 = color10:Lerp(color2, 0.3)
+		tip.frame.ImageColor3 = color12:Lerp(color2, 0.3)
 	end
 
 	local scale = self.windowScale.Scale
@@ -2095,23 +2407,28 @@ function SeasonPass:claimEverything()
 		end
 	end
 
-	if #v28 == 0 then
+	if #v28 == 0 and not (self.view and Season.bonusReady(self.view) > 0) then
 		return
 	end
 
-	local v29 = os.clock() + 4
+	local bonusPending = os.clock() + 4
 
-	for k, v30 in v28 do
-		self.optimistic[`{v30.lane}:{v30.tier}`] = v29
+	for k, v29 in v28 do
+		self.optimistic[`{v29.lane}:{v29.tier}`] = bonusPending
 
 		if k <= 16 then
-			self:popCard(v30, (k - 1) * 0.04)
+			self:popCard(v29, (k - 1) * 0.04)
 		end
 	end
 
 	Sounds.play("WaveClear")
 	Sounds.play("RewardPop")
 	Haptics.play("notify", 1)
+
+	if self.view and Season.bonusReady(self.view) > 0 then
+		self.bonusPending = bonusPending
+	end
+
 	self.request:FireServer("SeasonClaim", "all")
 	self:refresh(self.profile)
 end
@@ -2156,7 +2473,8 @@ function SeasonPass:refresh(profile)
 		premium = false,
 		free = 0,
 		paid = 0,
-		swapCrates = season.swapCrates
+		swapCrates = season.swapCrates,
+		freeCrateFrom = season.freeCrateFrom
 	} or season
 
 	self.view = view
@@ -2174,13 +2492,19 @@ function SeasonPass:refresh(profile)
 	end
 
 	local swapCrates = view.swapCrates == true
+	local freeCrateFrom
 
-	if swapCrates ~= self.swap then
+	if typeof(view.freeCrateFrom) == "number" then
+		freeCrateFrom = view.freeCrateFrom
+	end
+
+	if swapCrates ~= self.swap or freeCrateFrom ~= self.freeFrom then
 		self.swap = swapCrates
+		self.freeFrom = freeCrateFrom
 
 		for i = 1, Season.maxTier do
 			for _, v29 in { "free", "premium" } do
-				self:fillCard(self.columns[i][v29], Season.rewardsOf(self.season, i, v29, swapCrates))
+				self:fillCard(self.columns[i][v29], Season.rewardsOf(self.season, i, v29, swapCrates, freeCrateFrom))
 			end
 		end
 
@@ -2305,7 +2629,8 @@ function SeasonPass:refresh(profile)
 		end
 	end
 
-	self.claimableCount = count
+	local claimableCount = count + (self:refreshBonus(view, tier) or 0)
+	self.claimableCount = claimableCount
 
 	local premium = view.premium == true
 	local v32 = self.state == "active"
@@ -2321,17 +2646,43 @@ function SeasonPass:refresh(profile)
 
 	self.lastPremium = premium
 	self:refreshUnlockNow(tier, premium, v32)
+	local visible = Purchases.randomItemsRestricted()
 
 	for _, tierButton in self.tierButtons do
-		local v34 = tierButton.key == "SeasonTier10" and 10 or 1
-		tierButton.column.Visible = v32 and tier + v34 <= Season.maxTier
+		local v36 = tierButton.key == "SeasonTier10" and 10 or 1
+		local column = tierButton.column
+		local visible2
+
+		if v32 then
+			if tier + v36 <= Season.maxTier then
+				visible2 = not visible
+			else
+				visible2 = false
+			end
+		else
+			visible2 = v32
+		end
+
+		column.Visible = visible2
 	end
 
-	Kit.redDot(self.claimAll.root, count > 0)
-	self.claimAll.face.SelectionOrder = count > 0 and -6 or 50
+	local tierBlocked = self.tierBlocked
 
-	if count > 0 then
-		self.claimAll.setText(`Claim All ({count})`)
+	if v32 then
+		if not (tier < Season.maxTier) then
+			visible = false
+		end
+	else
+		visible = v32
+	end
+
+	tierBlocked.Visible = visible
+
+	Kit.redDot(self.claimAll.root, claimableCount > 0)
+	self.claimAll.face.SelectionOrder = claimableCount > 0 and -6 or 50
+
+	if claimableCount > 0 then
+		self.claimAll.setText(`Claim All ({claimableCount})`)
 		self.claimAll.setKind("primary")
 		self.claimAll.setEnabled(true)
 	else
@@ -2420,6 +2771,10 @@ function SeasonPass:refreshPerks()
 
 	self.perkLabels[3].Text = self.unlockText or self.perkDefault
 	self.oddsChip.Visible = not self.swap
+
+	if self.swapNote then
+		self.swapNote.Visible = self.swap == true
+	end
 end
 
 function SeasonPass:refreshUnlockNow(p: number, flag: boolean, flag2: boolean)
@@ -2432,7 +2787,7 @@ function SeasonPass:refreshUnlockNow(p: number, flag: boolean, flag2: boolean)
 	self.unlockText = unlockText
 	local perkLabel = self.perkLabels[3]
 	perkLabel.Text = unlockText or self.perkDefault or perkLabel.Text
-	local textColor = if unlockText then color9 else color2
+	local textColor = if unlockText then color11 else color2
 	perkLabel.TextColor3 = textColor
 
 	if unlockText and not self.unlockOffered then
@@ -2487,8 +2842,8 @@ function SeasonPass:createOddsChip(parent, flag: boolean?)
 		end
 
 		local v30 = v28
-		local color10 = if visible then color2 else color3
-		v30.Color = color10
+		local color12 = if visible then color2 else color3
+		v30.Color = color12
 	end
 	oddsChip.MouseEnter:Connect(function()
 		if v29 then

@@ -9,6 +9,7 @@ local LowEnd = require(script.Parent.Parent.LowEnd)
 local Figure = require(script.Parent.Parent.Pixel.Figure)
 local Pool = require(script.Parent.Parent.Util.Pool)
 local UltArt = require(script.Parent.UltArt)
+local OtherFx = require(script.Parent.OtherFx)
 
 local UltViews = {}
 UltViews.__index = UltViews
@@ -445,7 +446,7 @@ function UltViews:impact(p, p2: number)
 end
 
 function UltViews:flash(p, p2: number)
-	if self.clock - self.flashAt < 0.34 then
+	if not p.mine and OtherFx.off() or self.clock - self.flashAt < 0.34 then
 		return
 	end
 
@@ -457,7 +458,7 @@ end
 function UltViews:addFilter(data, p: string)
 	local v2 = v[p]
 
-	if not v2 then
+	if not v2 or not data.mine and OtherFx.off() then
 		return
 	end
 

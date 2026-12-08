@@ -1279,7 +1279,7 @@ function ClassShop:refresh()
 		action.setText(`Open {series.name}s`)
 		action.setKind("accent")
 		action.setEnabled(true)
-		text = `Only from the {series.name} (1% per crate)`
+		text = `Only from the {series.name} (1% per crate, guaranteed by your 100th)`
 	elseif Missions.isMission(class) and not v6 then
 		action.setText("Mission")
 		action.setKind("accent")

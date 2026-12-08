@@ -3133,6 +3133,23 @@ function EnemyViews.pushOut(data, p: number, p2: number, p3: number)
 	return total, total2
 end
 
+function EnemyViews.countNear(p, p2: number, p3: number, p4: number)
+	local candidates = p.candidates
+	local count = 0
+
+	for i = 1, p.hash:query(p2, p3, p4, candidates) do
+		local candidate = candidates[i]
+		local v27 = p2 - candidate.x
+		local v28 = p3 - candidate.y
+
+		if v27 * v27 + v28 * v28 <= p4 * p4 then
+			count += 1
+		end
+	end
+
+	return count
+end
+
 function EnemyViews:findNear(p: number, p2: number, p3: number, list)
 	table.clear(list)
 	local candidates = self.candidates

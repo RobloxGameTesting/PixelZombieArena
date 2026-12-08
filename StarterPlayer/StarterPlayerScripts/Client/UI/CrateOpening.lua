@@ -862,6 +862,10 @@ function CrateOpening:showBig()
 
 	bigNote.Text = text
 
+	if self.best.pity ~= nil and self.best.pity == Crates.classPityId then
+		self.bigNote.Text = self.bigNote.Text .. "  ·  <font color=\"#D8B468\">Crate Guarantee!</font>"
+	end
+
 	self:fitBigBand()
 	self.big.Visible = true
 	self.bigIconScale.Scale = 0.1

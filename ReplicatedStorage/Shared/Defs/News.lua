@@ -29,6 +29,36 @@ News.sections = {
 
 News.posts = {
 	{
+		id = 22,
+		tag = "Event",
+		date = "Dec 5, 2026",
+		title = "Gift Tower Hard!",
+		pixelBanner = "banner_GiftTowerHard",
+		pixelBannerFallback = "banner_GiftTower",
+		popup = true,
+		requires = { "pixel", "holiday", "towerHard" },
+		countdown = "season",
+		action = { text = "Climb the Tower", open = "towerHard" },
+		lines = {
+			{
+				icon = "giftTower",
+				text = "Reach step 200 in the Gift Tower to unlock Hard. Then talk to the Event Host and press the red Hard button."
+			},
+			{
+				icon = "star",
+				text = "It never ends, and it gets harder as you climb: more crumbling platforms and more snowballs!"
+			},
+			{
+				icon = "wardrobe",
+				text = "Gifts on the way up: Gingerbread, Holiday Crates, Ice Crystal Wings at Hard step 200 and the Blizzard effect at Hard step 400."
+			},
+			{
+				icon = "trophy",
+				text = "Hard has its own leaderboard. The Top 100 get a Holiday 2026 Hard medal when the event ends!"
+			}
+		}
+	},
+	{
 		id = 21,
 		tag = "Event",
 		date = "Dec 4, 2026",
@@ -553,6 +583,407 @@ News.posts = {
 }
 
 News.notes = {
+	{
+		id = 59,
+		version = "6.4",
+		title = "Hold Skills & More Checkpoints",
+		date = "Dec 8, 2026",
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "target",
+						text = "Hold a skill button to keep using it. Let go to stop. Walls, turrets, bunkers and stations still go down one per press."
+					},
+					{
+						icon = "steelBarricade",
+						text = "Remove your own wall, turret, bunker or station: stand on it and hold its skill button. You get 20% of its diamonds back."
+					},
+					{
+						icon = "settings",
+						text = "New setting: Teammate effects. Turn it OFF to hide your squad's bullets and effects so you can find yourself in big fights."
+					},
+					{
+						icon = "uiPlayers",
+						color = Color3.fromRGB(120, 200, 255),
+						text = "Your squad's names now show their class mark, above their heads and in the squad list."
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "giftTower",
+						text = "More Gift Tower checkpoints: every 50 steps up to step 400, on Normal and Hard.",
+						requires = "holiday"
+					},
+					{
+						icon = "labCrate",
+						text = "Overseer Raid: the final escape is shorter, 45 seconds instead of 75. Survive, then run to the helicopter!",
+						requires = "overseer"
+					},
+					{
+						icon = "uiSettings",
+						color = Color3.fromRGB(200, 200, 210),
+						text = "Low graphics runs smoother on phones in big squad fights."
+					},
+					{
+						icon = "glacierFall",
+						text = "Frostbreaker: Glacier Fall now works from inside a bunker."
+					},
+					{
+						icon = "bunker",
+						text = "Bunkers: your own bunker now has a white outline, its health bar shows above zombies, and you show up right away when it breaks."
+					},
+					{
+						icon = "uiProfile",
+						text = "In big fights your character gets a white outline, so you can always find yourself."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 58,
+		version = "6.3",
+		title = "Clan Hall Coming Soon",
+		date = "Dec 7, 2026",
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "shield",
+						text = "A new building has appeared in camp: the Clan Hall. Clans are coming soon!"
+					},
+					{
+						icon = "check",
+						text = "If your game closes during a run, you'll see everything you earned the next time you're in camp."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "uiFire",
+						text = "Holding or sliding off a skill button on phones no longer uses it by mistake."
+					},
+					{
+						icon = "star",
+						text = "Controllers: moving around the Mastery tree works better."
+					},
+					{
+						icon = "target",
+						text = "PC: Titan Rocket Barrage and Multi-Lock now aim at the nearest crowd when no zombie is near your cursor."
+					},
+					{
+						icon = "crate",
+						text = "Crate guarantee text no longer hides behind Buy with Robux in the raid shop.",
+						requires = { "raid" }
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 57,
+		version = "6.2",
+		title = "Crate Guarantee",
+		date = "Dec 6, 2026",
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "crate",
+						text = "Crate Guarantee: if a crate's class hasn't dropped yet, your 100th crate of that kind gives it."
+					},
+					{
+						icon = "crate",
+						text = "Works for Necro, Dojo, Frost, Kraken and Lab Crates. Already opened 100 or more? The class is yours when you join."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 56,
+		version = "6.1",
+		title = "Tower Checkpoints",
+		date = "Dec 6, 2026",
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "giftTower",
+						text = "Gift Tower checkpoints (Normal and Hard): once you reach step 100, 200, 300 or 400, tap the button to start from there.",
+						requires = "holiday"
+					},
+					{
+						icon = "giftTower",
+						text = "There are no checkpoints above step 400: that part is for the leaderboard.",
+						requires = "holiday"
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "trophy",
+						text = "Tower leaderboard times count only for climbs from the bottom. Your best step counts either way.",
+						requires = "holiday"
+					},
+					{
+						icon = "giftTower",
+						text = "Hard Gift Tower: snowballs come a little less often.",
+						requires = "holiday"
+					},
+					{
+						icon = "frostStaff",
+						text = "Frost Staff buff: ice lances pierce more zombies, and giant lances stay strong through the whole line."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "skull",
+						text = "Overseer raid: jumping can no longer carry you past a closed gate."
+					},
+					{
+						icon = "uiFire",
+						text = "On phones, skill buttons no longer stop working for the rest of a match."
+					},
+					{
+						icon = "vibration",
+						text = "Controllers: the Settings button shows its button hint, and the back button always closes menus."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 55,
+		version = "6.0",
+		title = "Custom Crosshairs & Rejoin",
+		date = "Dec 6, 2026",
+		popup = true,
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "play",
+						text = "Disconnected from a squad match? Come back within 5 minutes and press Rejoin in camp to jump back into the same match."
+					},
+					{
+						icon = "target",
+						text = "Customize your crosshair in Settings: 8 shapes, 8 colors, size, thickness, gap and outline."
+					},
+					{
+						icon = "uiFire",
+						text = "On phones, you can change the color and size of the target marker."
+					},
+					{
+						icon = "trophyHard",
+						text = "Show your Hard Mode best wave on your name tag with a red skull trophy. Pick it in your Profile."
+					},
+					{
+						icon = "uiPlayers",
+						text = "Squad hosts can turn on \"Wait for a full squad\": the truck waits up to 60 seconds for more players."
+					},
+					{
+						icon = "seasonPass",
+						text = "Season Pass BONUS: after tier 40, keep playing for 60 more rewards like Money, Diamond Boosts, Revive Tickets and crates. Free for everyone!",
+						requires = "season"
+					},
+					{
+						icon = "crown",
+						text = "Tower Crown: the Top 3 on each Gift Tower leaderboard (Normal and Hard) win a gold mini crown, the Top 10 a silver one, when the event ends. Already have it? You get 15,000 Money.",
+						requires = "holiday"
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "gingerbread",
+						text = "The results screen now shows the Gingerbread you earned.",
+						requires = "holiday"
+					},
+					{
+						icon = "giftTower",
+						text = "Gift Tower Hard: thrown snowballs are easier to see.",
+						requires = "holiday"
+					},
+					{
+						icon = "giftTower",
+						text = "On phones, the Gift Tower step counter is now in the top bar.",
+						requires = "holiday"
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{ icon = "warning", text = "Fixed dark stripes on buttons on some phones." },
+					{
+						icon = "giftTower",
+						text = "Gift Tower: the gift ladder now fits on small phone screens.",
+						requires = "holiday"
+					},
+					{
+						icon = "wardrobe",
+						text = "Gift Tower rewards like wings now unlock in Outfits right away. No need to leave and come back.",
+						requires = "holiday"
+					},
+					{
+						icon = "wardrobe",
+						text = "Gift Tower and Holiday Crate outfits no longer show a wrong SEASON tag.",
+						requires = "holiday"
+					},
+					{
+						icon = "frostWyrm",
+						text = "Frostbreaker Double Pass: the second dragon no longer flies off the map."
+					},
+					{
+						icon = "clock",
+						text = "Skills no longer miss a press when you tap them right as they're ready."
+					},
+					{
+						icon = "wardrobe",
+						text = "Santa Specs: picking a color no longer changes your eye color by mistake.",
+						requires = "holiday"
+					},
+					{
+						icon = "classTidecaller",
+						text = "Tidecaller: no more big blue circles when you use skills quickly."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 54,
+		version = "5.9",
+		title = "Crate Fixes",
+		date = "Dec 5, 2026",
+		popup = false,
+		requires = { "pixel" },
+		sections = {
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "crate",
+						text = "Can't buy crates with Robux on your account? Crates you earn by playing now go to your crate bag instead of turning into Money."
+					},
+					{
+						icon = "seasonTier",
+						text = "On those accounts, Season tier skips are no longer sold."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "jumpJet",
+						text = "Titan: Jump Jet no longer fires again by itself if you press it while it's recharging."
+					},
+					{
+						icon = "rocketSwarm",
+						text = "Titan: rockets always show when you fire them, even when lots of rockets are flying."
+					}
+				}
+			}
+		}
+	},
+	{
+		id = 53,
+		version = "5.8",
+		title = "Gift Tower Hard",
+		date = "Dec 5, 2026",
+		popup = false,
+		requires = { "pixel", "holiday", "towerHard" },
+		sections = {
+			{
+				kind = "New",
+				lines = {
+					{
+						icon = "giftTower",
+						text = "Gift Tower Hard: unlocks at step 200 in the Gift Tower. Press the red Hard button at the Event Host."
+					},
+					{
+						icon = "star",
+						text = "An endless icy tower that gets harder as you climb: more crumbling platforms and more snowballs."
+					},
+					{
+						icon = "trophy",
+						text = "Its own leaderboard, and a Holiday 2026 Hard medal for the Top 100 when the event ends."
+					},
+					{
+						icon = "wardrobe",
+						text = "New gifts: Ice Crystal Wings at Hard step 200 and the Blizzard effect at Hard step 400, plus Gingerbread and Holiday Crates."
+					}
+				}
+			},
+			{
+				kind = "Changes",
+				lines = {
+					{
+						icon = "krakenMedal",
+						text = "Kraken: the head can now be damaged while the ship is breaking.",
+						requires = "raid"
+					},
+					{
+						icon = "traitPunchy",
+						text = "Reforge: Punchy now only appears on guns that really push zombies back. Got Punchy on a gun like the AK-47 or SMG? You keep it, and that slot gets one free re-roll.",
+						requires = "reforge"
+					},
+					{
+						icon = "missions",
+						text = "7-Day Quest Day 5 is easier: upgrade a skill just once."
+					}
+				}
+			},
+			{
+				kind = "Fixes",
+				lines = {
+					{
+						icon = "giftTower",
+						text = "Gift Tower: fixed steps sometimes not counting after a jump."
+					},
+					{
+						icon = "missions",
+						text = "Weekly Kraken quests now only count Kraken raids.",
+						requires = "raid"
+					},
+					{
+						icon = "bunker",
+						text = "Sentinel: bunkers can now be placed right next to walls and corners."
+					},
+					{
+						icon = "play",
+						text = "Overseer Raid: players who join a little late can now join in the first room.",
+						requires = "overseer"
+					}
+				}
+			}
+		}
+	},
 	{
 		id = 52,
 		version = "5.7",
@@ -3065,6 +3496,9 @@ local function notOpenedYet(requires, p: number): boolean
 			return CampEvent.state(p) ~= "live"
 		elseif requires == "reforge" then
 			return not Reforge.on()
+		elseif requires == "towerHard" then
+			local Towers = require(script.Parent.Towers)
+			return not Towers.hardOn()
 		elseif requires == "band" then
 			local Plaza = require(script.Parent.Plaza)
 			return not Plaza.band

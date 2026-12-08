@@ -440,17 +440,17 @@ function Leaderboard.new(p, lobbyView)
 	object.rows = {}
 	object.scrollToMe = false
 
-	local compact = Kit.compact() or Kit.isTouch()
-	object.compact = compact
-	useLayout(compact)
-	useMapRow(object.squads, compact)
-	local size = if compact then v13.WINDOW else vector2
+	local v20 = Kit.compact() or Kit.isTouch()
+	object.compact = v20
+	useLayout(v20)
+	useMapRow(object.squads, v20)
+	local size = if v20 then v13.WINDOW else vector2
 	object.shop = ShopParts.window(p, {
 		Name = "Leaderboard",
 		Title = "Leaderboard",
 		Icon = "trophy",
 		Size = size,
-		Compact = compact,
+		Compact = v20,
 		Money = false,
 		OnClose = function()
 			object:close()
@@ -461,17 +461,17 @@ function Leaderboard.new(p, lobbyView)
 	local body = object.shop.body
 	local bodyHeight = size.Y - 56
 
-	object.listLeft = not compact and 16 or v13.RIGHT_X
+	object.listLeft = not v20 and 16 or v13.RIGHT_X
 	local listTop
 
-	if compact then
+	if v20 then
 		listTop = v13.GAP + v18
 	else
 		listTop = v4
 	end
 
 	object.listTop = listTop
-	local v20 = not compact and 16 or v13.GAP
+	local v21 = not v20 and 16 or v13.GAP
 
 	object.tabs = {}
 	local clone = table.clone(Leaderboards.order)
@@ -481,44 +481,45 @@ function Leaderboard.new(p, lobbyView)
 	end
 
 	object.towerOn = Leaderboards.spec("tower") ~= nil and HolidayTab.dataOf(lobbyView.profile) ~= nil
+	object.towerHardOn = object.towerOn and Leaderboards.spec("towerHard") ~= nil
 	local count = #clone
-	local v21 = (vector2.X - 32 - (count - 1) * 10) / count
-	local v22 = compact and count >= 4 and 2 or 1
-	local v23 = (v13.LEFT_W - (v22 - 1) * 6) / v22
+	local v22 = (vector2.X - 32 - (count - 1) * 10) / count
+	local v23 = v20 and count >= 4 and 2 or 1
+	local v24 = (v13.LEFT_W - (v23 - 1) * 6) / v23
 
-	for k, v24 in clone do
-		local v25
+	for k, v25 in clone do
+		local v26
 
-		if v24 == "raid" then
-			v25 = { title = "Raid", icon = 0 }
-			v25.icon = raidTabIcon() -- inferred equivalent call
+		if v25 == "raid" then
+			v26 = { title = "Raid", icon = 0 }
+			v26.icon = raidTabIcon() -- inferred equivalent call
 		else
-			v25 = Leaderboards[v24]
+			v26 = Leaderboards[v25]
 		end
 
 		local tabs = object.tabs
 		local button = Kit.button
 		local position
 
-		if compact then
-			position = UDim2.fromOffset(v13.GAP + (k - 1) % v22 * (v23 + 6), v13.GAP + (k - 1) // v22 * (v13.TAB_H + 6))
+		if v20 then
+			position = UDim2.fromOffset(v13.GAP + (k - 1) % v23 * (v24 + 6), v13.GAP + (k - 1) // v23 * (v13.TAB_H + 6))
 		else
-			position = UDim2.fromOffset(16 + (k - 1) * (v21 + 10), 14)
+			position = UDim2.fromOffset(16 + (k - 1) * (v22 + 10), 14)
 		end
 
 		local size2
 
-		if compact then
-			size2 = UDim2.fromOffset(v23, v13.TAB_H)
+		if v20 then
+			size2 = UDim2.fromOffset(v24, v13.TAB_H)
 		else
-			size2 = UDim2.fromOffset(v21, 46)
+			size2 = UDim2.fromOffset(v22, 46)
 		end
 
-		local v26 = {
+		local v27 = {
 			Position = position,
 			Size = size2,
-			Text = v25.title,
-			Icon = v25.locked and "lock" or v25.icon,
+			Text = v26.title,
+			Icon = v26.locked and "lock" or v26.icon,
 			Kind = "secondary",
 			TextSize = 0,
 			OnClick = 0,
@@ -526,44 +527,44 @@ function Leaderboard.new(p, lobbyView)
 		}
 		local textSize5
 
-		if compact then
-			textSize5 = if v22 > 1 then v13.TAB_TEXT else v13.TEXT
+		if v20 then
+			textSize5 = if v23 > 1 then v13.TAB_TEXT else v13.TEXT
 		else
 			textSize5 = count >= 4 and 16 or 18
 		end
 
-		v26.TextSize = textSize5
-		function v26.OnClick()
-			object:selectTab(v24)
+		v27.TextSize = textSize5
+		function v27.OnClick()
+			object:selectTab(v25)
 		end
-		v26.Parent = body
-		tabs[v24] = button(v26)
+		v27.Parent = body
+		tabs[v25] = button(v27)
 	end
 
 	object.mapTabs = {}
 
 	if object.squads then
-		local v24 = mapTabs()
+		local v25 = mapTabs()
 		local mapKeys = {
 			{ key = "", name = "All maps" }
 		}
 
-		for _, v25 in v24 do
-			table.insert(mapKeys, { key = v25.id, name = v25.name })
+		for _, v26 in v25 do
+			table.insert(mapKeys, { key = v26.id, name = v26.name })
 		end
 
-		local v25 = not compact and 16 or v13.RIGHT_X + 2
+		local v26 = not v20 and 16 or v13.RIGHT_X + 2
 		local mapRowW
 
-		if compact then
+		if v20 then
 			mapRowW = size.X - v13.RIGHT_X - v13.GAP - 2
 		else
 			mapRowW = vector2.X - 32
 		end
 
-		local v26 = (mapRowW - (#mapKeys - 1) * 8) / #mapKeys
+		local v27 = (mapRowW - (#mapKeys - 1) * 8) / #mapKeys
 		object.mapRow = Create("Frame", {
-			Position = UDim2.fromOffset(v25, not compact and 68 or v13.GAP),
+			Position = UDim2.fromOffset(v26, not v20 and 68 or v13.GAP),
 			Size = UDim2.fromOffset(mapRowW, v17),
 			BackgroundTransparency = 1,
 			Parent = body
@@ -571,23 +572,23 @@ function Leaderboard.new(p, lobbyView)
 
 		object.mapKeys = mapKeys
 		object.mapRowW = mapRowW
-		object.firstMap = v24[1] and v24[1].id
+		object.firstMap = v25[1] and v25[1].id
 
-		for k, v27 in mapKeys do
-			object.mapTabs[v27.key] = Kit.button({
-				Position = UDim2.fromOffset((k - 1) * (v26 + 8), 0),
-				Size = UDim2.fromOffset(v26, v17),
-				Text = v27.name,
+		for k, v28 in mapKeys do
+			object.mapTabs[v28.key] = Kit.button({
+				Position = UDim2.fromOffset((k - 1) * (v27 + 8), 0),
+				Size = UDim2.fromOffset(v27, v17),
+				Text = v28.name,
 				Kind = "secondary",
-				TextSize = not compact and 15 or v13.TAB_TEXT,
+				TextSize = not v20 and 15 or v13.TAB_TEXT,
 				OnClick = function()
-					local v28
+					local v29
 
-					if v27.key ~= "" then
-						v28 = v27.key
+					if v28.key ~= "" then
+						v29 = v28.key
 					end
 
-					object:selectMap(v28)
+					object:selectMap(v29)
 				end,
 				Parent = object.mapRow
 			})
@@ -596,7 +597,7 @@ function Leaderboard.new(p, lobbyView)
 
 	local position
 
-	if compact then
+	if v20 then
 		position = UDim2.fromOffset(v13.GAP, v13.GAP)
 	else
 		position = UDim2.fromOffset(16, 14)
@@ -604,8 +605,8 @@ function Leaderboard.new(p, lobbyView)
 
 	local size2
 
-	if compact then
-		size2 = UDim2.fromOffset(v13.LEFT_W, math.ceil(count / v22) * (v13.TAB_H + 6) - 6)
+	if v20 then
+		size2 = UDim2.fromOffset(v13.LEFT_W, math.ceil(count / v23) * (v13.TAB_H + 6) - 6)
 	else
 		size2 = UDim2.fromOffset(vector2.X - 32, 46)
 	end
@@ -627,18 +628,22 @@ function Leaderboard.new(p, lobbyView)
 		Parent = object.towerHeader
 	})
 
-	Kit.label({
+	object.towerTitle = Kit.label({
 		Position = UDim2.fromOffset(18, 0),
 		Size = UDim2.new(1, -24, 1, 0),
 		FontFace = font.display,
 		RichText = true,
-		Text = compact and "GIFT TOWER\n<font size=\"20\" color=\"#C8D2F0\">Top 100 at the end win a Holiday 2026 medal!</font>" or "GIFT TOWER  <font size=\"18\" color=\"#C8D2F0\">Top 100 at the end win a Holiday 2026 medal!</font>",
-		TextSize = not compact and 24 or v13.TEXT + 4,
+		Text = v20 and "GIFT TOWER\n<font size=\"20\" color=\"#C8D2F0\">Top 100 at the end win a Holiday 2026 medal!</font>" or "GIFT TOWER  <font size=\"18\" color=\"#C8D2F0\">Top 100 at the end win a Holiday 2026 medal!</font>",
+		TextSize = not v20 and 24 or v13.TEXT + 4,
 		Fit = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Outline = 2,
 		Parent = object.towerHeader
 	})
+
+	if object.towerHardOn then
+		object:buildTowerTabs(v20)
+	end
 
 	for _, label in object.shop.window.header:GetDescendants() do
 		if label:IsA("TextLabel") and label.Text == "Leaderboard" then
@@ -646,18 +651,18 @@ function Leaderboard.new(p, lobbyView)
 		end
 	end
 
-	local v24 = v13.GAP + math.ceil(count / v22) * (v13.TAB_H + 6)
+	local v25 = v13.GAP + math.ceil(count / v23) * (v13.TAB_H + 6)
 	local position2
 
-	if compact then
-		position2 = UDim2.fromOffset(v13.GAP + 4, v24 + 4)
+	if v20 then
+		position2 = UDim2.fromOffset(v13.GAP + 4, v25 + 4)
 	else
 		position2 = UDim2.fromOffset(20, v)
 	end
 
 	local size3
 
-	if compact then
+	if v20 then
 		size3 = UDim2.fromOffset(v13.LEFT_W - 8, 40)
 	else
 		size3 = UDim2.new(1, -40 - v2 * 2 - 10 - 8, 0, 34)
@@ -678,16 +683,16 @@ function Leaderboard.new(p, lobbyView)
 	})
 
 	Kit.icon("clock", {
-		Size = UDim2.fromOffset(compact and 34 or 26, compact and 34 or 26),
+		Size = UDim2.fromOffset(v20 and 34 or 26, v20 and 34 or 26),
 		LayoutOrder = 1,
 		Parent = parent
 	})
 
 	object.seasonName = Kit.label({
-		Size = UDim2.fromOffset(0, compact and 40 or 34),
+		Size = UDim2.fromOffset(0, v20 and 40 or 34),
 		AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = font.display,
-		TextSize = not compact and 20 or v13.TEXT,
+		TextSize = not v20 and 20 or v13.TEXT,
 		TextColor3 = color.selected,
 		Outline = 1.5,
 		LayoutOrder = 2,
@@ -697,29 +702,30 @@ function Leaderboard.new(p, lobbyView)
 	local label = Kit.label
 	local position3
 
-	if compact then
-		position3 = UDim2.fromOffset(v13.GAP + 4, v24 + 44)
+	if v20 then
+		position3 = UDim2.fromOffset(v13.GAP + 4, v25 + 44)
 	end
 
-	local v25 = {
+	local v26 = {
 		Position = position3,
-		Size = UDim2.fromOffset(0, compact and 36 or 34),
+		Size = UDim2.fromOffset(0, v20 and 36 or 34),
 		AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = font.bold,
-		TextSize = not compact and 16 or v13.TEXT,
+		TextSize = not v20 and 16 or v13.TEXT,
 		TextColor3 = color.textDim,
 		LayoutOrder = 3,
 		Parent = 0
 	}
-	local parent2 = if compact then body else parent
-	v25.Parent = parent2
-	object.seasonInfo = label(v25)
+	local parent2 = if v20 then body else parent
+	v26.Parent = parent2
+	object.seasonInfo = label(v26)
 
-	local v26 = v24 + 86
-	local button = Kit.button
+	local v27 = v25 + 86
+
+	local label2 = Kit.label
 	local anchorPoint
 
-	if compact then
+	if v20 then
 		anchorPoint = Vector2.zero
 	else
 		anchorPoint = Vector2.new(1, 0)
@@ -727,27 +733,79 @@ function Leaderboard.new(p, lobbyView)
 
 	local position4
 
-	if compact then
-		position4 = UDim2.fromOffset(v13.GAP, v26)
+	if v20 then
+		position4 = UDim2.fromOffset(v13.GAP + 4, v27)
 	else
-		position4 = UDim2.new(1, -16 - v2 - 10, 0, v)
+		position4 = UDim2.new(1, -20, 0, v)
 	end
 
 	local size4
 
-	if compact then
-		size4 = UDim2.fromOffset(v13.LEFT_W, v13.BUTTON_H)
+	if v20 then
+		size4 = UDim2.fromOffset(v13.LEFT_W - 8, 36)
 	else
-		size4 = UDim2.fromOffset(v2, 34)
+		size4 = UDim2.fromOffset(v2 * 2 + 10 + 40, 34)
 	end
 
-	object.thisButton = button({
+	local v28 = {
 		AnchorPoint = anchorPoint,
 		Position = position4,
 		Size = size4,
+		FontFace = font.bold,
+		Text = "Times count only for climbs from the bottom.",
+		TextSize = not v20 and 16 or v13.TEXT,
+		Fit = 12,
+		TextWrapped = v20,
+		TextColor3 = color.textDim,
+		TextXAlignment = 0,
+		Visible = false,
+		Parent = 0
+	}
+	local textXAlignment
+
+	if v20 then
+		textXAlignment = Enum.TextXAlignment.Left
+	else
+		textXAlignment = Enum.TextXAlignment.Right
+	end
+
+	v28.TextXAlignment = textXAlignment
+
+	v28.Parent = body
+	object.towerNote = label2(v28)
+
+	local button = Kit.button
+	local anchorPoint2
+
+	if v20 then
+		anchorPoint2 = Vector2.zero
+	else
+		anchorPoint2 = Vector2.new(1, 0)
+	end
+
+	local position5
+
+	if v20 then
+		position5 = UDim2.fromOffset(v13.GAP, v27)
+	else
+		position5 = UDim2.new(1, -16 - v2 - 10, 0, v)
+	end
+
+	local size5
+
+	if v20 then
+		size5 = UDim2.fromOffset(v13.LEFT_W, v13.BUTTON_H)
+	else
+		size5 = UDim2.fromOffset(v2, 34)
+	end
+
+	object.thisButton = button({
+		AnchorPoint = anchorPoint2,
+		Position = position5,
+		Size = size5,
 		Text = "This Season",
 		Kind = "secondary",
-		TextSize = not compact and 15 or v13.TEXT,
+		TextSize = not v20 and 15 or v13.TEXT,
 		OnClick = function()
 			object:closeSeasonMenu()
 			object:selectSeason(nil)
@@ -756,37 +814,37 @@ function Leaderboard.new(p, lobbyView)
 	})
 
 	local button2 = Kit.button
-	local anchorPoint2
+	local anchorPoint3
 
-	if compact then
-		anchorPoint2 = Vector2.zero
+	if v20 then
+		anchorPoint3 = Vector2.zero
 	else
-		anchorPoint2 = Vector2.new(1, 0)
+		anchorPoint3 = Vector2.new(1, 0)
 	end
 
-	local position5
+	local position6
 
-	if compact then
-		position5 = UDim2.fromOffset(v13.GAP, v26 + v13.BUTTON_H + 6)
+	if v20 then
+		position6 = UDim2.fromOffset(v13.GAP, v27 + v13.BUTTON_H + 6)
 	else
-		position5 = UDim2.new(1, -16, 0, v)
+		position6 = UDim2.new(1, -16, 0, v)
 	end
 
-	local size5
+	local size6
 
-	if compact then
-		size5 = UDim2.fromOffset(v13.LEFT_W, v13.BUTTON_H)
+	if v20 then
+		size6 = UDim2.fromOffset(v13.LEFT_W, v13.BUTTON_H)
 	else
-		size5 = UDim2.fromOffset(v2, 34)
+		size6 = UDim2.fromOffset(v2, 34)
 	end
 
 	object.pastButton = button2({
-		AnchorPoint = anchorPoint2,
-		Position = position5,
-		Size = size5,
+		AnchorPoint = anchorPoint3,
+		Position = position6,
+		Size = size6,
 		Text = "Last Season",
 		Kind = "secondary",
-		TextSize = not compact and 15 or v13.TEXT,
+		TextSize = not v20 and 15 or v13.TEXT,
 		OnClick = function()
 			object:pressPast()
 		end,
@@ -794,7 +852,7 @@ function Leaderboard.new(p, lobbyView)
 	})
 
 	local icon = Kit.icon
-	local v27 = {
+	local v29 = {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
 		Size = 0,
@@ -803,21 +861,21 @@ function Leaderboard.new(p, lobbyView)
 		Visible = false,
 		Parent = 0
 	}
-	local size6
+	local size7
 
-	if compact then
-		size6 = UDim2.fromOffset(20, 20)
+	if v20 then
+		size7 = UDim2.fromOffset(20, 20)
 	else
-		size6 = UDim2.fromOffset(13, 13)
+		size7 = UDim2.fromOffset(13, 13)
 	end
 
-	v27.Size = size6
+	v29.Size = size7
 
-	v27.Parent = object.pastButton.face
-	object.pastArrow = icon("play", v27)
+	v29.Parent = object.pastButton.face
+	object.pastArrow = icon("play", v29)
 
 	object.about = Kit.label({
-		Visible = not compact,
+		Visible = not v20,
 		Position = UDim2.fromOffset(20, v3),
 		Size = UDim2.new(1, -32, 0, 22),
 		FontFace = font.bold,
@@ -828,9 +886,9 @@ function Leaderboard.new(p, lobbyView)
 		Parent = body
 	})
 
-	if compact and object.squads then
+	if v20 and object.squads then
 		object.mapNote = Kit.label({
-			Position = UDim2.fromOffset(v13.GAP, v24 + 86 + v13.BUTTON_H * 2 + 14),
+			Position = UDim2.fromOffset(v13.GAP, v25 + 86 + v13.BUTTON_H * 2 + 14),
 			Size = UDim2.fromOffset(v13.LEFT_W, 40),
 			FontFace = font.bold,
 			TextSize = 24,
@@ -841,9 +899,9 @@ function Leaderboard.new(p, lobbyView)
 			Parent = body
 		})
 
-		local v28 = v24 + 86 + v13.BUTTON_H * 2 + 14 + 40
+		local v30 = v25 + 86 + v13.BUTTON_H * 2 + 14 + 40
 
-		if bodyHeight - 4 < v28 then
+		if bodyHeight - 4 < v30 then
 			object.mapNote:Destroy()
 			object.mapNote = nil
 		end
@@ -869,10 +927,10 @@ function Leaderboard.new(p, lobbyView)
 		Parent = object.bossPicker
 	})
 
-	for _, v28 in { -1, 1 } do
+	for _, v30 in { -1, 1 } do
 		local parent3 = Create("TextButton", {
-			AnchorPoint = Vector2.new(v28 < 0 and 0 or 1, 0.5),
-			Position = UDim2.fromScale(v28 < 0 and 0 or 1, 0.5),
+			AnchorPoint = Vector2.new(v30 < 0 and 0 or 1, 0.5),
+			Position = UDim2.fromScale(v30 < 0 and 0 or 1, 0.5),
 			Size = UDim2.fromOffset(30, 30),
 			BackgroundTransparency = 1,
 			Text = "",
@@ -887,40 +945,40 @@ function Leaderboard.new(p, lobbyView)
 			Parent = parent3
 		})
 
-		if v28 < 0 then
+		if v30 < 0 then
 			Kit.flipIcon(icon2)
 		end
 
 		parent3.Activated:Connect(function()
-			object:stepBoss(v28)
+			object:stepBoss(v30)
 		end)
 	end
 
 	object.columns = Create("Frame", {
-		Visible = not compact,
+		Visible = not v20,
 		Position = UDim2.fromOffset(18, v3 + 30),
 		Size = UDim2.new(1, -36, 0, 18),
 		BackgroundTransparency = 1,
 		Parent = body
 	})
 
-	for _, v28 in {
+	for _, v30 in {
 		{ text = "#", x = 10, width = width, align = Enum.TextXAlignment.Center },
 		{ text = "SURVIVOR", x = v9, width = 200, align = Enum.TextXAlignment.Left }
 	} do
-		local label2 = Kit.label({
-			Position = UDim2.fromOffset(v28.x, 0),
-			Size = UDim2.fromOffset(v28.width, 18),
+		local label3 = Kit.label({
+			Position = UDim2.fromOffset(v30.x, 0),
+			Size = UDim2.fromOffset(v30.width, 18),
 			FontFace = font.heavy,
-			Text = v28.text,
+			Text = v30.text,
 			TextSize = 13,
 			TextColor3 = color.textDim,
-			TextXAlignment = v28.align,
+			TextXAlignment = v30.align,
 			Parent = object.columns
 		})
 
-		if v28.text == "SURVIVOR" then
-			object.nameColumn = label2
+		if v30.text == "SURVIVOR" then
+			object.nameColumn = label3
 		end
 	end
 
@@ -934,18 +992,18 @@ function Leaderboard.new(p, lobbyView)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = object.columns
 	})
-	local v28
+	local v30
 
-	if compact then
-		v28 = bodyHeight - v13.GAP * 3 - v7 - v18
+	if v20 then
+		v30 = bodyHeight - v13.GAP * 3 - v7 - v18
 	else
-		v28 = bodyHeight - v4 - v7 - 16 - 10
+		v30 = bodyHeight - v4 - v7 - 16 - 10
 	end
 
-	object.listHeight = v28
+	object.listHeight = v30
 	object.list = Create("ScrollingFrame", {
 		Position = UDim2.fromOffset(object.listLeft, object.listTop),
-		Size = UDim2.new(1, -object.listLeft - v20 + 10, 0, v28),
+		Size = UDim2.new(1, -object.listLeft - v21 + 10, 0, v30),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromOffset(0, 0),
@@ -967,9 +1025,9 @@ function Leaderboard.new(p, lobbyView)
 
 	object.status = Kit.label({
 		Position = UDim2.fromOffset(object.listLeft, object.listTop),
-		Size = UDim2.new(1, -object.listLeft - v20, 0, v28),
+		Size = UDim2.new(1, -object.listLeft - v21, 0, v30),
 		FontFace = font.bold,
-		TextSize = not compact and 18 or v13.TEXT,
+		TextSize = not v20 and 18 or v13.TEXT,
 		TextColor3 = color.textDim,
 		TextWrapped = true,
 		Visible = false,
@@ -977,58 +1035,58 @@ function Leaderboard.new(p, lobbyView)
 	})
 
 	local icon2 = Kit.icon
-	local v29 = {
+	local v31 = {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = 0,
 		Size = 0,
 		Visible = false,
 		Parent = 0
 	}
-	local position6
+	local position7
 
-	if compact then
-		position6 = UDim2.new(0.5, (v13.RIGHT_X - v13.GAP) / 2, 0, object.listTop + v28 / 2 - 30)
+	if v20 then
+		position7 = UDim2.new(0.5, (v13.RIGHT_X - v13.GAP) / 2, 0, object.listTop + v30 / 2 - 30)
 	else
-		position6 = UDim2.new(0.5, 0, 0, v4 + v28 / 2 - 30)
+		position7 = UDim2.new(0.5, 0, 0, v4 + v30 / 2 - 30)
 	end
 
-	v29.Position = position6
+	v31.Position = position7
 
-	v29.Size = UDim2.fromOffset(84, 84)
+	v31.Size = UDim2.fromOffset(84, 84)
 
-	v29.Parent = body
-	object.lockIcon = icon2("lock", v29)
+	v31.Parent = body
+	object.lockIcon = icon2("lock", v31)
 
 	if object.pixel then
 		local image = PixelUi.image
-		local v30 = {
+		local v32 = {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = 0,
 			Size = 0,
 			ImageTransparency = 0.1,
 			Parent = 0
 		}
-		local position7
+		local position8
 
-		if compact then
-			position7 = UDim2.new(0, v13.RIGHT_X + 2, 1, -v13.GAP)
+		if v20 then
+			position8 = UDim2.new(0, v13.RIGHT_X + 2, 1, -v13.GAP)
 		else
-			position7 = UDim2.new(0, 18, 1, -16)
+			position8 = UDim2.new(0, 18, 1, -16)
 		end
 
-		v30.Position = position7
-		local size7
+		v32.Position = position8
+		local size8
 
-		if compact then
-			size7 = UDim2.new(1, -v13.RIGHT_X - v13.GAP - 2, 0, v7)
+		if v20 then
+			size8 = UDim2.new(1, -v13.RIGHT_X - v13.GAP - 2, 0, v7)
 		else
-			size7 = UDim2.new(1, -36, 0, v7)
+			size8 = UDim2.new(1, -36, 0, v7)
 		end
 
-		v30.Size = size7
+		v32.Size = size8
 
-		v30.Parent = body
-		object.footer = image("ui_card", v30)
+		v32.Parent = body
+		object.footer = image("ui_card", v32)
 
 		PixelUi.image("ui_card_selected", {
 			Size = UDim2.fromScale(1, 1),
@@ -1074,7 +1132,7 @@ function Leaderboard.new(p, lobbyView)
 	object.bodyHeight = bodyHeight
 	object:createTeamTip(body)
 
-	object.baseListHeight = v28
+	object.baseListHeight = v30
 	object.curListTop = object.listTop
 	object.shiftables = {}
 
@@ -1082,12 +1140,12 @@ function Leaderboard.new(p, lobbyView)
 		return object
 	end
 
-	local v30
+	local v32
 
-	if compact then
-		v30 = { object.list, object.status, object.lockIcon }
+	if v20 then
+		v32 = { object.list, object.status, object.lockIcon }
 	else
-		v30 = {
+		v32 = {
 			parent,
 			object.thisButton.root,
 			object.pastButton.root,
@@ -1101,7 +1159,7 @@ function Leaderboard.new(p, lobbyView)
 		}
 	end
 
-	for _, gui in v30 do
+	for _, gui in v32 do
 		table.insert(object.shiftables, { gui = gui, position = gui.Position })
 	end
 
@@ -2117,7 +2175,12 @@ function Leaderboard:renderTowerFooter()
 				end
 			else
 				v25 = "Not ranked yet"
-				v26 = "Climb the Gift Tower to get on the board"
+
+				if self.boardId == "towerHard" then
+					v26 = "Climb Hard to get on the board"
+				else
+					v26 = "Climb the Gift Tower to get on the board"
+				end
 			end
 		else
 			v25 = "Your best"
@@ -2270,18 +2333,19 @@ function Leaderboard:renderSeason()
 	local v20 = seasonNow() -- inferred equivalent call
 	local past = self.past
 	local spec = Leaderboards.spec(self.boardId)
-	local v21
+	local visible
 
 	if spec == nil then
-		v21 = false
+		visible = false
 	else
-		v21 = spec.tower == true
+		visible = spec.tower == true
 	end
 
-	self.thisButton.root.Visible = not v21
-	self.pastButton.root.Visible = not v21
+	self.thisButton.root.Visible = not visible
+	self.pastButton.root.Visible = not visible
+	self.towerNote.Visible = visible
 
-	if v21 then
+	if visible then
 		local data = HolidayTab.dataOf(self.lobbyView.profile)
 		self.seasonName.Text = "HOLIDAY 2026"
 		self.seasonInfo.Text = not (data and data.endsAt) and ""
@@ -2289,12 +2353,12 @@ function Leaderboard:renderSeason()
 	else
 		self.thisButton.setKind(past == nil and "accent" or "secondary")
 		self.pastButton.setKind(past == nil and "secondary" or "accent")
-		local visible = v20 - 1 >= 2
-		self.pastButton.setText(visible and "Past Seasons" or "Last Season")
-		self.pastArrow.Visible = visible
+		local visible2 = v20 - 1 >= 2
+		self.pastButton.setText(visible2 and "Past Seasons" or "Last Season")
+		self.pastArrow.Visible = visible2
 
-		local v22 = not self.pixel and 0 or -PixelUi.lip("ui_button_primary") * PixelUi.ART_SCALE
-		self.pastButton.label.Parent.Size = UDim2.new(1, visible and -20 or 0, 1, v22)
+		local v21 = not self.pixel and 0 or -PixelUi.lip("ui_button_primary") * PixelUi.ART_SCALE
+		self.pastButton.label.Parent.Size = UDim2.new(1, visible2 and -20 or 0, 1, v21)
 
 		if past and past >= 1 then
 			self.seasonName.Text = `SEASON {past}`
@@ -2498,13 +2562,16 @@ function Leaderboard:selectTab(p: string)
 		end
 	end
 
-	local v21 = (not Leaderboards.spec(v20) or v20 == "tower" and not self.towerOn) and "wave" or v20
+	local v21 = (not Leaderboards.spec(v20) or v20 == "tower" and not self.towerOn or v20 == "towerHard" and not self.towerHardOn)
+		and "wave"
+		or v20
 
 	if Leaderboards.spec(v21).tower then
 		self.past = nil
 	end
 
 	self.boardId = v21
+	self:refreshTowerHeader()
 
 	if self:viewedSquads() and (v21 == "wave" or v21 == "hard") then
 		if self.map == nil and self.keptMap then
@@ -2618,6 +2685,131 @@ function Leaderboard:selectSeason(past: number?)
 	self:selectTab(self.boardId)
 end
 
+function Leaderboard:buildTowerTabs(flag: boolean)
+	local vector2_2
+
+	if flag then
+		vector2_2 = Vector2.new(124, 46)
+	else
+		vector2_2 = Vector2.new(106, 36)
+	end
+
+	local textSize5 = flag and 24 or 20
+	local image = PixelUi.image
+	local anchorPoint
+
+	if flag then
+		anchorPoint = Vector2.new(0, 1)
+	else
+		anchorPoint = Vector2.new(1, 0.5)
+	end
+
+	local position
+
+	if flag then
+		position = UDim2.new(0, 14, 1, -8)
+	else
+		position = UDim2.new(1, -4, 0.5, 0)
+	end
+
+	local parent = image("ui_toggle", {
+		Name = "TowerTabs",
+		AnchorPoint = anchorPoint,
+		Position = position,
+		Size = UDim2.fromOffset(0, vector2_2.Y + 6),
+		AutomaticSize = Enum.AutomaticSize.X,
+		ZIndex = 3,
+		Parent = self.towerHeader
+	})
+
+	Create("UIPadding", {
+		PaddingLeft = UDim.new(0, 3),
+		PaddingRight = UDim.new(0, 3),
+		PaddingTop = UDim.new(0, 3),
+		PaddingBottom = UDim.new(0, 3),
+		Parent = parent
+	})
+
+	Create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = parent
+	})
+
+	self.towerTabs = {}
+
+	for k, v20 in { "tower", "towerHard" } do
+		local v21 = v20 == "towerHard"
+		local button = Kit.button({
+			LayoutOrder = k,
+			Size = UDim2.fromOffset(vector2_2.X + (not v21 and 0 or math.floor(textSize5 * 1.1)), vector2_2.Y),
+			Kind = "secondary",
+			Icon = v21 and "skull" or nil,
+			IconSize = math.floor(textSize5 * 1.05),
+			Text = v21 and "Hard" or "Normal",
+			TextSize = textSize5,
+			ZIndex = 4,
+			OnClick = function()
+				if self.boardId ~= v20 then
+					self:selectTab(v20)
+				end
+			end,
+			Parent = parent
+		})
+
+		local imageLabel = button.face:FindFirstChildOfClass("ImageLabel")
+
+		if imageLabel then
+			imageLabel.Visible = false
+		end
+
+		button.toggle = PixelUi.image(v21 and "ui_button_danger" or "ui_toggle_on", {
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 1,
+			Visible = false,
+			Parent = button.face
+		})
+
+		self.towerTabs[v20] = button
+	end
+
+	if not flag then
+		self.towerTitle.Size = UDim2.new(1, -(24 + vector2_2.X * 2 + textSize5 + 30), 1, 0)
+
+		return
+	end
+
+	self.towerTitle.Position = UDim2.fromOffset(18, 8)
+	self.towerTitle.Size = UDim2.new(1, -24, 1, -(vector2_2.Y + 6 + 22))
+	self.towerTitle.TextYAlignment = Enum.TextYAlignment.Top
+end
+
+function Leaderboard:refreshTowerHeader()
+	if not self.towerTabs then
+		return
+	end
+
+	local v20 = self.boardId == "towerHard"
+
+	for k, towerTab in self.towerTabs do
+		towerTab.toggle.Visible = k == self.boardId
+	end
+
+	local text = v20 and "GIFT TOWER <font color=\"#FF6A6A\">HARD</font>" or "GIFT TOWER"
+	local towerTitle = self.towerTitle
+
+	if self.compact then
+		text ..= "\n" .. string.format(
+			"<font size=\"%d\" color=\"#C8D2F0\">Top 100 at the end win a Holiday 2026 medal!</font>",
+			20
+		)
+	end
+
+	towerTitle.Text = text
+end
+
 function Leaderboard:setTowerOnly(flag: boolean)
 	self.towerOnly = flag
 
@@ -2633,7 +2825,7 @@ function Leaderboard:setTowerOnly(flag: boolean)
 end
 
 function Leaderboard:open(p: string?, map: string?, from: string?)
-	self:setTowerOnly(p == "tower" and self.towerOn)
+	self:setTowerOnly((p == "tower" or p == "towerHard") and self.towerOn)
 	self.past = nil
 	self.map = map
 	self.keptMap = nil

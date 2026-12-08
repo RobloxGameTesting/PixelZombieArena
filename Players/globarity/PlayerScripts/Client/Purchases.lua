@@ -2,6 +2,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Store = require(ReplicatedStorage.Shared.Defs.Store)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -83,6 +84,10 @@ function Purchases.onPrice(callback)
 end
 
 function Purchases.randomItemsRestricted()
+	if RunService:IsStudio() and Players.LocalPlayer:GetAttribute("DevRestricted") == true then
+		return true
+	end
+
 	if not v3 then
 		v3 = true
 		task.spawn(function()

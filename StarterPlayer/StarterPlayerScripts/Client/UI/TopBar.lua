@@ -4,6 +4,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Create = require(script.Parent.Create)
 local Kit = require(script.Parent.Kit)
+local InputMode = require(script.Parent.Parent.InputMode)
 local PixelUi = require(script.Parent.PixelUi)
 local Style = require(script.Parent.Style)
 local Gamepad = require(script.Parent.Parent.Gamepad)
@@ -81,6 +82,17 @@ local function styleCircle(button)
 	else
 		button.BackgroundTransparency = 0.3
 	end
+end
+
+local function padHint(parent4, settings)
+	Kit.keyBadge(nil, {
+		Name = "PadHint",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.1, 0.1),
+		Size = UDim2.fromScale(0.42, 0.42),
+		ZIndex = parent4.ZIndex + 3,
+		Parent = parent4
+	}, settings, true)
 end
 
 local function createButton(name: string, layoutOrder: number, p: string?)
@@ -1143,8 +1155,8 @@ function TopBar.start()
 			SortOrder = Enum.SortOrder.LayoutOrder
 		}) })
 
-	local button = createButton("invite", 1, "uiPlayers")
-	button.Visible = false
+	local button_2 = createButton("invite", 1, "uiPlayers")
+	button_2.Visible = false
 	Kit.icon("fxPlus", {
 		Name = "Plus",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1154,20 +1166,21 @@ function TopBar.start()
 		Parent = v5.invite
 	})
 	refreshInviteGlyph() -- inferred equivalent call
-	local button_2 = createButton("quests", 2, "uiMissions")
-	button_2.Visible = false
-	createButton("players", 3, "uiPlayers")
-	createButton("settings", 4, "uiSettings")
-
-	local button_3 = createButton("leave", 2.5, nil)
+	local button_3 = createButton("quests", 2, "uiMissions")
 	button_3.Visible = false
+	createButton("players", 3, "uiPlayers")
+	padHint(createButton("settings", 4, "uiSettings"), InputMode.PAD.settings)
+
+	local button_4 = createButton("leave", 2.5, nil)
+	button_4.Visible = false
 	refreshLeaveGlyph()
 
-	local button_4 = createButton("pause", 3.5, nil)
-	button_4.Visible = false
-	refreshPauseGlyph()
-	local button_5 = createButton("menu", 5, "uiMenu")
+	local button_5 = createButton("pause", 3.5, nil)
 	button_5.Visible = false
+	refreshPauseGlyph()
+	local button = createButton("menu", 5, "uiMenu")
+	button.Visible = false
+	padHint(button, InputMode.PAD.settings)
 	function v4.menu()
 		setMenuOpen(not v9)
 	end

@@ -6,7 +6,7 @@ local Platform = require(script.Parent.Parent.Platform)
 local PixelUi = {}
 PixelUi.ART_SCALE = 3
 local v = nil
-local function sheetOf() -- 13 equivalent calls inferred from this helper
+local function sheetOf() -- 15 equivalent calls inferred from this helper
 	if not v then
 		local Sprites = require(script.Parent.Parent.Pixel.Sprites)
 		v = Sprites.shared()
@@ -130,34 +130,211 @@ function PixelUi.follow(instance, callback)
 	end
 end
 
-function PixelUi:paint(p: string, value: number?)
-	local v2 = sheetOf():get(p) -- inferred equivalent call
+local AssetService = game:GetService("AssetService")
+local v2 = {}
+local v3 = {}
+local object5 = setmetatable({}, { __mode = "k" })
+local flag = false
 
-	if not v2 then
-		return
-	end
+local count = 0
+local total = 0
+local function sliceBakeOn(): boolean -- 1 equivalent call inferred from this helper
+	return (not RunService:IsStudio() or workspace:GetAttribute("PixelSliceBake") ~= false)
+		and not Platform.psSafe("characterBake")
+end
 
-	local sheet = sheetOf().data.sheets[v2.sheet] -- inferred equivalent call
-	local v3 = v2.frames[value or 1] or v2.frames[1]
+local function sliceSheet(sheet: string)
+	local v4 = v2[sheet]
 
-	if sheet.content then
-		self.ImageContent = sheet.content
+	if v4 then
+		local v5
+		return if v4.state == "ready" then v4.image else v5
 	else
-		self.Image = sheet.image
+		local sheet2 = sheetOf().data.sheets[sheet] -- inferred equivalent call
+
+		if not (sheet2 and sheet2.image) then
+			v2[sheet] = { state = "failed" }
+			return nil
+		end
+
+		local v5 = { state = "loading" }
+		v2[sheet] = v5
+		task.spawn(function()
+			local success = false
+			local result = nil
+
+			for i = 1, 3 do
+				success, result = pcall(function()
+					return AssetService:CreateEditableImageAsync(Content.fromUri(sheet2.image))
+				end)
+
+				if success and result then
+					break
+				end
+
+				if i < 3 then
+					task.wait(i * 4)
+				end
+			end
+
+			if success and result then
+				v5.image = result
+				v5.state = "ready"
+			else
+				v5.state = "failed"
+				warn(`[PixelUi] slice sheet {sheet} failed: {tostring(result)}`)
+			end
+		end)
+		return nil
+	end
+end
+
+local function bakeSlice(p, list, p2: string)
+	local v4 = v3[p2]
+
+	if v4 ~= nil then
+		return v4 or nil
 	end
 
-	self.ImageRectOffset = Vector2.new(v3[1], v3[2])
-	self.ImageRectSize = Vector2.new(v3[3], v3[4])
+	local v5 = sliceSheet(p.sheet)
 
-	if not v2.slice then
-		self.ScaleType = Enum.ScaleType.Stretch
+	if v5 then
+		if count >= 80 then
+			v3[p2] = false
+			return nil
+		end
 
+		local vector2 = Vector2.new(list[3], list[4])
+		local editable = PixelArt.newEditable(vector2, "UiSlice")
+		local v6
+
+		if editable == nil then
+			v6 = false
+		else
+			v6 = pcall(function()
+				local pixelsBuffer = v5:ReadPixelsBuffer(Vector2.new(list[1], list[2]), vector2)
+				editable:WritePixelsBuffer(Vector2.zero, vector2, pixelsBuffer)
+			end)
+		end
+
+		if editable and not v6 then
+			editable:Destroy()
+		end
+
+		local v7
+
+		if v6 then
+			v7 = Content.fromObject(editable)
+		else
+			v7 = false
+		end
+
+		v3[p2] = v7
+
+		if not v6 then
+			return v7 or nil
+		end
+
+		count += 1
+		total += vector2.X * vector2.Y * 4
+
+		if RunService:IsStudio() then
+			script:SetAttribute("SliceBakes", count)
+			script:SetAttribute("SliceBakeKb", math.round(total / 102.4) / 10)
+		end
+
+		return v7 or nil
+	else
+		local v6 = v2[p.sheet]
+
+		if v6 and v6.state == "failed" then
+			v3[p2] = false
+		end
+
+		return nil
+	end
+end
+
+local function pollSlices() -- 1 equivalent call inferred from this helper
+	if flag then
 		return
 	end
 
-	local slice = v2.slice
+	flag = true
+	task.spawn(function()
+		local lastTime = os.clock()
+
+		while next(object5) ~= nil and os.clock() - lastTime < 60 do
+			task.wait(0.5)
+
+			for k, v4 in object5 do
+				local v5 = sheetOf():get(v4[1]) -- inferred equivalent call
+				local v6 = v5 and (v5.frames[v4[2]] or v5.frames[1])
+
+				if v5 and v6 and k.Parent then
+					if v3[v4[3]] == false then
+						object5[k] = nil
+					elseif bakeSlice(v5, v6, v4[3]) then
+						object5[k] = nil
+						PixelUi.paint(k, v4[1], v4[2])
+					end
+				else
+					object5[k] = nil
+				end
+			end
+		end
+
+		table.clear(object5)
+		flag = false
+	end)
+end
+
+function PixelUi:paint(p: string, value: number?)
+	local v4 = sheetOf():get(p) -- inferred equivalent call
+
+	if not v4 then
+		return
+	end
+
+	local sheet = sheetOf().data.sheets[v4.sheet] -- inferred equivalent call
+	local v5 = v4.frames[value or 1] or v4.frames[1]
+	object5[self] = nil
+	local imageContent
+
+	if v4.slice and not sheet.content and sliceBakeOn() then -- inferred equivalent call
+		local formatted = `{p}#{value or 1}`
+		imageContent = bakeSlice(v4, v5, formatted)
+
+		if not imageContent and v3[formatted] == nil then
+			object5[self] = { p, value or 1, formatted }
+			pollSlices() -- inferred equivalent call
+		end
+	end
+
+	if imageContent then
+		self.ImageContent = imageContent
+		self.ImageRectOffset = Vector2.zero
+		self.ImageRectSize = Vector2.new(v5[3], v5[4])
+	else
+		if sheet.content then
+			self.ImageContent = sheet.content
+		else
+			self.Image = sheet.image
+		end
+
+		self.ImageRectOffset = Vector2.new(v5[1], v5[2])
+		self.ImageRectSize = Vector2.new(v5[3], v5[4])
+
+		if not v4.slice then
+			self.ScaleType = Enum.ScaleType.Stretch
+
+			return
+		end
+	end
+
+	local slice = v4.slice
 	self.ScaleType = Enum.ScaleType.Slice
-	self.SliceCenter = Rect.new(slice[1], slice[2], v3[3] - slice[3], v3[4] - slice[4])
+	self.SliceCenter = Rect.new(slice[1], slice[2], v5[3] - slice[3], v5[4] - slice[4])
 end
 
 function PixelUi:art(p: string, p2, p3: number?): boolean
@@ -176,10 +353,10 @@ function PixelUi:art(p: string, p2, p3: number?): boolean
 end
 
 function PixelUi.frames(p: string)
-	local v2 = sheetOf():get(p) -- inferred equivalent call
+	local v4 = sheetOf():get(p) -- inferred equivalent call
 
-	if v2 then
-		return #v2.frames, v2.fps or 0
+	if v4 then
+		return #v4.frames, v4.fps or 0
 	end
 
 	return 1, 0
@@ -204,38 +381,38 @@ end
 
 PixelUi.BAKE_SHAPES = true
 
-local v2 = {}
-local v3 = 0
-local count = 0
-local v4 = 0
+local v4 = {}
+local v5 = 0
+local count2 = 0
+local v6 = 0
 
 local function bakeReady(): boolean -- 3 equivalent calls inferred from this helper
 	local now = os.clock()
-	return v4 <= now
+	return v6 <= now
 end
 
 local function bakeMakeRoom(p: number, p2: number)
-	while p2 < v3 + p do
-		local v5 = nil
-		local v6 = nil
+	while p2 < v5 + p do
+		local v7 = nil
+		local v8 = nil
 
-		for k, v7 in v2 do
-			if not (v7.refs <= 0 and (not v5 or v7.used < v5.used)) then
+		for k, v9 in v4 do
+			if not (v9.refs <= 0 and (not v7 or v9.used < v7.used)) then
 				continue
 			end
 
-			v6 = k
-			v5 = v7
+			v8 = k
+			v7 = v9
 		end
 
-		if not v5 then
+		if not v7 then
 			break
 		end
 
-		v2[v6] = nil
-		v3 -= v5.count
+		v4[v8] = nil
+		v5 -= v7.count
 
-		for _, image in v5.images do
+		for _, image in v7.images do
 			image:Destroy()
 		end
 	end
@@ -246,7 +423,7 @@ local function bakeStats(p: string?)
 		return
 	end
 
-	script:SetAttribute("Baked", v3)
+	script:SetAttribute("Baked", v5)
 
 	if p then
 		script:SetAttribute("BakedTotal", (script:GetAttribute("BakedTotal") or 0) + 1)
@@ -266,11 +443,11 @@ local function bakeOn() -- 3 equivalent calls inferred from this helper
 end
 
 local function bakeMasks(p: string, p2: number, p3: number, cell)
-	local v5 = v2[p]
+	local v7 = v4[p]
 
-	if v5 then
-		v5.used = os.clock()
-		return v5
+	if v7 then
+		v7.used = os.clock()
+		return v7
 	end
 
 	if not bakeReady() then -- inferred equivalent call
@@ -279,66 +456,66 @@ local function bakeMasks(p: string, p2: number, p3: number, cell)
 
 	bakeMakeRoom(2, 120)
 
-	if v3 + 2 > 160 then
+	if v5 + 2 > 160 then
 		return nil
 	end
 
 	local vector2 = Vector2.new(p2, p3)
-	local v6 = {
+	local v8 = {
 		fill = buffer.create(p2 * p3 * 4),
 		outline = buffer.create(p2 * p3 * 4)
 	}
-	local v7 = { fill = false, outline = false }
+	local v9 = { fill = false, outline = false }
 
 	for i = 0, p3 - 1 do
 		for j = 0, p2 - 1 do
-			local v8 = cell(j, i)
+			local v10 = cell(j, i)
 
-			if not v8 then
+			if not v10 then
 				continue
 			end
 
-			buffer.writeu32(v6[v8], (i * p2 + j) * 4, 4294967295)
-			v7[v8] = true
+			buffer.writeu32(v8[v10], (i * p2 + j) * 4, 4294967295)
+			v9[v10] = true
 		end
 	end
 
 	local images = {}
-	local count2 = 0
+	local count3 = 0
 
-	for k, v8 in v6 do
-		if not v7[k] then
+	for k, v10 in v8 do
+		if not v9[k] then
 			continue
 		end
 
-		local v9 = PixelArt.newEditable(vector2, "Bake")
+		local v11 = PixelArt.newEditable(vector2, "Bake")
 
-		if not v9 then
+		if not v11 then
 			bakeMakeRoom(2, 0)
-			v9 = PixelArt.newEditable(vector2, "Bake")
+			v11 = PixelArt.newEditable(vector2, "Bake")
 		end
 
-		if v9 then
-			v9:WritePixelsBuffer(Vector2.zero, vector2, v8)
-			images[k] = v9
-			count2 += 1
+		if v11 then
+			v11:WritePixelsBuffer(Vector2.zero, vector2, v10)
+			images[k] = v11
+			count3 += 1
 		else
-			for _, v10 in images do
-				v10:Destroy()
+			for _, v12 in images do
+				v12:Destroy()
 			end
 
-			count += 1
-			v4 = os.clock() + math.min(2 ^ (count - 1) * 15, 240)
+			count2 += 1
+			v6 = os.clock() + math.min(2 ^ (count2 - 1) * 15, 240)
 			return nil
 		end
 	end
 
-	count = 0
-	v3 += count2
-	local v8 = { images = images, count = count2, refs = 0, used = os.clock() }
-	v2[p] = v8
+	count2 = 0
+	v5 += count3
+	local v10 = { images = images, count = count3, refs = 0, used = os.clock() }
+	v4[p] = v10
 	bakeStats(p)
-	return v8
+	return v10
 end
 
 local function holdMasks(p, frame) -- 1 equivalent call inferred from this helper
@@ -353,13 +530,13 @@ function PixelUi.bakes()
 	return bakeOn() and bakeReady() -- inferred equivalent call
 end
 
-local count2 = 0
+local count3 = 0
 function PixelUi.noteFrames()
-	count2 += 1
+	count3 += 1
 end
 
 function PixelUi.frameBuilds()
-	return count2
+	return count3
 end
 
 function PixelUi.canBake(value: number?): boolean
@@ -371,19 +548,19 @@ function PixelUi.canBake(value: number?): boolean
 		return false
 	end
 
-	local v5 = 160 - v3
+	local v7 = 160 - v5
 
-	if (value or 2) <= v5 then
+	if (value or 2) <= v7 then
 		return true
 	end
 
-	for _, v6 in v2 do
-		if v6.refs <= 0 then
-			v5 += v6.count
+	for _, v8 in v4 do
+		if v8.refs <= 0 then
+			v7 += v8.count
 		end
 	end
 
-	return (value or 2) <= v5
+	return (value or 2) <= v7
 end
 
 function PixelUi:paintRun(color: Color3?, p: number?)
@@ -431,29 +608,29 @@ function PixelUi.shape(parent, p: number, p2: number, callback, color: Color3, c
 		return "outline"
 	end
 
-	local v5
+	local v7
 
 	if p6 and bakeOn() then -- inferred equivalent call
-		v5 = bakeMasks(p6, p, p2, cell)
+		v7 = bakeMasks(p6, p, p2, cell)
 	end
 
-	if v5 then
-		holdMasks(v5, frame) -- inferred equivalent call
+	if v7 then
+		holdMasks(v7, frame) -- inferred equivalent call
 
-		for k, image in v5.images do
-			local v6 = k == "fill"
+		for k, image in v7.images do
+			local v8 = k == "fill"
 			local imageLabel = Instance.new("ImageLabel")
-			imageLabel.Name = v6 and "Fill" or "Outline"
+			imageLabel.Name = v8 and "Fill" or "Outline"
 			imageLabel.BackgroundTransparency = 1
 			imageLabel.BorderSizePixel = 0
 			imageLabel.Size = UDim2.fromScale(1, 1)
 			imageLabel.ResampleMode = Enum.ResamplerMode.Pixelated
 			imageLabel.ImageContent = Content.fromObject(image)
-			local imageColor = if v6 then color else color2
+			local imageColor = if v8 then color else color2
 			imageLabel.ImageColor3 = imageColor
-			local v7 = if v6 then p4 else p5
-			imageLabel.ImageTransparency = v7 or 0
-			imageLabel.ZIndex = (value or 1) + (v6 and 1 or 0)
+			local v9 = if v8 then p4 else p5
+			imageLabel.ImageTransparency = v9 or 0
+			imageLabel.ZIndex = (value or 1) + (v8 and 1 or 0)
 			imageLabel.Parent = frame
 		end
 	else
@@ -462,38 +639,45 @@ function PixelUi.shape(parent, p: number, p2: number, callback, color: Color3, c
 		end
 
 		for i = 0, p2 - 1 do
-			local v6 = nil
-			local v7 = 0
+			local v8 = nil
+			local v9 = 0
 
 			for j = 0, p do
-				local v8
+				local v10
 
 				if j < p then
-					v8 = cell(j, i)
+					v10 = cell(j, i)
 				end
 
-				if v8 == v6 then
+				if v10 == v8 then
 					continue
 				end
 
-				if v6 then
-					local v9 = v6 == "fill"
+				if v8 then
+					local v11 = v8 == "fill"
 					local frame2 = Instance.new("Frame")
-					frame2.Name = v9 and "Fill" or "Outline"
+					frame2.Name = v11 and "Fill" or "Outline"
 					frame2.BorderSizePixel = 0
-					local backgroundColor = if v9 then color else color2
-					frame2.BackgroundColor3 = backgroundColor
-					local v10 = if v9 then p4 else p5
-					frame2.BackgroundTransparency = v10 or 0
+					local backgroundColor
 
-					frame2.Position = UDim2.fromScale(v7 / p, i / p2)
-					frame2.Size = UDim2.fromScale((j - v7) / p, 1 / p2)
-					frame2.ZIndex = (value or 1) + (v9 and 1 or 0)
+					if v11 then
+						backgroundColor = color
+					else
+						backgroundColor = color2
+					end
+
+					frame2.BackgroundColor3 = backgroundColor
+					local v12 = if v11 then p4 else p5
+					frame2.BackgroundTransparency = v12 or 0
+
+					frame2.Position = UDim2.fromScale(v9 / p, i / p2)
+					frame2.Size = UDim2.fromScale((j - v9) / p, 1 / p2)
+					frame2.ZIndex = (value or 1) + (v11 and 1 or 0)
 					frame2.Parent = frame
 				end
 
-				v7 = j
-				v6 = v8
+				v9 = j
+				v8 = v10
 			end
 		end
 	end
@@ -503,20 +687,20 @@ function PixelUi.shape(parent, p: number, p2: number, callback, color: Color3, c
 end
 
 function PixelUi.arrowDown(p, color: Color3, color2: Color3, p2: number, p3: number?, value: number?)
-	local v5 = value or 5
-	return PixelUi.shape(p, 2 * v5 + 3, v5 + 3, function(p4, p5): boolean
-		return p5 >= 1 and p5 <= v5 + 1 and p5 <= p4 and p4 <= 2 * v5 + 2 - p5
+	local v7 = value or 5
+	return PixelUi.shape(p, 2 * v7 + 3, v7 + 3, function(p4, p5): boolean
+		return p5 >= 1 and p5 <= v7 + 1 and p5 <= p4 and p4 <= 2 * v7 + 2 - p5
 	end, color, color2, p2, p3)
 end
 
-function PixelUi.flatGlow(p: number, options, flag: boolean?, value: number?)
+function PixelUi.flatGlow(p: number, options, flag2: boolean?, value: number?)
 	local frame = Instance.new("Frame")
 	frame.Name = "FlatGlow"
 	frame.BackgroundTransparency = 1
 	frame.BorderSizePixel = 0
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	local v5 = value or 1
-	local v6 = {
+	local v7 = value or 1
+	local v8 = {
 		color = Color3.new(1, 1, 1),
 		transparency = 0,
 		cols = 0,
@@ -524,81 +708,81 @@ function PixelUi.flatGlow(p: number, options, flag: boolean?, value: number?)
 		shape = nil
 	}
 	local function paint()
-		local shape = v6.shape
+		local shape = v8.shape
 
 		if not shape then
 			return
 		end
 
-		local backgroundTransparency = math.clamp(math.round(v6.transparency / 0.1) * 0.1, 0, 1)
+		local backgroundTransparency = math.clamp(math.round(v8.transparency / 0.1) * 0.1, 0, 1)
 
-		if flag then
-			shape.BackgroundColor3 = v6.color
+		if flag2 then
+			shape.BackgroundColor3 = v8.color
 			shape.BackgroundTransparency = backgroundTransparency
 		else
 			for _, child in shape:GetChildren() do
-				PixelUi.paintRun(child, v6.color, backgroundTransparency)
+				PixelUi.paintRun(child, v8.color, backgroundTransparency)
 			end
 		end
 	end
 	local function rebuild()
 		local size = frame.Size
-		local cols = math.max(2, math.round(size.X.Offset / p / v5) * v5)
-		local rows = math.max(2, math.round(size.Y.Offset / p / v5) * v5)
+		local cols = math.max(2, math.round(size.X.Offset / p / v7) * v7)
+		local rows = math.max(2, math.round(size.Y.Offset / p / v7) * v7)
 
-		if v6.shape and cols == v6.cols and rows == v6.rows then
+		if v8.shape and cols == v8.cols and rows == v8.rows then
 			return
 		end
 
-		v6.cols = cols
-		v6.rows = rows
+		v8.cols = cols
+		v8.rows = rows
 
-		if v6.shape then
-			v6.shape:Destroy()
+		if v8.shape then
+			v8.shape:Destroy()
 		end
 
 		local shape
 
-		if flag then
+		if flag2 then
 			shape = Instance.new("Frame")
 			shape.BorderSizePixel = 0
 			shape.Size = UDim2.fromOffset(cols * p, rows * p)
 		else
-			shape = PixelUi.ellipse(nil, cols, rows, v6.color, v6.color, p)
+			shape = PixelUi.ellipse(nil, cols, rows, v8.color, v8.color, p)
 		end
 
 		shape.AnchorPoint = Vector2.new(0.5, 0.5)
 		shape.Position = UDim2.fromScale(0.5, 0.5)
 		shape.Parent = frame
-		v6.shape = shape
+		v8.shape = shape
 		paint()
 	end
 	local self = setmetatable({}, {
 		__index = function(_, p2)
 			if p2 == "ImageColor3" then
-				return v6.color
+				return v8.color
 			elseif p2 == "ImageTransparency" then
-				return v6.transparency
+				return v8.transparency
 			elseif p2 == "holder" then
 				return frame
 			end
 
-			local v7 = frame[p2]
+			local v9 = frame[p2]
 
-			if typeof(v7) == "function" then
+			if typeof(v9) == "function" then
 				return function(_, ...)
-					return v7(frame, ...)
+					return v9(frame, ...)
 				end
 			end
 
-			return v7
+			return v9
 		end,
 		__newindex = function(_, p2, p3)
 			if p2 == "ImageColor3" then
-				v6.color = p3
+				v8.color = p3
 				paint()
 			elseif p2 == "ImageTransparency" then
-				v6.transparency = p3
+				v8.transparency = p3
 				paint()
 			elseif p2 ~= "Image" and p2 ~= "ScaleType" and p2 ~= "ResampleMode" then
 				frame[p2] = p3
@@ -611,11 +795,11 @@ function PixelUi.flatGlow(p: number, options, flag: boolean?, value: number?)
 	})
 	local parent = nil
 
-	for k, v7 in options or {} do
+	for k, v9 in options or {} do
 		if k == "Parent" then
-			parent = v7
+			parent = v9
 		else
-			self[k] = v7
+			self[k] = v9
 		end
 	end
 
@@ -625,12 +809,12 @@ function PixelUi.flatGlow(p: number, options, flag: boolean?, value: number?)
 end
 
 function PixelUi.ellipse(p, p2: number, p3: number, color: Color3, color2: Color3, p4: number, p5: number?, p6: number?, p7: number?)
-	local v5 = p2 / 2 - 1
-	local v6 = p3 / 2 - 1
+	local v7 = p2 / 2 - 1
+	local v8 = p3 / 2 - 1
 	return PixelUi.shape(p, p2, p3, function(p8, p9): boolean
-		local v7 = (p8 + 0.5 - p2 / 2) / v5
-		local v8 = (p9 + 0.5 - p3 / 2) / v6
-		return v7 * v7 + v8 * v8 <= 1
+		local v9 = (p8 + 0.5 - p2 / 2) / v7
+		local v10 = (p9 + 0.5 - p3 / 2) / v8
+		return v9 * v9 + v10 * v10 <= 1
 	end, color, color2, p4, p5, p6, p7, `e{p2}x{p3}`)
 end
 
@@ -641,58 +825,58 @@ function PixelUi.ringRuns(parent, p: number, backgroundColor: Color3, value: num
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Size = UDim2.fromScale(1, 1)
 	frame.ZIndex = value or 1
-	local v5 = p / 2 - 1
+	local v7 = p / 2 - 1
 	local function inside(p2: number, p3: number): boolean -- 5 equivalent calls inferred from this helper
-		local v6 = (p2 + 0.5 - p / 2) / v5
-		local v7 = (p3 + 0.5 - p / 2) / v5
-		return v6 * v6 + v7 * v7 <= 1
+		local v8 = (p2 + 0.5 - p / 2) / v7
+		local v9 = (p3 + 0.5 - p / 2) / v7
+		return v8 * v8 + v9 * v9 <= 1
 	end
 
 	local function edge(i: number, i2: number)
-		local v6 = not inside(i, i2) -- inferred equivalent call
+		local v8 = not inside(i, i2) -- inferred equivalent call
 
-		if not v6 then
-			return v6
+		if not v8 then
+			return v8
 		end
 
-		v6 = inside(i - 1, i2) -- inferred equivalent call
+		v8 = inside(i - 1, i2) -- inferred equivalent call
 
-		if not v6 then
-			v6 = inside(i + 1, i2) -- inferred equivalent call
+		if not v8 then
+			v8 = inside(i + 1, i2) -- inferred equivalent call
 
-			if not v6 then
+			if not v8 then
 				return inside(i, i2 - 1) or inside(i, i2 + 1) -- inferred equivalent call
 			end
 		end
 
-		return v6
+		return v8
 	end
 
 	for i = 0, p - 1 do
-		local v6 = nil
+		local v8 = nil
 
 		for j = 0, p do
-			local v7
+			local v9
 
 			if j < p then
-				v7 = edge(j, i)
+				v9 = edge(j, i)
 			else
-				v7 = false
+				v9 = false
 			end
 
-			if v7 and not v6 then
-				v6 = j
-			elseif not v7 and v6 then
+			if v9 and not v8 then
+				v8 = j
+			elseif not v9 and v8 then
 				local outline = Instance.new("Frame")
 				outline.Name = "Outline"
 				outline.BorderSizePixel = 0
 				outline.BackgroundColor3 = backgroundColor
 				outline.BackgroundTransparency = value2 or 0
-				outline.Position = UDim2.fromScale(v6 / p, i / p)
-				outline.Size = UDim2.fromScale((j - v6) / p, 1 / p)
+				outline.Position = UDim2.fromScale(v8 / p, i / p)
+				outline.Size = UDim2.fromScale((j - v8) / p, 1 / p)
 				outline.ZIndex = value or 1
 				outline.Parent = frame
-				v6 = nil
+				v8 = nil
 			end
 		end
 	end
@@ -712,8 +896,8 @@ function PixelUi.chevron(parent, color: Color3, color2: Color3, p: number, value
 			return false
 		end
 
-		local v5 = 4 - math.abs(p3 - 5)
-		return v5 + 1 <= p2 and p2 <= v5 + 3
+		local v7 = 4 - math.abs(p3 - 5)
+		return v7 + 1 <= p2 and p2 <= v7 + 3
 	end, color, color2, p, value)
 
 	straight.Name = "Straight"
@@ -736,14 +920,14 @@ function PixelUi.chevron(parent, color: Color3, color2: Color3, p: number, value
 end
 
 function PixelUi:pointChevron(p: number)
-	local v5 = math.round(p / 45) % 8
-	local visible = v5 % 2 == 1
+	local v7 = math.round(p / 45) % 8
+	local visible = v7 % 2 == 1
 
 	if visible then
-		v5 -= 1
+		v7 -= 1
 	end
 
-	self.Rotation = v5 * 45
+	self.Rotation = v7 * 45
 	local straight = self:FindFirstChild("Straight")
 	local diagonal = self:FindFirstChild("Diagonal")
 
@@ -759,24 +943,24 @@ function PixelUi.image(p: string, options)
 	imageLabel.BorderSizePixel = 0
 	imageLabel.ResampleMode = Enum.ResamplerMode.Pixelated
 	PixelUi.paint(imageLabel, p)
-	local v5 = sheetOf():get(p) -- inferred equivalent call
+	local v7 = sheetOf():get(p) -- inferred equivalent call
 
-	if v5 and not v5.slice then
-		local frame = v5.frames[1]
+	if v7 and not v7.slice then
+		local frame = v7.frames[1]
 		imageLabel.Size = UDim2.fromOffset(frame[3] * 3, frame[4] * 3)
 	end
 
 	local parent = nil
 
-	for k, v6 in options or {} do
+	for k, v8 in options or {} do
 		if k == "Parent" then
-			parent = v6
+			parent = v8
 		else
-			imageLabel[k] = v6
+			imageLabel[k] = v8
 		end
 	end
 
-	if v5 and v5.slice then
+	if v7 and v7.slice then
 		imageLabel.AncestryChanged:Connect(function()
 			if imageLabel.Parent then
 				track(imageLabel)
@@ -791,7 +975,7 @@ function PixelUi.image(p: string, options)
 
 	imageLabel.Parent = parent
 
-	if parent and v5 and v5.slice then
+	if parent and v7 and v7.slice then
 		track(imageLabel)
 	end
 
@@ -800,7 +984,7 @@ end
 
 function PixelUi.textLine(instance)
 	local fontDigits = sheetOf():get("font_digits") -- inferred equivalent call
-	local v5 = instance.Word and sheetOf():get(instance.Word) -- inferred equivalent call
+	local v7 = instance.Word and sheetOf():get(instance.Word) -- inferred equivalent call
 	local frame = Instance.new("Frame")
 	frame.Name = instance.Name or "PixelText"
 	frame.BackgroundTransparency = 1
@@ -808,14 +992,14 @@ function PixelUi.textLine(instance)
 	frame.Position = instance.Position or UDim2.new()
 	frame.AnchorPoint = instance.AnchorPoint or Vector2.zero
 	frame.ZIndex = instance.ZIndex or 1
-	local v6 = instance.Align ~= "left"
-	local v7 = {}
+	local v8 = instance.Align ~= "left"
+	local v9 = {}
 
-	for k, v8 in fontDigits and fontDigits.keys or {} do
-		v7[v8] = k
+	for k, v10 in fontDigits and fontDigits.keys or {} do
+		v9[v10] = k
 	end
 
-	local v8 = {
+	local v10 = {
 		root = frame,
 		width = 0,
 		text = "",
@@ -823,151 +1007,151 @@ function PixelUi.textLine(instance)
 		alpha = 0,
 		px = 1
 	}
-	local v9 = {}
+	local v11 = {}
 
 	local function layout()
-		local v10 = {}
+		local v12 = {}
 
-		if v5 then
-			table.insert(v10, v5.frames[1])
+		if v7 then
+			table.insert(v12, v7.frames[1])
 		elseif fontDigits then
-			for i = 1, #v8.text do
-				local v11 = v7[string.sub(v8.text, i, i)]
+			for i = 1, #v10.text do
+				local v13 = v9[string.sub(v10.text, i, i)]
 
-				if v11 then
-					table.insert(v10, fontDigits.frames[v11])
+				if v13 then
+					table.insert(v12, fontDigits.frames[v13])
 				end
 			end
 		end
 
-		local v11, Sprites
+		local v13, Sprites
 
-		if v5 then
-			v11 = sheetOf().data.sheets[v5.sheet] -- inferred equivalent call
+		if v7 then
+			v13 = sheetOf().data.sheets[v7.sheet] -- inferred equivalent call
 
-			if not v11 then
-				v11 = fontDigits
+			if not v13 then
+				v13 = fontDigits
 
-				if v11 then
+				if v13 then
 					if not v then
 						Sprites = require(script.Parent.Parent.Pixel.Sprites)
 						v = Sprites.shared()
 					end
 
-					v11 = v.data.sheets[fontDigits.sheet]
+					v13 = v.data.sheets[fontDigits.sheet]
 				end
 			end
 		else
-			v11 = fontDigits
+			v13 = fontDigits
 
-			if v11 then
+			if v13 then
 				if not v then
 					Sprites = require(script.Parent.Parent.Pixel.Sprites)
 					v = Sprites.shared()
 				end
 
-				v11 = v.data.sheets[fontDigits.sheet]
+				v13 = v.data.sheets[fontDigits.sheet]
 			end
 		end
 
-		local v12 = v5 and 0 or fontDigits.advance or fontDigits.frames[1][3]
-		local px = v8.px
-		local v13
+		local v14 = v7 and 0 or fontDigits.advance or fontDigits.frames[1][3]
+		local px = v10.px
+		local v15
 
-		if v5 then
-			v13 = v5.frames[1][3]
+		if v7 then
+			v15 = v7.frames[1][3]
 		else
-			v13 = #v10 * v12
+			v15 = #v12 * v14
 		end
 
-		for i = 1, math.max(#v10, #v9) do
-			local v14 = v9[i]
-			local v15 = v10[i]
+		for i = 1, math.max(#v12, #v11) do
+			local v16 = v11[i]
+			local v17 = v12[i]
 
-			if v15 then
-				if not v14 then
-					v14 = Instance.new("ImageLabel")
-					v14.BackgroundTransparency = 1
-					v14.ResampleMode = Enum.ResamplerMode.Pixelated
-					v14.AnchorPoint = Vector2.new(0, 0.5)
-					v14.ZIndex = frame.ZIndex
+			if v17 then
+				if not v16 then
+					v16 = Instance.new("ImageLabel")
+					v16.BackgroundTransparency = 1
+					v16.ResampleMode = Enum.ResamplerMode.Pixelated
+					v16.AnchorPoint = Vector2.new(0, 0.5)
+					v16.ZIndex = frame.ZIndex
 
-					if v11.content then
-						v14.ImageContent = v11.content
+					if v13.content then
+						v16.ImageContent = v13.content
 					else
-						v14.Image = v11.image
+						v16.Image = v13.image
 					end
 
-					v14.Parent = frame
-					v9[i] = v14
+					v16.Parent = frame
+					v11[i] = v16
 				end
 
-				v14.ImageRectOffset = Vector2.new(v15[1], v15[2])
-				v14.ImageRectSize = Vector2.new(v15[3], v15[4])
-				v14.Size = UDim2.fromOffset(v15[3] * px, v15[4] * px)
-				local v16 = (i - 1) * v12 * px
+				v16.ImageRectOffset = Vector2.new(v17[1], v17[2])
+				v16.ImageRectSize = Vector2.new(v17[3], v17[4])
+				v16.Size = UDim2.fromOffset(v17[3] * px, v17[4] * px)
+				local v18 = (i - 1) * v14 * px
 				local position
 
-				if v6 then
-					position = UDim2.new(1, v16 - v13 * px, 0.5, 0)
+				if v8 then
+					position = UDim2.new(1, v18 - v15 * px, 0.5, 0)
 				else
-					position = UDim2.new(0, v16, 0.5, 0)
+					position = UDim2.new(0, v18, 0.5, 0)
 				end
 
-				v14.Position = position
-				v14.ImageColor3 = v8.color
-				v14.ImageTransparency = v8.alpha
-				v14.Visible = true
-			elseif v14 then
-				v14.Visible = false
+				v16.Position = position
+				v16.ImageColor3 = v10.color
+				v16.ImageTransparency = v10.alpha
+				v16.Visible = true
+			elseif v16 then
+				v16.Visible = false
 			end
 		end
 
-		local width = v13 * px
+		local width = v15 * px
 
-		if width ~= v8.width then
-			v8.width = width
+		if width ~= v10.width then
+			v10.width = width
 
-			if v8.changed then
-				v8.changed(width)
+			if v10.changed then
+				v10.changed(width)
 			end
 		end
 	end
 
-	function v8.set(_, text: string, color: Color3?)
-		if text == v8.text and (color == nil or color == v8.color) then
+	function v10.set(_, text: string, color: Color3?)
+		if text == v10.text and (color == nil or color == v10.color) then
 			return
 		end
 
-		v8.text = text
-		v8.color = color or v8.color
+		v10.text = text
+		v10.color = color or v10.color
 		layout()
 	end
-	function v8.setTransparency(_, p: number)
-		if p == v8.alpha then
+	function v10.setTransparency(_, p: number)
+		if p == v10.alpha then
 			return
 		end
 
-		v8.alpha = p
+		v10.alpha = p
 
-		for _, v10 in v9 do
-			v10.ImageTransparency = p
+		for _, v12 in v11 do
+			v12.ImageTransparency = p
 		end
 	end
 
 	frame.Parent = instance.Parent
 	local height = instance.Height or 21
-	local v10 = math.ceil((instance.MinHeight or 0) / 7 - 0.001)
+	local v12 = math.ceil((instance.MinHeight or 0) / 7 - 0.001)
 	PixelUi.follow(frame, function(p: number)
-		local px = math.max(1, v10, (math.round(height / 7 * p))) / p
+		local px = math.max(1, v12, (math.round(height / 7 * p))) / p
 
-		if px ~= v8.px then
-			v8.px = px
+		if px ~= v10.px then
+			v10.px = px
 			layout()
 		end
 	end)
 	layout()
-	return v8
+	return v10
 end
 
 return PixelUi

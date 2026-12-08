@@ -2,6 +2,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
 
 local Create = require(script.Parent.Create)
+local Gamepad = require(script.Parent.Parent.Gamepad)
 local Kit = require(script.Parent.Kit)
 local Sounds = require(script.Parent.Parent.Sounds)
 local Style = require(script.Parent.Style)
@@ -427,25 +428,26 @@ function ColorPicker:bindPad()
 		end
 
 		if keyCode == Enum.KeyCode.ButtonB then
+			Gamepad.markBack()
 			self:stopPad(false)
-			return Enum.ContextActionResult.Sink
+		else
+			if keyCode == Enum.KeyCode.DPadLeft then
+				self.h = (self.h - 1 / 36) % 1
+			elseif keyCode == Enum.KeyCode.DPadRight then
+				self.h = (self.h + 1 / 36) % 1
+			elseif keyCode == Enum.KeyCode.DPadUp then
+				self.v = math.clamp(self.v + 0.05, self.vMin, self.vMax)
+			elseif keyCode == Enum.KeyCode.DPadDown then
+				self.v = math.clamp(self.v - 0.05, self.vMin, self.vMax)
+			elseif keyCode == Enum.KeyCode.ButtonL1 then
+				self.s = math.clamp(self.s - 0.05, 0, 1)
+			elseif keyCode == Enum.KeyCode.ButtonR1 then
+				self.s = math.clamp(self.s + 0.05, 0, 1)
+			end
+
+			self:preview()
 		end
 
-		if keyCode == Enum.KeyCode.DPadLeft then
-			self.h = (self.h - 1 / 36) % 1
-		elseif keyCode == Enum.KeyCode.DPadRight then
-			self.h = (self.h + 1 / 36) % 1
-		elseif keyCode == Enum.KeyCode.DPadUp then
-			self.v = math.clamp(self.v + 0.05, self.vMin, self.vMax)
-		elseif keyCode == Enum.KeyCode.DPadDown then
-			self.v = math.clamp(self.v - 0.05, self.vMin, self.vMax)
-		elseif keyCode == Enum.KeyCode.ButtonL1 then
-			self.s = math.clamp(self.s - 0.05, 0, 1)
-		elseif keyCode == Enum.KeyCode.ButtonR1 then
-			self.s = math.clamp(self.s + 0.05, 0, 1)
-		end
-
-		self:preview()
 		return Enum.ContextActionResult.Sink
 	end
 

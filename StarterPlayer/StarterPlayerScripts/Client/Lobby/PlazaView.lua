@@ -1511,6 +1511,7 @@ function PlazaView.new(p)
 		end
 	end
 
+	object:drawClanHall()
 	object:drawZones()
 	object:drawRaidPad()
 	object:drawHeli()
@@ -2287,6 +2288,66 @@ function PlazaView:update(p: number, p2)
 
 	if self.snow then
 		self:updateSnow(p, time)
+	end
+end
+
+local _ = { x = 828, bottom = 382 }
+
+function PlazaView:drawClanHall()
+	local pixel = self.pixel
+	local v16 = nil
+
+	for _, v17 in Plaza.props do
+		if v17.kind == "ClanHall" then
+			v16 = v17
+		end
+	end
+
+	if not (pixel and v16 and pixel:get("camp_ClanHall")) then
+		return
+	end
+
+	local unit = pixel.unit
+	local layers = self.layers
+	local v17 = v16.y + v16.h / 2
+	local campClanPath = pixel:get("camp_ClanPath")
+
+	if campClanPath and campClanPath.worldAt and layers.Marks then
+		local v18 = v16.x - 828
+		local v19 = v17 - 382
+		pixel:place(layers.Marks, "camp_ClanPath", campClanPath.worldAt[1] + v18, campClanPath.worldAt[2] + v19, 1)
+	end
+
+	local campClanHall = pixel:get("camp_ClanHall")
+	local v18 = math.round(campClanHall.anchor[1])
+	local v19 = math.round(campClanHall.anchor[2])
+	local campClanHallShadow = pixel:get("camp_ClanHall_shadow")
+
+	if campClanHallShadow and campClanHallShadow.at and layers.Marks then
+		local place = pixel:place(
+			layers.Marks,
+			"camp_ClanHall_shadow",
+			v16.x + (campClanHallShadow.at[1] - v18) * unit,
+			v17 + (campClanHallShadow.at[2] - v19) * unit,
+			2
+		)
+
+		place.label.ImageTransparency = 0.6
+	end
+
+	local flag = campClanHall.points and campClanHall.points.flag
+
+	if flag and pixel:get("camp_ClanHall_flag") and pixel:get("camp_ClanHall_flag_cloth") then
+		local clanHallFlag = pixel:object(
+			layers.Players,
+			v16.x + (flag[1] - v18) * unit,
+			v17 + (flag[2] - v19) * unit,
+			Shapes.depth(v17) + 1
+		)
+
+		clanHallFlag.Name = "ClanHallFlag"
+		pixel:sprite(clanHallFlag, "camp_ClanHall_flag_cloth", 1)
+		pixel:sprite(clanHallFlag, "camp_ClanHall_flag", 2)
 	end
 end
 

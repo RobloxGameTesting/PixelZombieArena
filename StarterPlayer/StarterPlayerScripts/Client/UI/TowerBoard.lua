@@ -166,10 +166,11 @@ function TowerBoard.new(parent, options)
 		Parent = parent3
 	})
 
-	Kit.label({
+	object.titleLabel = Kit.label({
 		Size = UDim2.fromOffset(0, 44),
 		AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = font.display,
+		RichText = true,
 		Text = "GIFT TOWER",
 		TextSize = 30,
 		TextColor3 = v.title,
@@ -271,7 +272,7 @@ function TowerBoard.new(parent, options)
 		Position = UDim2.fromOffset(10, 298),
 		Size = UDim2.fromOffset(300, 26),
 		FontFace = font.display,
-		Text = "Top 100 at the end win a medal!",
+		Text = "Top 3 & Top 10 win crowns, Top 100 a medal!",
 		TextSize = 21,
 		Fit = 14,
 		TextColor3 = v.gold,
@@ -342,7 +343,7 @@ function TowerBoard:buildPodium()
 			Position = UDim2.fromOffset(cx, feetY),
 			Size = UDim2.fromOffset(0, 0),
 			BackgroundTransparency = 1,
-			ZIndex = 3,
+			ZIndex = k == 1 and 4 or 3,
 			Parent = self.root
 		})
 
@@ -356,7 +357,7 @@ function TowerBoard:buildPodium()
 			TextColor3 = Color3.new(1, 1, 1),
 			Outline = 3,
 			Visible = false,
-			ZIndex = 4,
+			ZIndex = 5,
 			Parent = self.root
 		})
 
@@ -429,8 +430,14 @@ function TowerBoard:setChampion(p: number, p2)
 	end
 end
 
-function TowerBoard:setData(p)
-	local list = p and p.status == "ok" and p.list or {}
+function TowerBoard:setData(data)
+	if self.titleLabel then
+		local v6 = data and data.board == "towerHard"
+		self.titleLabel.Text = v6 and "GIFT TOWER <font color=\"#FF6A6A\">HARD</font>" or "GIFT TOWER"
+		self.titleLabel.TextSize = v6 and 26 or 30
+	end
+
+	local list = data and data.status == "ok" and data.list or {}
 	local userId = Players.LocalPlayer and Players.LocalPlayer.UserId
 
 	for k, row in self.rows do
@@ -461,7 +468,8 @@ function TowerBoard:setData(p)
 	end
 
 	self.empty.Visible = #list == 0
-	self.empty.Text = p and (p.status == "ok" and "No one yet! Be the first." or "Can't load right now") or "Loading..."
+	self.empty.Text = data and (data.status == "ok" and "No one yet! Be the first." or "Can't load right now")
+		or "Loading..."
 end
 
 function TowerBoard:update()

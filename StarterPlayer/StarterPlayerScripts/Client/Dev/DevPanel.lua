@@ -76,6 +76,7 @@ local v3 = {
 
 local v4 = {
 	{ text = "Season XP +5 tiers", command = "SeasonXP" },
+	{ text = "Season BONUS +3.5 slots (tier 40)", command = "SeasonBonus" },
 	{ text = "Season premium on/off", command = "SeasonPremium" },
 	{ text = "Reset season pass & costumes", command = "SeasonReset" },
 	{ text = "Egg patch again (old save)", command = "SeasonEggPatch" }
@@ -128,7 +129,7 @@ local function send(p: string) -- 15 equivalent calls inferred from this helper
 	print(`[DevPanel] {p}`)
 end
 
-local function setNote(text: string, color2: Color3?) -- 29 equivalent calls inferred from this helper
+local function setNote(text: string, color2: Color3?) -- 30 equivalent calls inferred from this helper
 	v10.Text = text
 	v10.TextColor3 = color2 or color.textDim
 end
@@ -192,7 +193,7 @@ local function rebuild()
 	end
 
 	local count = 0
-	local function nextOrder() -- 77 equivalent calls inferred from this helper
+	local function nextOrder() -- 81 equivalent calls inferred from this helper
 		count += 1
 		return count
 	end
@@ -332,6 +333,16 @@ local function rebuild()
 				end)
 			end
 
+			addButton(nextOrder(), "Rejoin probe: save this server", "secondary", function() -- inferred equivalent call
+				request:FireServer("Dev", "RejoinProbe")
+				print("[DevPanel] RejoinProbe")
+
+				setNote( -- inferred equivalent call
+					"Probe: keep another account in this match, then press \"Rejoin probe: go\" in camp.",
+					color.info
+				)
+			end)
+
 			addButton(nextOrder(), "Spawn a Burrower (targets you)", "secondary", function() -- inferred equivalent call
 				request:FireServer("Dev", "Mob:Burrower")
 				print("[DevPanel] Mob:Burrower")
@@ -383,6 +394,11 @@ local function rebuild()
 		end
 
 		sectionTitle("LOBBY", nextOrder()) -- inferred equivalent call
+
+		addButton(nextOrder(), "Rejoin probe: go to saved server", "secondary", function() -- inferred equivalent call
+			request:FireServer("Dev", "RejoinProbeGo")
+			print("[DevPanel] RejoinProbeGo")
+		end)
 		addButton(nextOrder(), "+10,000 money", "accent", function() -- inferred equivalent call
 			request:FireServer("Dev", "Money")
 			print("[DevPanel] Money")
@@ -418,6 +434,15 @@ local function rebuild()
 			end)
 			addButton(nextOrder(), "Jump tower (prototype)", "secondary", function() -- inferred equivalent call
 				Players.LocalPlayer:SetAttribute("DevTower", "Playground")
+			end)
+
+			addButton(nextOrder(), "Tower: +20 steps", "secondary", function() -- inferred equivalent call
+				request:FireServer("Dev", "TowerUp:20")
+				print("[DevPanel] TowerUp:20")
+			end)
+			addButton(nextOrder(), "Tower: +100 steps", "secondary", function() -- inferred equivalent call
+				request:FireServer("Dev", "TowerUp:100")
+				print("[DevPanel] TowerUp:100")
 			end)
 		end
 

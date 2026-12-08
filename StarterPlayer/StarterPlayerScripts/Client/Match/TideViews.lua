@@ -105,7 +105,8 @@ function TideViews:onWave(data)
 	local v2 = self:fxFor(`{formatted}16`) and 16 or 8
 	local formatted2 = `{formatted}{dirIndex(data.angle, v2)}` -- inferred equivalent call
 	local fxFor = self:fxFor(formatted2)
-	local crest = fxFor and fxFor:play(formatted2, data.x, data.y, { loop = true })
+
+	local crest = fxFor and fxFor:play(formatted2, data.x, data.y, { loop = true, always = true })
 	local v3 = v and "fx_tide_wave_tsunami" or "fx_tide_wave"
 	local fx
 
@@ -122,7 +123,10 @@ function TideViews:onWave(data)
 		local v6 = { side = side }
 
 		if fx then
-			v6.entry = fx:play(v3, data.x - dirY * side, data.y + dirX * side, { loop = true })
+			v6.entry = fx:play(v3, data.x - dirY * side, data.y + dirX * side, {
+				loop = true,
+				always = true
+			})
 		end
 
 		if not v6.entry then
@@ -418,7 +422,11 @@ function TideViews:onWhirl(data)
 
 	local v = abyss and "fx_maelstrom_abyss" or big and "fx_maelstrom_big" or "fx_maelstrom"
 	local fxFor = self:fxFor(v)
-	local entry = fxFor and fxFor:play(v, data.x, data.y, { loop = true, layer = "Marks" })
+	local entry = fxFor and fxFor:play(v, data.x, data.y, {
+		loop = true,
+		layer = "Marks",
+		always = true
+	})
 
 	local dots = {}
 	local fill, v2
@@ -488,7 +496,8 @@ function TideViews:onWhirlMove(data)
 			whirl.fx = self:fxFor("fx_maelstrom_big")
 			whirl.entry = whirl.fx:play("fx_maelstrom_big", data.x, data.y, {
 				loop = true,
-				layer = "Marks"
+				layer = "Marks",
+				always = true
 			})
 			whirl.big = true
 		end
@@ -548,7 +557,7 @@ function TideViews:onGeyser(data)
 	local v2 = data.look == "surf" and "fx_tide_splash" or "fx_geyser"
 	local fxFor = self:fxFor(v2)
 
-	if fxFor and fxFor:play(v2, data.x, data.y, { z = 6 }) then
+	if fxFor and fxFor:play(v2, data.x, data.y, { z = 6, always = true }) then
 		parent:Destroy()
 
 		if not v then

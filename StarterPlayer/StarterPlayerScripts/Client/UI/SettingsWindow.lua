@@ -1,4 +1,5 @@
 local Create = require(script.Parent.Create)
+local CrosshairWindow = require(script.Parent.CrosshairWindow)
 local Gamepad = require(script.Parent.Parent.Gamepad)
 local Haptics = require(script.Parent.Parent.Haptics)
 local Kit = require(script.Parent.Kit)
@@ -49,12 +50,20 @@ function SettingsWindow.new(parent, object, options)
 	local compact = Kit.compact() or Kit.isTouch()
 	local v3 = if compact then v.WINDOW else vector2
 	local v4 = compact and 100 or 74
-	local size
+	local v5
 
 	if object2.options.backToCamp then
-		size = v3 + Vector2.new(0, v4)
+		v5 = v3 + Vector2.new(0, v4)
 	else
-		size = v3 + Vector2.new(0, compact and 0 or 100)
+		v5 = v3 + Vector2.new(0, compact and 0 or 100)
+	end
+
+	local size
+
+	if compact then
+		size = v5 + Vector2.new(0, v.ROW_STEP)
+	else
+		size = v5 + Vector2.new(0, 184)
 	end
 
 	object2.compact = compact
@@ -82,37 +91,37 @@ function SettingsWindow.new(parent, object, options)
 
 	object2.rows = {}
 
-	for k, v5 in v2 do
-		local v6 = 26 + (k - 1) * 88
+	for k, v6 in v2 do
+		local v7 = 26 + (k - 1) * 88
 		local parent2
 
 		if compact then
-			local v7 = math.ceil(#v2 / 2)
-			local v8 = (k - 1) // v7
+			local v8 = math.ceil(#v2 / 2)
+			local v9 = (k - 1) // v8
 			parent2 = Create("Frame", {
 				BackgroundTransparency = 1,
-				Position = UDim2.fromOffset(v8 * v.COLUMN, v.ROW_TOP + (k - 1) % v7 * v.ROW_STEP),
+				Position = UDim2.fromOffset(v9 * v.COLUMN, v.ROW_TOP + (k - 1) % v8 * v.ROW_STEP),
 				Size = UDim2.fromOffset(v.COLUMN, v.ROW_STEP),
 				Parent = body
 			})
-			v6 = 0
+			v7 = 0
 		else
 			parent2 = body
 		end
 
-		local v7 = not compact and 52 or v.ICON
-		local v8 = compact and 104 or 92
-		Kit.icon(v5.icon, {
-			Position = UDim2.fromOffset(24, v6 + (compact and 10 or 4)),
-			Size = UDim2.fromOffset(v7, v7),
+		local v8 = not compact and 52 or v.ICON
+		local v9 = compact and 104 or 92
+		Kit.icon(v6.icon, {
+			Position = UDim2.fromOffset(24, v7 + (compact and 10 or 4)),
+			Size = UDim2.fromOffset(v8, v8),
 			Parent = parent2
 		})
 
 		Kit.label({
-			Position = UDim2.fromOffset(v8, v6),
+			Position = UDim2.fromOffset(v9, v7),
 			Size = UDim2.fromOffset(compact and 330 or 300, not compact and 26 or v.LABEL_H),
 			FontFace = font.heavy,
-			Text = v5.name,
+			Text = v6.name,
 			TextSize = not compact and 20 or v.TEXT,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = parent2
@@ -120,7 +129,7 @@ function SettingsWindow.new(parent, object, options)
 
 		local label = Kit.label({
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -24, 0, v6),
+			Position = UDim2.new(1, -24, 0, v7),
 			Size = UDim2.fromOffset(compact and 120 or 90, not compact and 26 or v.LABEL_H),
 			FontFace = font.display,
 			TextSize = not compact and 20 or v.TEXT,
@@ -130,43 +139,43 @@ function SettingsWindow.new(parent, object, options)
 		})
 
 		local slider = Kit.slider({
-			Position = UDim2.fromOffset(v8, v6 + (not compact and 32 or v.SLIDER_Y)),
-			Size = UDim2.new(1, -v8 - 24, 0, not compact and 28 or v.SLIDER_H),
-			Value = Settings.get(v5.key),
+			Position = UDim2.fromOffset(v9, v7 + (not compact and 32 or v.SLIDER_Y)),
+			Size = UDim2.new(1, -v9 - 24, 0, not compact and 28 or v.SLIDER_H),
+			Value = Settings.get(v6.key),
 			Connections = object.connections,
 			OnChange = function(p: number)
-				Settings.set(v5.key, p)
+				Settings.set(v6.key, p)
 				label.Text = `{math.round(p * 100)}%`
 			end,
 			OnRelease = function()
-				if v5.test then
-					Sounds.play(v5.test)
+				if v6.test then
+					Sounds.play(v6.test)
 				end
 
-				if v5.buzz then
-					Haptics.play(v5.buzz, 1)
+				if v6.buzz then
+					Haptics.play(v6.buzz, 1)
 				end
 
-				if v5.shake and object.shake then
-					object:shake(v5.shake)
+				if v6.shake and object.shake then
+					object:shake(v6.shake)
 				end
 			end,
 			Parent = parent2
 		})
 
-		object2.rows[v5.key] = { slider = slider, percent = label }
+		object2.rows[v6.key] = { slider = slider, percent = label }
 	end
 
-	local v5
+	local v6
 
 	if compact then
-		v5 = v.GRAPHICS_Y
+		v6 = v.GRAPHICS_Y
 	else
-		v5 = #v2 * 88 + 26
+		v6 = #v2 * 88 + 26
 	end
 
-	object2:createGraphics(body, v5, compact)
-	local v6 = v5 + (compact and 132 or 92)
+	object2:createGraphics(body, v6, compact)
+	local v7 = v6 + (compact and 132 or 92)
 
 	local function holderAt(p: number, p2: number)
 		if compact then
@@ -181,18 +190,45 @@ function SettingsWindow.new(parent, object, options)
 		return body, p2
 	end
 
-	local v7, v8 = holderAt(0, v6)
-	object2:createAutoFire(v7, v8, compact, object)
+	local v8, v9 = holderAt(0, v7)
+	object2:createAutoFire(v8, v9, compact, object)
+	local v10
+
+	if compact then
+		v10 = v7 + v.ROW_STEP
+	else
+		v10 = v7 + 92
+	end
+
+	local v11, v12 = holderAt(compact and not object2.options.backToCamp and 1 or 0, v10)
+	object2:createToggle(v11, v12, compact, object, {
+		key = "teamFx",
+		icon = "uiPlayers",
+		title = "Teammate Effects",
+		note = "Shots, flames and beams from your squad"
+	})
+	local v13 = compact and 0 or 92
 
 	if not object2.options.backToCamp then
-		local v9, v10 = holderAt(1, v6)
+		local v14, v15 = holderAt(1, v7)
 
 		if not compact then
-			v10 = v6 + 92
+			v15 = v7 + 92 + v13
 		end
 
-		object2:createCodes(v9, v10, compact, object)
+		object2:createCodes(v14, v15, compact, object)
 	end
+
+	local v14
+
+	if compact then
+		v14 = v7 + (object2.options.backToCamp and 0 or v.ROW_STEP)
+	else
+		v14 = v7 + 92 + v13 + (object2.options.backToCamp and 0 or 100)
+	end
+
+	local v15, v16 = holderAt(compact and object2.options.backToCamp and 1 or 0, v14)
+	object2:createAim(v15, v16, compact, object)
 
 	if object2.options.backToCamp then
 		object2.leaveButton = Kit.button({
@@ -485,6 +521,84 @@ function SettingsWindow:createAutoFire(parent, p: number, flag: boolean, p2)
 	self:refreshAutoFire()
 end
 
+function SettingsWindow:createToggle(parent, p: number, flag: boolean, p2, data)
+	local v3 = flag and 104 or 92
+	Kit.icon(data.icon, {
+		Position = UDim2.fromOffset(24, p + (flag and 10 or 4)),
+		Size = UDim2.fromOffset(not flag and 52 or v.ICON, not flag and 52 or v.ICON),
+		ImageColor3 = color.accent,
+		Parent = parent
+	})
+
+	Kit.label({
+		Position = UDim2.fromOffset(v3, p),
+		Size = UDim2.fromOffset(flag and 330 or 200, not flag and 26 or v.LABEL_H),
+		FontFace = font.heavy,
+		Text = data.title,
+		TextSize = not flag and 20 or v.TEXT,
+		Fit = 14,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = parent
+	})
+
+	if not flag and data.note then
+		Kit.label({
+			Position = UDim2.fromOffset(v3, p + 28),
+			Size = UDim2.fromOffset(210, 34),
+			FontFace = font.bold,
+			Text = data.note,
+			TextSize = 15,
+			TextWrapped = true,
+			Fit = 12,
+			TextColor3 = color.textDim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = parent
+		})
+	end
+
+	local v4 = flag and 16 or 8
+	local v5 = not flag and 96 or math.floor((v.COLUMN - v3 - 24 - v4) / 2)
+	local v6 = flag and 62 or 42
+	local v7 = {}
+
+	for k, text in { "Off", "On" } do
+		v7[text] = Kit.button({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -24 - (2 - k) * (v5 + v4), 0, p + (not flag and 4 or v.SLIDER_Y - 8)),
+			Size = UDim2.fromOffset(v5, v6),
+			Kind = "secondary",
+			Text = text,
+			TextSize = not flag and 18 or v.TEXT,
+			OnClick = function()
+				Settings.set(data.key, text == "On" and 1 or 0)
+			end,
+			Parent = parent
+		})
+	end
+
+	self.toggles = self.toggles or {}
+	self.toggles[data.key] = v7
+	table.insert(p2.connections, Settings.changed:Connect(function(p3)
+		if p3 == nil or p3 == data.key then
+			self:refreshToggle(data.key)
+		end
+	end))
+
+	self:refreshToggle(data.key)
+end
+
+function SettingsWindow:refreshToggle(p: string)
+	local v3 = self.toggles and self.toggles[p]
+
+	if not v3 then
+		return
+	end
+
+	local v4 = Settings.get(p) >= 0.5
+	v3.On.setKind(v4 and "primary" or "secondary")
+	v3.Off.setKind(v4 and "secondary" or "primary")
+end
+
 function SettingsWindow:createCodes(parent, p: number, flag: boolean, p2)
 	local v3 = flag and 104 or 92
 	Kit.icon("events", {
@@ -618,6 +732,65 @@ function SettingsWindow:onCodeResult(p, object)
 	end
 end
 
+function SettingsWindow:createAim(parent, p: number, flag: boolean, aimView)
+	local v3 = flag and 104 or 92
+	local touch = Kit.isTouch()
+	Kit.icon("target", {
+		Position = UDim2.fromOffset(24, p + (flag and 10 or 4)),
+		Size = UDim2.fromOffset(not flag and 52 or v.ICON, not flag and 52 or v.ICON),
+		Parent = parent
+	})
+
+	Kit.label({
+		Position = UDim2.fromOffset(v3, p),
+		Size = UDim2.fromOffset(flag and 260 or 200, not flag and 26 or v.LABEL_H),
+		FontFace = font.heavy,
+		Text = touch and "Target marker" or "Crosshair",
+		TextSize = not flag and 20 or v.TEXT,
+		Fit = 14,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = parent
+	})
+
+	if not flag then
+		Kit.label({
+			Position = UDim2.fromOffset(v3, p + 28),
+			Size = UDim2.fromOffset(210, 34),
+			FontFace = font.bold,
+			Text = "Shape, color and size of your aim",
+			TextSize = 15,
+			TextWrapped = true,
+			Fit = 12,
+			TextColor3 = color.textDim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = parent
+		})
+	end
+
+	Kit.button({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -24, 0, p + (not flag and 4 or v.SLIDER_Y - 8)),
+		Size = UDim2.fromOffset(flag and 220 or 200, flag and 62 or 42),
+		Kind = "secondary",
+		Text = "Customize",
+		TextSize = not flag and 18 or v.TEXT,
+		OnClick = function()
+			self:openAim()
+		end,
+		Parent = parent
+	})
+
+	self.aimView = aimView
+end
+
+function SettingsWindow:openAim()
+	if not self.aimWindow then
+		self.aimWindow = CrosshairWindow.new(self.parent, self.aimView)
+	end
+
+	self.aimWindow:open()
+end
+
 function SettingsWindow:refreshAutoFire()
 	local v3 = Settings.get("autoFire") >= 0.5
 	self.autoFireButtons.On.setKind(v3 and "primary" or "secondary")
@@ -650,9 +823,10 @@ function SettingsWindow:refresh()
 
 	self:refreshGraphics()
 	self:refreshAutoFire()
+	self:refreshToggle("teamFx")
 end
 
-function SettingsWindow:open()
+function SettingsWindow:open(p)
 	self:refresh()
 
 	if self.leaveButton then
@@ -667,9 +841,17 @@ function SettingsWindow:open()
 
 	self.root.Visible = true
 	self.window.open()
+
+	if p == "aim" then
+		self:openAim()
+	end
 end
 
 function SettingsWindow:close()
+	if self.aimWindow and self.aimWindow:isOpen() then
+		self.aimWindow:close()
+	end
+
 	if self.confirm then
 		self.confirm:Destroy()
 		self.confirm = nil
@@ -683,8 +865,8 @@ function SettingsWindow:close()
 	self.root.Visible = false
 end
 
-function SettingsWindow.isOpen(p)
-	return p.root.Visible
+function SettingsWindow:isOpen()
+	return self.root.Visible
 end
 
 return SettingsWindow

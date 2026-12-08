@@ -2257,10 +2257,15 @@ function v2.GiftDrop(object, data, p)
 	})
 end
 
+function PetSkillViews:hiddenMate(p: number?)
+	local otherFx = self.matchView.otherFx
+	return otherFx ~= nil and not otherFx:mine(p) and otherFx.off()
+end
+
 function PetSkillViews:onCharge(data)
 	local v12 = v3[data.kind]
 
-	if v12 and self:onScreen(data.x or 0, data.y or 0) then
+	if v12 and not self:hiddenMate(data.slot) and self:onScreen(data.x or 0, data.y or 0) then
 		v12(self, data, self:playerView(data.slot))
 	end
 end
@@ -2268,7 +2273,7 @@ end
 function PetSkillViews:onSkill(data)
 	local v12 = v2[data.kind]
 
-	if not v12 then
+	if not v12 or self:hiddenMate(data.slot) then
 		return
 	end
 
@@ -2288,6 +2293,10 @@ function PetSkillViews:onBlock(data)
 		for _, burn in data.burns do
 			self.matchView.enemies:blueBurn(burn, data.burn or 1)
 		end
+	end
+
+	if self:hiddenMate(data.slot) then
+		return
 	end
 
 	local points = data.points or {}

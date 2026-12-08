@@ -22,13 +22,18 @@ local v = {
 	hands = { 0, 0 }
 }
 
-local v2 = { wings_angel = Color3.fromRGB(110, 175, 255), wings_bat = Color3.fromRGB(255, 70, 90) }
+local v2 = {
+	wings_angel = Color3.fromRGB(110, 175, 255),
+	wings_bat = Color3.fromRGB(255, 70, 90),
+	wings_ice_crystal = Color3.fromRGB(150, 220, 255)
+}
 
 local v3 = {
 	fx_gold_stars = Color3.fromRGB(255, 214, 90),
 	fx_sparkles = Color3.fromRGB(255, 240, 180),
 	fx_hearts = Color3.fromRGB(255, 110, 170),
 	fx_snow = Color3.fromRGB(180, 225, 255),
+	fx_blizzard = Color3.fromRGB(190, 230, 255),
 	fx_buddy_sparks = Color3.fromRGB(140, 230, 220),
 	fx_moonlight = Color3.fromRGB(200, 214, 255),
 	fx_star_halo = Color3.fromRGB(255, 220, 120)
@@ -327,7 +332,9 @@ local v12 = {
 	fgtint = "faceGearColor",
 	fgneon = "faceGearColor"
 }
-local v13 = {
+local v13 = { 0, 1, 0, 1 }
+
+local v14 = {
 	extraOver = "extra",
 	extra = "extra",
 	cape = "cape",
@@ -343,7 +350,7 @@ local v13 = {
 	gunFar = "gun"
 }
 
-local v14 = {
+local v15 = {
 	head = true,
 	expr = true,
 	hairFront = true,
@@ -354,17 +361,17 @@ local v14 = {
 	faceHat = true,
 	faceGear = true
 }
-local v15 = { 0.3, 1.7, 2.4 }
+local v16 = { 0.3, 1.7, 2.4 }
 
-local v16 = {
+local v17 = {
 	hat_devilhorns = { value = 0.95, saturation = 0.85 }
 }
-local v17 = {
+local v18 = {
 	fx_moonlight = { y = -1, w = 50, h = 16, fade = 0.12 },
 	fx_star_halo = { y = -28, w = 44, h = 44, fade = 0.1 }
 }
 
-for _, v18 in {
+for _, v19 in {
 	Looks.HAIR_COLORS,
 	Looks.HAT_COLORS,
 	Looks.TOP_COLORS,
@@ -373,9 +380,9 @@ for _, v18 in {
 	Looks.LENS_COLORS,
 	Looks.TINT_COLORS
 } do
-	for _, v19 in v18 or {} do
-		if colorsByName[v19.name] == nil then
-			colorsByName[v19.name] = v19.color
+	for _, v20 in v19 or {} do
+		if colorsByName[v20.name] == nil then
+			colorsByName[v20.name] = v20.color
 		end
 	end
 end
@@ -390,80 +397,80 @@ local function paletteRows(sprites, p: string, data)
 	end
 
 	local palettes = sprites and sprites.data and sprites.data.palettes or {}
-	local v18 = palettes[p]
+	local v19 = palettes[p]
 		or p == "hat" and palettes.hair
 		or p == "fur" and (palettes.hat or palettes.hair)
 		or p == "bottom" and palettes.top
 		or p == "boots" and palettes.top
 
-	if not v18 then
+	if not v19 then
 		if p == "cape" then
-			v18 = palettes.top or nil
+			v19 = palettes.top or nil
 		else
-			v18 = nil
+			v19 = nil
 		end
 	end
 
-	if not v18 then
+	if not v19 then
 		return base
 	end
 
-	local v19 = stepsOf(palettes, p, v18) -- inferred equivalent call
-	local v20 = typeof(v19) ~= "table" and {} or v19
+	local v20 = stepsOf(palettes, p, v19) -- inferred equivalent call
+	local v21 = typeof(v20) ~= "table" and {} or v20
 
-	local v21 = object2[palettes]
+	local v22 = object2[palettes]
 
-	if not v21 then
-		v21 = { count = 0, rows = {} }
-		object2[palettes] = v21
+	if not v22 then
+		v22 = { count = 0, rows = {} }
+		object2[palettes] = v22
 	end
 
 	local formatted = `{p}|{data:ToHex()}`
-	local row = v21.rows[formatted]
+	local row = v22.rows[formatted]
 
 	if row and row.base == base then
 		return row.row
 	end
 
-	local v22 = {}
+	local v23 = {}
 
-	for k, hand in v18 do
-		local v23 = colorsByName[k]
+	for k, hand in v19 do
+		local v24 = colorsByName[k]
 
-		if typeof(hand) == "table" and hand ~= base and v23 then
-			table.insert(v22, {
+		if typeof(hand) == "table" and hand ~= base and v24 then
+			table.insert(v23, {
 				hand = hand,
-				distance = (v23.R - data.R) ^ 2 + (v23.G - data.G) ^ 2 + (v23.B - data.B) ^ 2
+				distance = (v24.R - data.R) ^ 2 + (v24.G - data.G) ^ 2 + (v24.B - data.B) ^ 2
 			})
 		end
 	end
 
-	table.sort(v22, function(a, b): boolean
+	table.sort(v23, function(a, b): boolean
 		return a.distance < b.distance
 	end)
-	local v23 = nil
+	local v24 = nil
 
-	for _, v24 in v22 do
-		for k, v25 in v24.hand do
-			if not (typeof(k) == "string" and v20[k] == nil and (base == nil or base[k] == nil) and (v23 == nil or v23[k] == nil)) then
+	for _, v25 in v23 do
+		for k, v26 in v25.hand do
+			if not (typeof(k) == "string" and v21[k] == nil and (base == nil or base[k] == nil) and (v24 == nil or v24[k] == nil)) then
 				continue
 			end
 
-			v23 = v23 or table.clone(base or {})
+			v24 = v24 or table.clone(base or {})
 
-			v23[k] = v25
+			v24[k] = v26
 		end
 	end
 
-	local row2 = v23 or base
+	local row2 = v24 or base
 
-	if v21.count >= 256 then
-		v21.count = 0
-		v21.rows = {}
+	if v22.count >= 256 then
+		v22.count = 0
+		v22.rows = {}
 	end
 
-	v21.count += 1
-	v21.rows[formatted] = { base = base, row = row2 }
+	v22.count += 1
+	v22.rows[formatted] = { base = base, row = row2 }
 	return row2
 end
 
@@ -475,9 +482,9 @@ local function armIndex(data, p: number) -- 6 equivalent calls inferred from thi
 	return (math.clamp(math.round((math.clamp(math.deg(p), -90, 90) - data.from) / data.step), 0, data.count - 1))
 end
 
-local v18 = { [2] = true, [4] = true }
+local v19 = { [2] = true, [4] = true }
 
-local v19 = {
+local v20 = {
 	"hat",
 	"faceGear",
 	"hair",
@@ -505,23 +512,23 @@ if RunService:IsStudio() and Players.LocalPlayer then
 	local function readShoulder()
 		local outerShoulderX = localPlayer:GetAttribute("OuterShoulderX")
 		local outerShoulderY = localPlayer:GetAttribute("OuterShoulderY")
-		local v20
-
-		if typeof(outerShoulderX) == "number" then
-			v20 = math.round(outerShoulderX)
-		else
-			v20 = Character.OUTER_SHOULDER.x
-		end
-
 		local v21
 
-		if typeof(outerShoulderY) == "number" then
-			v21 = math.round(outerShoulderY)
+		if typeof(outerShoulderX) == "number" then
+			v21 = math.round(outerShoulderX)
 		else
-			v21 = Character.OUTER_SHOULDER.y
+			v21 = Character.OUTER_SHOULDER.x
 		end
 
-		Character.outerShoulder = { x = v20, y = v21 }
+		local v22
+
+		if typeof(outerShoulderY) == "number" then
+			v22 = math.round(outerShoulderY)
+		else
+			v22 = Character.OUTER_SHOULDER.y
+		end
+
+		Character.outerShoulder = { x = v21, y = v22 }
 	end
 	readShoulder()
 	localPlayer:GetAttributeChangedSignal("OuterShoulderX"):Connect(readShoulder)
@@ -645,41 +652,41 @@ function Character.create(sprites, p, p2, flag: boolean?, flag2: boolean?)
 
 	if not table.find(clone, "faceHat") then
 		local index = table.find(clone, "expr") or table.find(clone, "head")
-		local v20
+		local v21
 
 		if index then
-			v20 = index + 1
+			v21 = index + 1
 		else
-			v20 = #clone + 1
+			v21 = #clone + 1
 		end
 
-		table.insert(clone, v20, "faceHat")
+		table.insert(clone, v21, "faceHat")
 	end
 
 	if not table.find(clone, "faceOver") then
 		local index = table.find(clone, "hairFront") or table.find(clone, "faceHat")
-		local v20
+		local v21
 
 		if index then
-			v20 = index + 1
+			v21 = index + 1
 		else
-			v20 = #clone + 1
+			v21 = #clone + 1
 		end
 
-		table.insert(clone, v20, "faceOver")
+		table.insert(clone, v21, "faceOver")
 	end
 
 	if not table.find(clone, "faceGear") then
 		local index = table.find(clone, "faceOver") or table.find(clone, "hairFront")
-		local v20
+		local v21
 
 		if index then
-			v20 = index + 1
+			v21 = index + 1
 		else
-			v20 = #clone + 1
+			v21 = #clone + 1
 		end
 
-		table.insert(clone, v20, "faceGear")
+		table.insert(clone, v21, "faceGear")
 	end
 
 	if not table.find(clone, "armNear") then
@@ -688,15 +695,15 @@ function Character.create(sprites, p, p2, flag: boolean?, flag2: boolean?)
 
 	if not table.find(clone, "armFar") then
 		local index = table.find(clone, "top")
-		local v20
+		local v21
 
 		if index then
-			v20 = index + 1
+			v21 = index + 1
 		else
-			v20 = #clone + 1
+			v21 = #clone + 1
 		end
 
-		table.insert(clone, v20, "armFar")
+		table.insert(clone, v21, "armFar")
 	end
 
 	table.insert(clone, table.find(clone, "handNear") or #clone + 1, "gun")
@@ -704,34 +711,34 @@ function Character.create(sprites, p, p2, flag: boolean?, flag2: boolean?)
 	object3.layers = {}
 	object3.layerOf = {}
 
-	for k, v20 in clone do
-		local v21 = {
-			key = v20,
+	for k, v21 in clone do
+		local v22 = {
+			key = v21,
 			z = k * 40,
 			baseZ = k * 40,
 			masks = {},
 			groups = {}
 		}
-		local v22 = object3.bodyFrame
+		local v23 = object3.bodyFrame
 
-		if v20 == "gun" or v20 == "gunFar" then
-			v22 = Instance.new("Frame")
-			v22.Name = v20 == "gun" and "Gun" or "GunFar"
-			v22.Size = UDim2.fromOffset(0, 0)
-			v22.BackgroundTransparency = 1
-			v22.ZIndex = v21.z
-			v22.Parent = object3.bodyFrame
-			v21.pivot = v22
+		if v21 == "gun" or v21 == "gunFar" then
+			v23 = Instance.new("Frame")
+			v23.Name = v21 == "gun" and "Gun" or "GunFar"
+			v23.Size = UDim2.fromOffset(0, 0)
+			v23.BackgroundTransparency = 1
+			v23.ZIndex = v22.z
+			v23.Parent = object3.bodyFrame
+			v22.pivot = v23
 
-			if v20 == "gun" then
-				object3.gunPivot = v22
+			if v21 == "gun" then
+				object3.gunPivot = v23
 			end
 		end
 
-		v21.parent = v22
-		v21.base = Sprites.slot(v22, v21.z)
-		table.insert(object3.layers, v21)
-		object3.layerOf[v20] = v21
+		v22.parent = v23
+		v22.base = Sprites.slot(v23, v22.z)
+		table.insert(object3.layers, v22)
+		object3.layerOf[v21] = v22
 	end
 
 	sprites:apply(object3.shadow, sprites:get("char_shadow"), 1)
@@ -756,19 +763,19 @@ function Character:setLook(p)
 	local hair2 = pick("hair", self.look.hair, charBase.hair) -- inferred equivalent call
 	local face = pick("face", self.look.face, charBase.face) -- inferred equivalent call
 
-	local v20 = charItems[self.look.outfit] or {}
-	local top = pick("top", self.look.top, pick("top", v20.top, charBase.top)) -- inferred equivalent call
-	local bottom = pick("bottom", self.look.bottom, pick("bottom", v20.bottom, charBase.bottom)) -- inferred equivalent call
+	local v21 = charItems[self.look.outfit] or {}
+	local top = pick("top", self.look.top, pick("top", v21.top, charBase.top)) -- inferred equivalent call
+	local bottom = pick("bottom", self.look.bottom, pick("bottom", v21.bottom, charBase.bottom)) -- inferred equivalent call
 
 	if Looks.covers(top) == "bottom" and Character.hasItem(sprites, "bottom", top) then
 		bottom = top
 	end
 
 	local shoes = pick("boots", self.look.boots, charBase.shoes) -- inferred equivalent call
-	local v21
+	local v22
 
 	if typeof(self.look.hat) == "string" and Looks.shownItem(self.look.hat) then
-		v21 = sprites:get(`char_hat_{self.look.hat}`) or nil
+		v22 = sprites:get(`char_hat_{self.look.hat}`) or nil
 	end
 
 	local extra = self.look.extra
@@ -779,20 +786,23 @@ function Character:setLook(p)
 		extraOver = `char_extra_{extra}`
 	end
 
-	local v22
-
-	if extraOver then
-		v22 = Looks.EXTRAS[extra]
-	end
-
 	local v23
 
-	if v22 == nil then
-		v23 = false
-	else
-		v23 = v22.overHair == true
+	if extraOver then
+		v23 = Looks.EXTRAS[extra]
 	end
 
+	local v24
+
+	if v23 == nil then
+		v24 = false
+	else
+		v24 = v23.overHair == true
+	end
+
+	local v25 = v22 and Looks.PIXEL_ITEMS[self.look.hat]
+	self.halo = v25 ~= nil and v25.float == true
+	self.haloDrop = (not self.halo or typeof(v25.floatDrop) ~= "number") and 0 or v25.floatDrop
 	local extraBob
 
 	if extraOver and string.find(extra, "^wings_") then
@@ -818,12 +828,12 @@ function Character:setLook(p)
 
 	self.capeBob = capeBob
 
-	local v24 = extraOver and sprites:get(extraOver)
-	local star = v24 and v24.twinkle and sprites:get(`fx_wing_twinkle_{extra}`)
-	self.twinkle = star and #v24.twinkle > 0 and {
+	local v26 = extraOver and sprites:get(extraOver)
+	local star = v26 and v26.twinkle and sprites:get(`fx_wing_twinkle_{extra}`)
+	self.twinkle = star and #v26.twinkle > 0 and {
 		star = star,
-		spots = v24.twinkle,
-		anchor = v24.anchor
+		spots = v26.twinkle,
+		anchor = v26.anchor
 	} or nil
 
 	self.twinkleEvent = nil
@@ -863,28 +873,28 @@ function Character:setLook(p)
 		faceGear2 = `char_facegear_{faceGear}`
 	end
 
-	local v25
+	local v27
 
-	if v21 == nil then
-		v25 = false
+	if v22 == nil then
+		v27 = false
 	else
-		v25 = v21.layer == "face"
+		v27 = v22.layer == "face"
 	end
 
-	local cover = v21 and v21.cover
+	local cover = v22 and v22.cover
 	local function hairPart(p2: string) -- 2 equivalent calls inferred from this helper
-		local v26 = `char_hair_{hair2}` .. p2
+		local v28 = `char_hair_{hair2}` .. p2
 
-		if cover and sprites:get(`{v26}@{cover}`) then
-			return `{v26}@{cover}`
+		if cover and sprites:get(`{v28}@{cover}`) then
+			return `{v28}@{cover}`
 		end
 
-		return v26
+		return v28
 	end
 
 	local formatted = `char_hair_{hair2}`
 
-	local v26 = {
+	local v28 = {
 		hat = 0,
 		faceGear = 0,
 		extra = 0,
@@ -897,78 +907,78 @@ function Character:setLook(p)
 	}
 	local hat
 
-	if v21 then
+	if v22 then
 		hat = self.look.hat
 	end
 
-	v26.hat = hat
+	v28.hat = hat
 
 	if not faceGear2 then
 		faceGear = nil
 	end
 
-	v26.faceGear = faceGear
+	v28.faceGear = faceGear
 
 	if not extraOver then
 		extra = nil
 	end
 
-	v26.extra = extra
+	v28.extra = extra
 
 	if not cape2 then
 		cape = nil
 	end
 
-	v26.cape = cape
-	v26.hair = hair2
-	v26.top = top
-	v26.bottom = bottom
-	v26.shoes = shoes
-	v26.face = face
+	v28.cape = cape
+	v28.hair = hair2
+	v28.top = top
+	v28.bottom = bottom
+	v28.shoes = shoes
+	v28.face = face
 
-	local v27 = isStudio and workspace:GetAttribute("CharComboOff") == true
-	local v28
+	local v29 = isStudio and workspace:GetAttribute("CharComboOff") == true
+	local v30
 
 	if sprites.comboPrefixes then
-		v28 = sprites:comboPrefixes()
+		v30 = sprites:comboPrefixes()
 	else
-		v28 = nil
+		v30 = nil
 	end
 
 	local function combo(value: string?)
-		if value == nil or v27 or v28 and not v28[value] then
+		if value == nil or v29 or v30 and not v30[value] then
 			return value
 		end
 
-		local v29 = string.find(value, "@", 1, true) ~= nil
-		local v30 = {}
+		local v31 = string.find(value, "@", 1, true) ~= nil
+		local v32 = {}
 
-		for _, v31 in v19 do
-			local v32 = v26[v31]
+		for _, v46 in v20 do
+			local v47 = v28[v46]
 
-			if not v32 or v29 and string.find(value .. "@", "@" .. v32 .. "@", 1, true) then
+			if not v47 or v31 and string.find(value .. "@", "@" .. v47 .. "@", 1, true) then
 				continue
 			end
 
-			table.insert(v30, v32)
+			table.insert(v32, v47)
 		end
 
-		local count = #v30
+		local count = #v32
 		local function pickCombo(i: number, p2: number, value2: string, p3: number)
 			if p3 == i then
 				if sprites:get(value2) then
 					return value2
 				end
 			else
-				if v28 and not v28[value2] then
+				if v30 and not v30[value2] then
 					return nil
 				end
 
 				for j = p2, count do
-					local v31 = pickCombo(i, j + 1, `{value2}@{v30[j]}`, p3 + 1)
+					local v46 = pickCombo(i, j + 1, `{value2}@{v32[j]}`, p3 + 1)
 
-					if v31 then
-						return v31
+					if v46 then
+						return v46
 					end
 				end
 			end
@@ -976,11 +986,11 @@ function Character:setLook(p)
 			return nil
 		end
 
-		for i = v29 and 2 or 3, 1, -1 do
-			local v31 = pickCombo(i, 1, value, 0)
+		for i = v31 and 2 or 3, 1, -1 do
+			local v46 = pickCombo(i, 1, value, 0)
 
-			if v31 then
-				return v31
+			if v46 then
+				return v46
 			end
 		end
 
@@ -1064,14 +1074,14 @@ function Character:setLook(p)
 	names.shoesNear = `char_shoes_{shoes}` .. "_near"
 	local hat2
 
-	if v21 and not v25 then
+	if v22 and not v27 then
 		hat2 = `char_hat_{self.look.hat}`
 	end
 
 	names.hat = hat2
 	local faceHat
 
-	if v25 then
+	if v27 then
 		faceHat = `char_hat_{self.look.hat}`
 	end
 
@@ -1079,13 +1089,13 @@ function Character:setLook(p)
 	names.faceGear = faceGear2
 	local extra2
 
-	if not v23 then
+	if not v24 then
 		extra2 = extraOver
 	end
 
 	names.extra = extra2
 
-	if not v23 then
+	if not v24 then
 		extraOver = nil
 	end
 
@@ -1093,10 +1103,10 @@ function Character:setLook(p)
 	names.cape = cape2
 	self.names = names
 
-	local v29 = v21 and Looks.hiddenHair(self.look.hat, hair2)
+	local v31 = v22 and Looks.hiddenHair(self.look.hat, hair2)
 
-	if v29 then
-		for k in v29 do
+	if v31 then
+		for k in v31 do
 			if k == "hairBack" or k == "hairFront" or k == "ahoge" then
 				self.names[k] = nil
 			end
@@ -1107,10 +1117,10 @@ function Character:setLook(p)
 
 	for k, name in self.names do
 		if k == "extraOver" then
-			local hair = v26.hair
-			v26.hair = nil
+			local hair = v28.hair
+			v28.hair = nil
 			self.names.extraOver = combo(name)
-			v26.hair = hair
+			v28.hair = hair
 		elseif k ~= "handFar" and k ~= "handNear" then
 			self.names[k] = combo(name)
 		end
@@ -1152,21 +1162,21 @@ function Character:setLayerSprite(state, sprite)
 		faceGear = (self.look or {}).faceGear
 	end
 
-	for _, v20 in sprite and sprite.masks or {} do
-		local paletteFor = self:paletteFor(v20.palette)
-		local maskTransparency = Looks.maskTransparency(faceGear, v20.palette)
+	for _, v21 in sprite and sprite.masks or {} do
+		local paletteFor = self:paletteFor(v21.palette)
+		local maskTransparency = Looks.maskTransparency(faceGear, v21.palette)
 
-		for k, v21 in v20.shades or {} do
-			local v22 = paletteFor and paletteFor[k]
-			local sprite2 = sprites:get(v21)
+		for k, v22 in v21.shades or {} do
+			local v23 = paletteFor and paletteFor[k]
+			local sprite2 = sprites:get(v22)
 
-			if not (v22 and sprite2) then
+			if not (v23 and sprite2) then
 				continue
 			end
 
-			local v23 = {
+			local v24 = {
 				sprite = sprite2,
-				color = Color3.fromRGB(v22[1], v22[2], v22[3]),
+				color = Color3.fromRGB(v23[1], v23[2], v23[3]),
 				transparency = 0
 			}
 			local transparency
@@ -1175,8 +1185,8 @@ function Character:setLayerSprite(state, sprite)
 				transparency = maskTransparency
 			end
 
-			v23.transparency = transparency
-			table.insert(groups, v23)
+			v24.transparency = transparency
+			table.insert(groups, v24)
 		end
 	end
 
@@ -1193,15 +1203,15 @@ end
 
 function Character:eyeName()
 	local look = self.look or {}
-	local v20 = nearestName(look.eyeColor, v4.eye)
+	local v21 = nearestName(look.eyeColor, v4.eye)
 
-	if v20 then
-		return v20
+	if v21 then
+		return v21
 	end
 
 	local headBase = self.headBase or self.names and self.names.head
-	local v21 = headBase and self.sprites:get(headBase)
-	local eye = v21 and v21.eye
+	local v22 = headBase and self.sprites:get(headBase)
+	local eye = v22 and v22.eye
 
 	if typeof(eye) == "string" and eye ~= "Original" then
 		return eye
@@ -1217,25 +1227,25 @@ function Character:colorKey()
 		return `{nearestName(look.skinColor, v4.skin) or ""}|{nearestName(look.hairColor, v4.hair) or ""}|{self:eyeName() or ""}|{nearestName(look.hatColor, v4.hat) or ""}|{nearestName(look.topColor, v4.top) or ""}|{nearestName(look.bottomColor, v4.bottom) or ""}|{nearestName(look.bootsColor, v4.boots) or ""}|{nearestName(look.faceGearColor, Looks.FACE_GEAR_COLORS) or ""}`
 	end
 
-	local v20 = {}
+	local v21 = {}
 
-	for _, v21 in Looks.COLOR_SLOTS do
-		local v22 = look[v21]
+	for _, v22 in Looks.COLOR_SLOTS do
+		local v23 = look[v22]
 
-		if v21 == "trailColor" then
+		if v22 == "trailColor" then
 			continue
 		end
 
-		if typeof(v22) == "Color3" and v22.R == v22.R and v22.G == v22.G and v22.B == v22.B then
-			table.insert(v20, v22:ToHex())
-		elseif v21 == "eyeColor" then
-			table.insert(v20, self:eyeName() or "")
+		if typeof(v23) == "Color3" and v23.R == v23.R and v23.G == v23.G and v23.B == v23.B then
+			table.insert(v21, v23:ToHex())
+		elseif v22 == "eyeColor" then
+			table.insert(v21, self:eyeName() or "")
 		else
-			table.insert(v20, "")
+			table.insert(v21, "")
 		end
 	end
 
-	return table.concat(v20, "|")
+	return table.concat(v21, "|")
 end
 
 function Character:paletteFor(p: string?)
@@ -1243,7 +1253,7 @@ function Character:paletteFor(p: string?)
 		return nil
 	end
 
-	local v20 = (self.look or {})[v12[p] or ""]
+	local v21 = (self.look or {})[v12[p] or ""]
 
 	if p == "hat" and not Looks.hatPalette((self.look or {}).hat) then
 		return nil
@@ -1257,12 +1267,12 @@ function Character:paletteFor(p: string?)
 		return nil
 	end
 
-	if p ~= "eye" or typeof(v20) == "Color3" then
-		local v21 = paletteRows(self.sprites, p, v20)
+	if p ~= "eye" or typeof(v21) == "Color3" then
+		local v22 = paletteRows(self.sprites, p, v21)
 
-		if not v21 and v12[p] == "faceGearColor" and Looks.maskTransparency((self.look or {}).faceGear, p) > 0 then
+		if not v22 and v12[p] == "faceGearColor" and Looks.maskTransparency((self.look or {}).faceGear, p) > 0 then
 			local palettes = self.sprites.data.palettes or {}
-			local v22 = palettes[p]
+			local v23 = palettes[p]
 				or p == "hat" and palettes.hair
 				or p == "fur" and (palettes.hat or palettes.hair)
 				or p == "bottom" and palettes.top
@@ -1270,17 +1280,17 @@ function Character:paletteFor(p: string?)
 				or p == "cape" and palettes.top
 				or nil
 
-			v21 = v22 and v22.Original
+			v22 = v23 and v23.Original
 		end
 
-		if v21 or p ~= "eye" then
-			return v21
+		if v22 or p ~= "eye" then
+			return v22
 		end
 	end
 
 	local eyeName = self:eyeName()
 	local palettes = self.sprites.data.palettes or {}
-	local v21 = palettes[p]
+	local v22 = palettes[p]
 		or p == "hat" and palettes.hair
 		or p == "fur" and (palettes.hat or palettes.hair)
 		or p == "bottom" and palettes.top
@@ -1288,8 +1298,8 @@ function Character:paletteFor(p: string?)
 		or p == "cape" and palettes.top
 		or nil
 
-	if eyeName and v21 then
-		return v21[eyeName]
+	if eyeName and v22 then
+		return v22[eyeName]
 	end
 
 	return nil
@@ -1323,21 +1333,21 @@ function Character:refreshExpression()
 		return
 	end
 
-	local v20 = nil
-	local v21
+	local v21 = nil
+	local v22
 
 	if self.lying or self.hurt then
-		v21 = "hurt"
+		v22 = "hurt"
 	elseif self.expression then
-		v21 = self.expression
+		v22 = self.expression
 	else
-		v21 = os.clock() < self.blinkUntil and "blink" or v20
+		v22 = os.clock() < self.blinkUntil and "blink" or v21
 	end
 
-	local v22 = v21 and self.sprites:get("char_expr_" .. v21)
+	local v23 = v22 and self.sprites:get("char_expr_" .. v22)
 
-	if v22 ~= expr.sprite then
-		self:setLayerSprite(expr, v22)
+	if v23 ~= expr.sprite then
+		self:setLayerSprite(expr, v23)
 	end
 end
 
@@ -1361,21 +1371,21 @@ function Character:setWeapon(p, flag: boolean?)
 		twoHanded = false
 	end
 
-	local v20
+	local v21
 
 	if weaponKey then
-		v20 = self.sprites:get(`gun_{weaponKey}`)
+		v21 = self.sprites:get(`gun_{weaponKey}`)
 	end
 
-	if v20 and v20.hands then
-		twoHanded = v20.hands >= 2
+	if v21 and v21.hands then
+		twoHanded = v21.hands >= 2
 	end
 
 	self.twoHanded = twoHanded
 	local farGunSprite
 
 	if flag == true and not self.twoHanded then
-		farGunSprite = v20
+		farGunSprite = v21
 	end
 
 	if weaponKey ~= self.weaponKey or farGunSprite ~= self.farGunSprite then
@@ -1383,7 +1393,7 @@ function Character:setWeapon(p, flag: boolean?)
 		self.farGunSprite = farGunSprite
 		self.gunVariant = nil
 		self.gunHeat = nil
-		self:setLayerSprite(self.layerOf.gun, v20)
+		self:setLayerSprite(self.layerOf.gun, v21)
 		self:setLayerSprite(self.layerOf.gunFar, farGunSprite)
 		self:layout()
 	end
@@ -1398,10 +1408,10 @@ function Character:setGunVariant(gunVariant: string?)
 
 	self.gunVariant = gunVariant
 	local sprites = self.sprites
-	local v20 = gunVariant and sprites:get(`gun_{weaponKey}_{gunVariant}`) or sprites:get(`gun_{weaponKey}`)
+	local v21 = gunVariant and sprites:get(`gun_{weaponKey}_{gunVariant}`) or sprites:get(`gun_{weaponKey}`)
 
-	if v20 and v20 ~= self.layerOf.gun.sprite then
-		self:setLayerSprite(self.layerOf.gun, v20)
+	if v21 and v21 ~= self.layerOf.gun.sprite then
+		self:setLayerSprite(self.layerOf.gun, v21)
 	end
 end
 
@@ -1422,6 +1432,7 @@ function Character:poseFor(p)
 	local poses = self.poses
 	self.walkFrame = nil
 	self.idleFrame = nil
+	self.idleTime = p and p.idle or 0
 
 	if p and p.walk and poses.walk and #poses.walk > 0 then
 		local count = #poses.walk
@@ -1447,35 +1458,47 @@ function Character:extraLift(p)
 		return p.extra
 	end
 
-	local v20 = self.extraBob
+	local v21 = self.extraBob
 
-	if v20 then
-		v20 = if self.walkFrame then v20.walk else v20.idle
+	if v21 then
+		v21 = if self.walkFrame then v21.walk else v21.idle
 	end
 
 	local walkFrame = self.walkFrame or self.idleFrame
 
-	if v20 and walkFrame then
-		return v20[(walkFrame - 1) % #v20 + 1]
+	if v21 and walkFrame then
+		return v21[(walkFrame - 1) % #v21 + 1]
 	end
 
 	return 0
 end
 
 function Character:capeLift()
-	local v20 = self.capeBob
+	local v21 = self.capeBob
 
-	if v20 then
-		v20 = if self.walkFrame then v20.walk else v20.idle
+	if v21 then
+		v21 = if self.walkFrame then v21.walk else v21.idle
 	end
 
 	local walkFrame = self.walkFrame or self.idleFrame
 
-	if v20 and walkFrame then
-		return v20[(walkFrame - 1) % #v20 + 1]
+	if v21 and walkFrame then
+		return v21[(walkFrame - 1) % #v21 + 1]
 	end
 
 	return 0
+end
+
+function Character:haloLift()
+	if not self.halo then
+		return 0
+	end
+
+	if self.walkFrame then
+		return v13[(self.walkFrame - 1) % #v13 + 1]
+	end
+
+	return math.floor((self.idleTime or 0) / 0.5) % 2
 end
 
 function Character:localOf(p: number, p2: number)
@@ -1488,8 +1511,8 @@ end
 
 function Character:layout()
 	local facing = self.facing
-	local v20 = facing == -1
-	local v21 = self.pose or v
+	local v21 = facing == -1
+	local v22 = self.pose or v
 	local recoilFrame = self.recoilFrame
 
 	if
@@ -1500,13 +1523,13 @@ function Character:layout()
 		and not self.seated
 		and self.layerOf.gun.sprite ~= nil
 	then
-		v21 = (self.poses.idle or v5.idle)[1] or v21
+		v22 = (self.poses.idle or v5.idle)[1] or v22
 		self.idleFrame = 1
 	end
 
-	local dy = (v21.body or 0) + self.recoilSquash
-	local feetOverride = self.feetOverride or v21.feet or v.feet
-	local hands = v21.hands or v.hands
+	local dy = (v22.body or 0) + self.recoilSquash
+	local feetOverride = self.feetOverride or v22.feet or v.feet
+	local hands = v22.hands or v.hands
 	local legFar = feetOverride[1]
 	local legNear = feetOverride[2]
 
@@ -1519,22 +1542,22 @@ function Character:layout()
 
 	local aimAngle = self.aimAngle
 
-	if v20 then
+	if v21 then
 		aimAngle = 3.141592653589793 - aimAngle
 	end
 
-	local v22 = math.clamp(
+	local v23 = math.clamp(
 		math.atan2(math.sin(aimAngle), (math.cos(aimAngle))),
 		-1.5707963267948966,
 		1.5707963267948966
 	)
 	local sprite = self.layerOf.gun.sprite
-	local v23
+	local v24
 
 	if sprite == nil then
-		v23 = false
+		v24 = false
 	else
-		v23 = not (self.lying or self.seated or self.gunHidden)
+		v24 = not (self.lying or self.seated or self.gunHidden)
 	end
 
 	local emote
@@ -1553,137 +1576,137 @@ function Character:layout()
 	end
 
 	local recoilFrame2 = self.recoilFrame
-	local v24, v25, v26
+	local v25, v26, v27
 
-	if recoilFrame2 and v23 and math.cos(v22) > 0.5 then
+	if recoilFrame2 and v24 and math.cos(v23) > 0.5 then
 		dx += recoilFrame2.lean or 0
-		v24 = recoilFrame2.head or 0
-		v25 = recoilFrame2.tilt or 0
-		v26 = recoilFrame2.stoop or 0
-		dy += v26
+		v25 = recoilFrame2.head or 0
+		v26 = recoilFrame2.tilt or 0
+		v27 = recoilFrame2.stoop or 0
+		dy += v27
 	else
-		v26 = 0
-		v24 = 0
+		v27 = 0
 		v25 = 0
-	end
-
-	local v27
-
-	if recoilFrame2 then
-		v27 = recoilFrame2.lift
-	else
-		local kick = self.kick
-		local v28
-
-		if self.kickHeavy > 0.5 then
-			v28 = Recoil.KICK_LIFT_HEAVY
-		else
-			v28 = Recoil.KICK_LIFT_FAST
-		end
-
-		v27 = kick * v28
+		v26 = 0
 	end
 
 	local v28
 
 	if recoilFrame2 then
-		v28 = recoilFrame2.push
+		v28 = recoilFrame2.lift
 	else
-		v28 = math.min(Recoil.KICK_MAX, (math.round(self.kick * Recoil.KICK_PX)))
+		local kick = self.kick
+		local v29
+
+		if self.kickHeavy > 0.5 then
+			v29 = Recoil.KICK_LIFT_HEAVY
+		else
+			v29 = Recoil.KICK_LIFT_FAST
+		end
+
+		v28 = kick * v29
 	end
 
-	local dx2 = -math.round(math.cos(v22) * v28)
-	local v29 = -math.round(math.sin(v22) * v28)
-	local v30, v31, v32
+	local v29
+
+	if recoilFrame2 then
+		v29 = recoilFrame2.push
+	else
+		v29 = math.min(Recoil.KICK_MAX, (math.round(self.kick * Recoil.KICK_PX)))
+	end
+
+	local dx2 = -math.round(math.cos(v23) * v29)
+	local v30 = -math.round(math.sin(v23) * v29)
+	local v31, v32, v38
 
 	if self.farGunSprite == nil or self.kickHand ~= "L" then
-		v30 = 0
 		v31 = 0
 		v32 = 0
+		v38 = 0
 	else
-		v32 = v27
-		v31 = v29
-		v30 = dx2
-		v27 = 0
+		v38 = v28
+		v32 = v30
+		v31 = dx2
+		v28 = 0
 		dx2 = 0
-		v29 = 0
+		v30 = 0
 	end
 
 	local kickGesture = self.kickGesture
 
 	if kickGesture == "throw" then
-		local v38 = math.min(4, (math.round(self.kick * (1 / 3))))
-		dx2 = math.round(math.cos(v22) * v38)
-		v29 = math.round(math.sin(v22) * v38)
-		v27 = 0
+		local v39 = math.min(4, (math.round(self.kick * (1 / 3))))
+		dx2 = math.round(math.cos(v23) * v39)
+		v30 = math.round(math.sin(v23) * v39)
+		v28 = 0
 	elseif kickGesture == "swing" then
-		v27 = math.min(80, self.kick * 5)
+		v28 = math.min(80, self.kick * 5)
 		dx2 = 0
-		v29 = 0
+		v30 = 0
 
 		if self.kickHand ~= "L" then
-			v27 = -v27
+			v28 = -v28
 		end
 	end
 
-	local v38 = math.deg(v22) - v27
+	local v39 = math.deg(v23) - v28
 	local aimRings = self.aimRings
-	local v39 = {
+	local v40 = {
 		body = { dx, dy },
-		hips = { 0, dy - v26 },
-		back = { dx, dy + (v21.back or 0) },
-		extra = { dx, dy + (v21.back or 0) + self:extraLift(v21) },
-		cape = { dx, dy + (v21.back or 0) + self:capeLift() },
-		ahoge = { dx, dy + (v21.ahoge or 0) },
+		hips = { 0, dy - v27 },
+		back = { dx, dy + (v22.back or 0) },
+		extra = { dx, dy + (v22.back or 0) + self:extraLift(v22) },
+		cape = { dx, dy + (v22.back or 0) + self:capeLift() },
+		ahoge = { dx, dy + (v22.ahoge or 0) },
 		legFar = legFar,
 		legNear = legNear,
 		handFar = { (hands[1] or 0) + dx, dy },
 		handNear = { (hands[2] or 0) + dx, dy }
 	}
 
-	local v40 = {}
-	local v41 = false
+	local v41 = {}
+	local v42 = false
 
 	local armAim = self.armAim
-	local v42
-
-	if v23 and (not self.farGunSprite or Character.armStyle ~= "inner") then
-		v42 = armAim
-	end
-
 	local v43
 
-	if v23 then
-		v43 = nil
-	else
+	if v24 and (not self.farGunSprite or Character.armStyle ~= "inner") then
 		v43 = armAim
 	end
 
+	local v44
+
+	if v24 then
+		v44 = nil
+	else
+		v44 = armAim
+	end
+
 	local armSprites = self.armSprites
-	local v44 = nil
 	local v45 = nil
-	local v46 = true
+	local v46 = nil
+	local v47 = true
 
 	if armSprites then
 		local top = self.layerOf.top
-		local v47
-
-		if armSprites.sway == nil or self.walkFrame == nil then
-			v47 = false
-		else
-			v47 = v18[self.walkFrame] == true
-		end
-
 		local v48
 
-		if v42 or v43 then
-			v48 = if v47 then armSprites.swayBody else armSprites.body
+		if armSprites.sway == nil or self.walkFrame == nil then
+			v48 = false
 		else
-			v48 = if v47 then armSprites.sway else armSprites.original
+			v48 = v19[self.walkFrame] == true
 		end
 
-		if v48 and top.sprite ~= v48 then
-			self:setLayerSprite(top, v48)
+		local v49
+
+		if v43 or v44 then
+			v49 = if v48 then armSprites.swayBody else armSprites.body
+		else
+			v49 = if v48 then armSprites.sway else armSprites.original
+		end
+
+		if v49 and top.sprite ~= v49 then
+			self:setLayerSprite(top, v49)
 		end
 	end
 
@@ -1702,375 +1725,379 @@ function Character:layout()
 	end
 
 	local function emoteArm(p: string, p2: number)
-		local v47 = armAim[p]
+		local v48 = armAim[p]
 		local mirror = nil
-		local v49
+		local v50
 
 		if p2 > 90 then
-			v49 = 180 - p2
-			mirror = v47.pivot[1]
+			v50 = 180 - p2
+			mirror = v48.pivot[1]
 		elseif p2 < -90 then
-			v49 = -180 - p2
-			mirror = v47.pivot[1]
+			v50 = -180 - p2
+			mirror = v48.pivot[1]
 		else
-			v49 = p2
+			v50 = p2
 		end
 
-		local v50 = {
-			sprite = armSprite(p, armIndex(armAim, math.rad(v49))), -- inferred equivalent call
+		local v51 = {
+			sprite = armSprite(p, armIndex(armAim, math.rad(v50))), -- inferred equivalent call
 			dx = dx,
 			dy = dy,
 			mirror = mirror
 		}
 
-		local hand = v50.sprite and v50.sprite.points and v50.sprite.points.hand
-		local v51, v52
+		local hand = v51.sprite and v51.sprite.points and v51.sprite.points.hand
+		local v52, v53
 
 		if hand then
-			local v53
+			local v54
 
 			if mirror then
-				v53 = 2 * mirror - hand[1]
+				v54 = 2 * mirror - hand[1]
 			else
-				v53 = hand[1]
+				v54 = hand[1]
 			end
 
-			local v54 = math.round(v53)
-			local v55 = math.round(hand[2])
-			v51 = v54 + v50.dx
-			v52 = v55 + v50.dy
+			local v55 = math.round(v54)
+			local v56 = math.round(hand[2])
+			v52 = v55 + v51.dx
+			v53 = v56 + v51.dy
 		else
-			local v53
-			v53, v52 = self:ringPoint(v47, math.rad(p2), v50.dy)
-			v51 = v53 + v50.dx
+			local v54
+			v54, v53 = self:ringPoint(v48, math.rad(p2), v51.dy)
+			v52 = v54 + v51.dx
 		end
 
-		v40[p == "near" and "handNear" or "handFar"] = { v51, v52 }
-		return v50
+		v41[p == "near" and "handNear" or "handFar"] = { v52, v53 }
+		return v51
 	end
 
-	if v43 then
+	if v44 then
 		local function swingArm(p: string, p2: number)
-			local v47 = {
-				sprite = armSprite(p, v43.rest or v43.count - 1), -- inferred equivalent call
+			local v48 = {
+				sprite = armSprite(p, v44.rest or v44.count - 1), -- inferred equivalent call
 				dx = p2 * 1 + dx,
 				dy = dy
 			}
-			local v48, v49 = armHand(v47) -- inferred equivalent call
+			local v49, v50 = armHand(v48) -- inferred equivalent call
 
-			if not v48 then
-				local v50
-				v50, v49 = self:ringPoint(v43[p], 1.5707963267948966, v47.dy)
-				v48 = v50 + v47.dx
+			if not v49 then
+				local v51
+				v51, v50 = self:ringPoint(v44[p], 1.5707963267948966, v48.dy)
+				v49 = v51 + v48.dx
 			end
 
-			v40[p == "near" and "handNear" or "handFar"] = { v48, v49 }
-			return v47
+			v41[p == "near" and "handNear" or "handFar"] = { v49, v50 }
+			return v48
 		end
 
 		if emote and emote.far then
-			v45 = emoteArm("far", emote.far)
+			v46 = emoteArm("far", emote.far)
 		else
-			v45 = swingArm("far", hands[1] or 0)
+			v46 = swingArm("far", hands[1] or 0)
 		end
 
 		if emote and emote.near then
-			v44 = emoteArm("near", emote.near)
+			v45 = emoteArm("near", emote.near)
 		else
-			v44 = swingArm("near", hands[2] or 0)
+			v45 = swingArm("near", hands[2] or 0)
 		end
 	end
 
-	local v47 = not v42 and "inner" or Character.armStyle
-	local v48 = v47 ~= "inner"
-	local v49 = false
+	local v48 = not v43 and "inner" or Character.armStyle
+	local v49 = v48 ~= "inner"
+	local v50 = false
 	local flag = false
 
-	if v42 and not v48 then
-		v44 = { sprite = 0, dx = 0, dy = 0 }
-		v44.sprite = armSprite("near", armIndex(v42, v22)) -- inferred equivalent call
-		v44.dx = dx2
-		v44.dy = dy + v29
+	if v43 and not v49 then
+		v45 = { sprite = 0, dx = 0, dy = 0 }
+		v45.sprite = armSprite("near", armIndex(v43, v23)) -- inferred equivalent call
+		v45.dx = dx2
+		v45.dy = dy + v30
 	end
 
-	if v23 and v42 and v48 then
+	if v24 and v43 and v49 then
 		local outerShoulder = Character.outerShoulder
-		v45 = { sprite = 0, dx = 0, dy = 0 }
-		v45.sprite = armSprite("far", armIndex(v42, v22)) -- inferred equivalent call
-		v45.dx = dx2 + outerShoulder.x + dx
-		v45.dy = dy + v29 + outerShoulder.y
-		local v50, v51 = armHand(v45) -- inferred equivalent call
+		v46 = { sprite = 0, dx = 0, dy = 0 }
+		v46.sprite = armSprite("far", armIndex(v43, v23)) -- inferred equivalent call
+		v46.dx = dx2 + outerShoulder.x + dx
+		v46.dy = dy + v30 + outerShoulder.y
+		local v51, v52 = armHand(v46) -- inferred equivalent call
 
-		if not v50 then
-			local ringPoint, v52 = self:ringPoint(v42.far, v22, dy)
-			v50 = ringPoint + dx2 + outerShoulder.x + dx
-			v51 = v52 + v29 + outerShoulder.y
+		if not v51 then
+			local ringPoint, v53 = self:ringPoint(v43.far, v23, dy)
+			v51 = ringPoint + dx2 + outerShoulder.x + dx
+			v52 = v53 + v30 + outerShoulder.y
 		end
 
-		v40.handFar = { v50, v51 }
+		v41.handFar = { v51, v52 }
 		local points = sprite.points or {}
-		v41 = self.twoHanded
+		v42 = self.twoHanded
 
-		if v41 then
+		if v42 then
 			if points.support == nil then
-				v41 = false
+				v42 = false
 			else
-				v41 = points.grip ~= nil
+				v42 = points.grip ~= nil
 			end
 		end
 
-		if v41 then
-			local v52 = points.support[1] - points.grip[1]
-			local v53 = points.support[2] - points.grip[2]
-			local v54 = math.rad(v38)
-			local v55 = math.cos(v54)
-			local v56 = math.sin(v54)
-			local v57 = math.round(v50 + v52 * v55 - v53 * v56)
-			local v58 = math.round(v51 + v52 * v56 + v53 * v55)
-			local pivot = v42.near.pivot
+		if v42 then
+			local v53 = points.support[1] - points.grip[1]
+			local v54 = points.support[2] - points.grip[2]
+			local v55 = math.rad(v39)
+			local v56 = math.cos(v55)
+			local v57 = math.sin(v55)
+			local v58 = math.round(v51 + v53 * v56 - v54 * v57)
+			local v59 = math.round(v52 + v53 * v57 + v54 * v56)
+			local pivot = v43.near.pivot
 
-			v44 = { sprite = 0, dx = 0, dy = 0 }
-			v44.sprite = armSprite("near", armIndex(v42, math.atan2(v58 - (pivot[2] + dy), v57 - (pivot[1] + dx)))) -- inferred equivalent call
-			v44.dx = dx
-			v44.dy = dy
+			v45 = { sprite = 0, dx = 0, dy = 0 }
+			v45.sprite = armSprite("near", armIndex(v43, math.atan2(v59 - (pivot[2] + dy), v58 - (pivot[1] + dx)))) -- inferred equivalent call
+			v45.dx = dx
+			v45.dy = dy
 
-			v40.handNear = { v57, v58 }
-			local hand = v44.sprite and v44.sprite.points and v44.sprite.points.hand
+			v41.handNear = { v58, v59 }
+			local hand = v45.sprite and v45.sprite.points and v45.sprite.points.hand
 
-			if hand and math.sqrt((v57 - hand[1] - dx) ^ 2 + (v58 - hand[2] - dy) ^ 2) > 1.5 then
-				v40.handNear = { armHand(v44) }
+			if hand and math.sqrt((v58 - hand[1] - dx) ^ 2 + (v59 - hand[2] - dy) ^ 2) > 1.5 then
+				v41.handNear = { armHand(v45) }
 			end
 		elseif self.farGunSprite then
 			flag = true
-			v44 = { sprite = 0, dx = 0, dy = 0 }
-			v44.sprite = armSprite("near", armIndex(v42, v22)) -- inferred equivalent call
-			v44.dx = v30 + dx
-			v44.dy = dy + v31
-			local v52, v53 = armHand(v44) -- inferred equivalent call
+			v45 = { sprite = 0, dx = 0, dy = 0 }
+			v45.sprite = armSprite("near", armIndex(v43, v23)) -- inferred equivalent call
+			v45.dx = v31 + dx
+			v45.dy = dy + v32
+			local v53, v54 = armHand(v45) -- inferred equivalent call
 
-			if not v52 then
-				local ringPoint, v54 = self:ringPoint(v42.near, v22, dy)
-				v52 = ringPoint + v30 + dx
-				v53 = v54 + v31
+			if not v53 then
+				local ringPoint, v55 = self:ringPoint(v43.near, v23, dy)
+				v53 = ringPoint + v31 + dx
+				v54 = v55 + v32
 			end
 
-			v40.handNear = { v52, v53 }
+			v41.handNear = { v53, v54 }
 		else
-			v49 = true
+			v50 = true
 
 			if emote and emote.near then
-				v44 = emoteArm("near", emote.near)
+				v45 = emoteArm("near", emote.near)
 			else
-				v44 = { sprite = 0, dx = 0, dy = 0 }
-				v44.sprite = armSprite("near", v42.rest or v42.count - 1) -- inferred equivalent call
-				v44.dx = (hands[2] or 0) + dx
-				v44.dy = dy
+				v45 = { sprite = 0, dx = 0, dy = 0 }
+				v45.sprite = armSprite("near", v43.rest or v43.count - 1) -- inferred equivalent call
+				v45.dx = (hands[2] or 0) + dx
+				v45.dy = dy
 
-				v40.handNear = { armHand(v44) }
+				v41.handNear = { armHand(v45) }
 			end
 		end
-	elseif v23 then
-		local v50, v51 = armHand(v44) -- inferred equivalent call
-		local v52, v53
+	elseif v24 then
+		local v51, v52 = armHand(v45) -- inferred equivalent call
+		local v53, v54
 
-		if v50 then
-			v52 = v50 - dx2
-			v53 = v51 - v29
+		if v51 then
+			v53 = v51 - dx2
+			v54 = v52 - v30
 		else
-			local v54 = if v42 then v42.near else aimRings.near
-			v52, v53 = self:ringPoint(v54, v22, dy)
+			local v55 = if v43 then v43.near else aimRings.near
+			v53, v54 = self:ringPoint(v55, v23, dy)
 		end
 
-		v40.handNear = { v52 + dx2, v53 + v29 }
+		v41.handNear = { v53 + dx2, v54 + v30 }
 		local points = sprite.points or {}
-		v41 = self.twoHanded
+		v42 = self.twoHanded
 
-		if v41 then
+		if v42 then
 			if points.support == nil then
-				v41 = false
+				v42 = false
 			else
-				v41 = points.grip ~= nil
+				v42 = points.grip ~= nil
 			end
 		end
 
-		if v41 then
-			local v54 = points.support[1] - points.grip[1]
-			local v55 = points.support[2] - points.grip[2]
-			local v56 = math.rad(v38)
-			local v57 = math.cos(v56)
-			local v58 = math.sin(v56)
-			v40.handFar = {
-				math.round(v52 + dx2 + v54 * v57 - v55 * v58),
-				(math.round(v53 + v29 + v54 * v58 + v55 * v57))
+		if v42 then
+			local v55 = points.support[1] - points.grip[1]
+			local v56 = points.support[2] - points.grip[2]
+			local v57 = math.rad(v39)
+			local v58 = math.cos(v57)
+			local v59 = math.sin(v57)
+			v41.handFar = {
+				math.round(v53 + dx2 + v55 * v58 - v56 * v59),
+				(math.round(v54 + v30 + v55 * v59 + v56 * v58))
 			}
 
-			if v42 then
-				local pivot = v42.far.pivot
-				local v59 = v40.handFar[1]
-				local v60 = v40.handFar[2]
+			if v43 then
+				local pivot = v43.far.pivot
+				local v60 = v41.handFar[1]
+				local v61 = v41.handFar[2]
 
-				v45 = { sprite = 0, dx = 0, dy = 0 }
-				v45.sprite = armSprite("far", armIndex(v42, math.atan2(v60 - (pivot[2] + dy), v59 - pivot[1]))) -- inferred equivalent call
+				v46 = { sprite = 0, dx = 0, dy = 0 }
+				v46.sprite = armSprite("far", armIndex(v43, math.atan2(v61 - (pivot[2] + dy), v60 - pivot[1]))) -- inferred equivalent call
 
-				v45.dy = dy
-				local v61, v62 = armHand(v45) -- inferred equivalent call
-				local hand = v45.sprite and v45.sprite.points and v45.sprite.points.hand
+				v46.dy = dy
+				local v62, v63 = armHand(v46) -- inferred equivalent call
+				local hand = v46.sprite and v46.sprite.points and v46.sprite.points.hand
 
-				if v61 and hand and math.sqrt((v59 - hand[1]) ^ 2 + (v60 - hand[2] - dy) ^ 2) > 1.5 then
-					v40.handFar = { v61, v62 }
-					v46 = false
+				if v62 and hand and math.sqrt((v60 - hand[1]) ^ 2 + (v61 - hand[2] - dy) ^ 2) > 1.5 then
+					v41.handFar = { v62, v63 }
+					v47 = false
 				end
 			end
 		elseif self.farGunSprite then
-			local v54 = math.cos(v22)
-			local v55 = math.sin(v22)
-			v40.handFar = { v52 + v30 - math.round(v54 * 2 - v55 * 4), v53 + v31 - math.round(v55 * 2 + v54 * 4) }
-		elseif v42 then
-			v45 = { sprite = 0, dx = 0, dy = 0 }
-			v45.sprite = armSprite("far", v42.rest or v42.count - 1) -- inferred equivalent call
-			v45.dx = hands[1] or 0
-			v45.dy = dy
+			local v55 = math.cos(v23)
+			local v56 = math.sin(v23)
+			v41.handFar = { v53 + v31 - math.round(v55 * 2 - v56 * 4), v54 + v32 - math.round(v56 * 2 + v55 * 4) }
+		elseif v43 then
+			v46 = { sprite = 0, dx = 0, dy = 0 }
+			v46.sprite = armSprite("far", v43.rest or v43.count - 1) -- inferred equivalent call
+			v46.dx = hands[1] or 0
+			v46.dy = dy
 
-			v40.handFar = { armHand(v45) }
+			v41.handFar = { armHand(v46) }
 		else
-			local ringPoint, v54 = self:ringPoint(aimRings.far, v22, dy)
-			v40.handFar = { ringPoint, v54 }
+			local ringPoint, v55 = self:ringPoint(aimRings.far, v23, dy)
+			v41.handFar = { ringPoint, v55 }
 		end
 
 		if dx ~= 0 then
-			for _, v54 in { "handNear", "handFar" } do
-				local v55 = v40[v54]
+			for _, v55 in { "handNear", "handFar" } do
+				local v56 = v41[v55]
 
-				if v55 then
-					v55[1] += dx
+				if v56 then
+					v56[1] += dx
 				end
-			end
-
-			if v44 then
-				v44.dx += dx
 			end
 
 			if v45 then
 				v45.dx += dx
 			end
+
+			if v46 then
+				v46.dx += dx
+			end
 		end
 	end
 
-	local v50 = v23 and math.deg(v22) < (aimRings.upBehind or -90)
-	local v51 = v41 and v46
-	local v52
+	local v51 = v24 and math.deg(v23) < (aimRings.upBehind or -90)
+	local v52 = v42 and v47
+	local v53
 
-	if v43 == nil or emote == nil then
-		v52 = false
+	if v44 == nil or emote == nil then
+		v53 = false
 	else
-		v52 = emote.over == true
+		v53 = emote.over == true
 	end
 
-	local order = (v52 and "over" or v43 and "swing" or v23 and (v50 and "up" or "front") or "rest") .. (v51 and "2" or "1") .. (not v42 and "" or v47) .. (v49 and "r" or "") .. (flag and "d" or "")
+	local order = (v53 and "over" or v44 and "swing" or v24 and (v51 and "up" or "front") or "rest") .. (v52 and "2" or "1") .. (not v43 and "" or v48) .. (v50 and "r" or "") .. (flag and "d" or "")
 
 	if order ~= self.order then
 		self.order = order
-		self:orderHands(v50, v51, v42 ~= nil, v47, v49, v43 ~= nil, flag, v52)
-	end
-
-	local v54
-
-	if v43 or v49 or flag then
-		v54 = true
-	elseif v47 == "outerGun" then
-		v54 = false
-	else
-		v54 = v47 == "outerHead" or (v50 or v42 ~= nil)
+		self:orderHands(v51, v52, v43 ~= nil, v48, v50, v44 ~= nil, flag, v53)
 	end
 
 	local v55
 
-	if self:bakeOn() then
-		v55 = self:membersFor(v54)
+	if v44 or v50 or flag then
+		v55 = true
+	elseif v48 == "outerGun" then
+		v55 = false
+	else
+		v55 = v48 == "outerHead" or (v51 or v43 ~= nil)
 	end
 
-	local v56 = if v48 then v40.handFar else v40.handNear
-	local v57 = if flag then v40.handNear else v40.handFar
+	local v56
+
+	if self:bakeOn() then
+		v56 = self:membersFor(v55, self.halo)
+	end
+
+	local v57 = if v49 then v41.handFar else v41.handNear
+	local v58 = if flag then v41.handNear else v41.handFar
 
 	for _, layer in self.layers do
 		local key = layer.key
 		local sprite2 = layer.sprite
 
 		if key == "gun" then
-			local layoutGun, muzzleY = self:layoutGun(layer, v23, v56, v38)
+			local layoutGun, muzzleY = self:layoutGun(layer, v24, v57, v39)
 			self.muzzleX = layoutGun
 			self.muzzleY = muzzleY
 		elseif key == "gunFar" then
-			local layoutGun, farMuzzleY = self:layoutGun(layer, v23 and not v41, v57, math.deg(v22) - v32)
+			local layoutGun, farMuzzleY = self:layoutGun(layer, v24 and not v42, v58, math.deg(v23) - v38)
 			self.farMuzzleX = layoutGun
 			self.farMuzzleY = farMuzzleY
 		elseif key == "armNear" or key == "armFar" then
-			local v58 = if key == "armNear" then v44 else v45
-			local sprite3 = v58 and v58.sprite
+			local v59 = if key == "armNear" then v45 else v46
+			local sprite3 = v59 and v59.sprite
 
 			if sprite3 ~= sprite2 then
 				self:setLayerSprite(layer, sprite3)
 			end
 
 			if sprite3 or sprite2 then
-				local mirror = v58 and v58.mirror
-				local ox = ((not v58 and 0 or v58.dx) + (not mirror and 0 or 2 * (mirror - self.anchor[1]))) * facing
-				local oy = not v58 and 0 or v58.dy
+				local mirror = v59 and v59.mirror
+				local ox = ((not v59 and 0 or v59.dx) + (not mirror and 0 or 2 * (mirror - self.anchor[1]))) * facing
+				local oy = not v59 and 0 or v59.dy
 				layer.ox = ox
 				layer.oy = oy
-				local v61
+				local v62
 
 				if mirror then
-					v61 = not v20
+					v62 = not v21
 				else
-					v61 = v20
+					v62 = v21
 				end
 
-				self:placeLayer(layer, v61)
+				self:placeLayer(layer, v62)
 			end
 		else
-			local v58 = v40[key]
+			local v59 = v41[key]
 			local grip = sprite2 and sprite2.points and sprite2.points.grip
-			local v59, oy
+			local v60, oy
 
-			if v58 and grip then
-				v59 = v58[1] - grip[1]
-				oy = v58[2] - grip[2]
+			if v59 and grip then
+				v60 = v59[1] - grip[1]
+				oy = v59[2] - grip[2]
 			else
-				local v61 = v39[key == "bottomUpper" and "hips" or v13[key] or "body"] or v39.body
-				v59 = v61[1]
-				oy = v61[2]
+				local v62 = v40[key == "bottomUpper" and "hips" or v14[key] or "body"] or v40.body
+				v60 = v62[1]
+				oy = v62[2]
 
-				if v14[key] then
-					v59 -= v24
-					oy += v25
+				if v15[key] then
+					v60 -= v25
+					oy += v26
+				end
+
+				if key == "hat" and self.halo then
+					oy += self:haloLift() + self.haloDrop
 				end
 			end
 
-			layer.ox = v59 * facing
+			layer.ox = v60 * facing
 			layer.oy = oy
 
-			if not (v55 and v55[key]) then
-				self:placeLayer(layer, v20)
+			if not (v56 and v56[key]) then
+				self:placeLayer(layer, v21)
 			end
 		end
 	end
 
-	local v58 = false
+	local v59 = false
 
-	if v55 then
-		v58 = self:bakeLayers(v55, v20)
+	if v56 then
+		v59 = self:bakeLayers(v56, v21)
 	else
 		for _, bake in self.bakes do
 			bake:setShown(false)
 		end
 	end
 
-	self:layoutTwinkle(v39.extra, v20)
-	self:layoutWear(v20)
+	self:layoutTwinkle(v40.extra, v21)
+	self:layoutWear(v21)
 	self:placeHalo()
 
-	if self.bakeRetry and not v58 and not self.retryConnection and self.bakeWanted and CharacterBake.enabled() then
+	if self.bakeRetry and not v59 and not self.retryConnection and self.bakeWanted and CharacterBake.enabled() then
 		self.retryConnection = RunService.Heartbeat:Once(function()
 			self.retryConnection = nil
 
@@ -2093,18 +2120,18 @@ function Character:layoutTwinkle(list, flag: boolean)
 		twinkle = self.twinkle
 	end
 
-	local v20 = nil
 	local v21 = nil
+	local v22 = nil
 
 	if twinkle then
-		local v22 = os.clock() + self.twinkleSeed
-		local v23 = v22 % 3
+		local v23 = os.clock() + self.twinkleSeed
+		local v24 = v23 % 3
 
-		for k, v24 in v15 do
-			local v25 = v23 - v24
+		for k, v25 in v16 do
+			local v26 = v24 - v25
 
-			if v25 >= 0 and v25 < 0.4 then
-				local twinkleEvent = math.floor(v22 / 3) * #v15 + k
+			if v26 >= 0 and v26 < 0.4 then
+				local twinkleEvent = math.floor(v23 / 3) * #v16 + k
 
 				if twinkleEvent ~= self.twinkleEvent then
 					self.twinkleEvent = twinkleEvent
@@ -2118,8 +2145,8 @@ function Character:layoutTwinkle(list, flag: boolean)
 					self.twinkleSpot = twinkleSpot
 				end
 
-				v20 = v25 >= 0.1 and v25 < 0.3 and 2 or 1
-				v21 = twinkle.spots[self.twinkleSpot]
+				v21 = v26 >= 0.1 and v26 < 0.3 and 2 or 1
+				v22 = twinkle.spots[self.twinkleSpot]
 				break
 			end
 		end
@@ -2127,52 +2154,52 @@ function Character:layoutTwinkle(list, flag: boolean)
 
 	local twinkleSlot = self.twinkleSlot
 
-	if v20 and v21 then
+	if v21 and v22 then
 		if not twinkleSlot then
 			local hairBack = self.layerOf.hairBack or self.layerOf.extra
 			twinkleSlot = Sprites.slot(self.bodyFrame, hairBack.baseZ + 20)
 			self.twinkleSlot = twinkleSlot
 		end
 
-		local v22 = math.round(twinkle.anchor[1])
-		local v23 = math.round(twinkle.anchor[2])
-		local v24 = v21[1] - v22 + list[1]
-		local v25 = v21[2] - v23 + list[2]
-		self.sprites:apply(twinkleSlot, twinkle.star, v20, flag, 1, v24 * (flag and -1 or 1), v25)
+		local v23 = math.round(twinkle.anchor[1])
+		local v24 = math.round(twinkle.anchor[2])
+		local v25 = v22[1] - v23 + list[1]
+		local v26 = v22[2] - v24 + list[2]
+		self.sprites:apply(twinkleSlot, twinkle.star, v21, flag, 1, v25 * (flag and -1 or 1), v26)
 	elseif twinkleSlot then
 		self.sprites:park(twinkleSlot)
 	end
 end
 
 local function brightSide(color2: Color3, p)
-	local hsv, v20, v21 = color2:ToHSV()
-	return Color3.fromHSV(hsv, v20 * p.saturation, (math.max(v21, p.value)))
+	local hsv, v21, v22 = color2:ToHSV()
+	return Color3.fromHSV(hsv, v21 * p.saturation, (math.max(v22, p.value)))
 end
 
 local function hatGlowColor(hat, hat2: string?)
-	local v20 = hat2 and v16[hat2]
+	local v21 = hat2 and v17[hat2]
 	local group = hat.groups[1]
 
 	if group then
-		if not v20 then
+		if not v21 then
 			return group.color
 		end
 
-		local hsv, v21, v22 = group.color:ToHSV()
-		return (Color3.fromHSV(hsv, v21 * v20.saturation, (math.max(v22, v20.value))))
+		local hsv, v22, v23 = group.color:ToHSV()
+		return (Color3.fromHSV(hsv, v22 * v21.saturation, (math.max(v23, v21.value))))
 	end
 
-	for _, v21 in hat.sprite.masks or {} do
-		for k in v21.shades or {} do
+	for _, v22 in hat.sprite.masks or {} do
+		for k in v22.shades or {} do
 			local success, result = pcall(Color3.fromHex, k)
 
 			if success then
-				if not v20 then
+				if not v21 then
 					return result
 				end
 
-				local hsv, v22, v23 = result:ToHSV()
-				return (Color3.fromHSV(hsv, v22 * v20.saturation, (math.max(v23, v20.value))))
+				local hsv, v23, v24 = result:ToHSV()
+				return (Color3.fromHSV(hsv, v23 * v21.saturation, (math.max(v24, v21.value))))
 			end
 		end
 	end
@@ -2186,7 +2213,7 @@ function Character:layoutWear(flag: boolean)
 	table.clear(wearSpecs)
 
 	if Glow.enabled() then
-		local v20 = flag and -1 or 1
+		local v21 = flag and -1 or 1
 		local look = self.look or {}
 
 		local extra = self.layerOf.extra
@@ -2196,7 +2223,7 @@ function Character:layoutWear(flag: boolean)
 			local sprite = extra.sprite
 			local frame = sprite.frames[1]
 			table.insert(wearSpecs, {
-				x = (frame[3] / 2 - sprite.anchor[1]) * v20 + extra.ox,
+				x = (frame[3] / 2 - sprite.anchor[1]) * v21 + extra.ox,
 				y = frame[4] / 2 - sprite.anchor[2] + extra.oy,
 				w = frame[3] * 1.6,
 				h = frame[4] * 1.6,
@@ -2212,24 +2239,24 @@ function Character:layoutWear(flag: boolean)
 		if lights and #wearSpecs < 2 then
 			local color3 = hatGlowColor(hat, look.hat)
 			local anchor = hat.sprite.anchor
-			local v21 = math.max(39, (self.layerOf.hairBack or hat).baseZ - 1)
+			local v22 = math.max(39, (self.layerOf.hairBack or hat).baseZ - 1)
 			local clone = table.clone(lights)
 			table.sort(clone, function(a, b): boolean
 				return a[3] > b[3]
 			end)
 
-			for _, v22 in clone do
+			for _, v23 in clone do
 				if #wearSpecs >= 2 then
 					break
 				else
-					local v23 = v22[3] * 2.2
+					local v24 = v23[3] * 2.2
 					table.insert(wearSpecs, {
-						x = (v22[1] + 0.5 - anchor[1]) * v20 + hat.ox,
-						y = v22[2] + 0.5 - anchor[2] + hat.oy,
-						w = v23,
-						h = v23,
+						x = (v23[1] + 0.5 - anchor[1]) * v21 + hat.ox,
+						y = v23[2] + 0.5 - anchor[2] + hat.oy,
+						w = v24,
+						h = v24,
 						color = color3,
-						z = v21
+						z = v22
 					})
 				end
 			end
@@ -2242,16 +2269,16 @@ function Character:layoutWear(flag: boolean)
 		end
 
 		if color3 and #wearSpecs < 2 then
-			local v21 = math.sin((os.clock() + self.twinkleSeed) / 1.8 * 3.141592653589793 * 2)
-			local v22 = v17[self.auraEffect]
+			local v22 = math.sin((os.clock() + self.twinkleSeed) / 1.8 * 3.141592653589793 * 2)
+			local v23 = v18[self.auraEffect]
 			table.insert(wearSpecs, {
 				x = 0,
-				y = (not v22 and -18 or v22.y) + (not (self.haloSprite and self.seated) and 0 or (self.poses.sit or v5.sit).body),
-				w = not v22 and 46 or v22.w,
-				h = not v22 and 46 or v22.h,
+				y = (not v23 and -18 or v23.y) + (not (self.haloSprite and self.seated) and 0 or (self.poses.sit or v5.sit).body),
+				w = not v23 and 46 or v23.w,
+				h = not v23 and 46 or v23.h,
 				color = color3,
 				z = self.haloSprite and 38 or 39,
-				fade = (v21 * 0.5 + 0.5) * 0.22 + (not v22 and 0 or v22.fade)
+				fade = (v22 * 0.5 + 0.5) * 0.22 + (not v23 and 0 or v23.fade)
 			})
 		end
 	end
@@ -2269,26 +2296,26 @@ function Character:layoutWear(flag: boolean)
 
 	for i = 1, math.max(#wearSpecs, #wearGlows) do
 		local wearSpec = wearSpecs[i]
-		local v20 = wearGlows[i]
+		local v21 = wearGlows[i]
 
 		if wearSpec then
-			if not v20 then
-				v20 = {
+			if not v21 then
+				v21 = {
 					glow = Glow.label(self.bodyFrame, wearSpec.z)
 				}
-				wearGlows[i] = v20
+				wearGlows[i] = v21
 			end
 
-			if Glow.take(v20, "wear") then
-				local glow = v20.glow
+			if Glow.take(v21, "wear") then
+				local glow = v21.glow
 				glow.ZIndex = wearSpec.z
 				glow.ImageColor3 = wearSpec.color
 				glow.Size = UDim2.fromOffset(wearSpec.w, wearSpec.h)
 				glow.Position = UDim2.fromOffset(wearSpec.x, wearSpec.y)
-				glow.ImageTransparency = v20.glowSpec.alpha + (wearSpec.fade or 0)
+				glow.ImageTransparency = v21.glowSpec.alpha + (wearSpec.fade or 0)
 			end
-		elseif v20 then
-			Glow.off(v20)
+		elseif v21 then
+			Glow.off(v21)
 		end
 	end
 end
@@ -2314,8 +2341,8 @@ function Character:placeHalo()
 			sit = self.poses.sit or v5.sit
 		end
 
-		local v20 = math.floor((os.clock() + self.twinkleSeed) * (haloSprite.fps or 5)) % #haloSprite.frames + 1
-		self.sprites:apply(haloSlot, haloSprite, v20, self.facing == -1, 1, 0, not sit and 0 or sit.body)
+		local v21 = math.floor((os.clock() + self.twinkleSeed) * (haloSprite.fps or 5)) % #haloSprite.frames + 1
+		self.sprites:apply(haloSlot, haloSprite, v21, self.facing == -1, 1, 0, not sit and 0 or sit.body)
 		local tint = self.tint or color
 
 		if haloSlot.label.ImageColor3 ~= tint then
@@ -2338,33 +2365,36 @@ function Character:placeLayer(state, flag: boolean)
 	state.baked = false
 end
 
-function Character:membersFor(flag: boolean)
-	local bakeMember = self.bakeMembers[flag]
+function Character:membersFor(flag: boolean, flag2: boolean?)
+	local v21 = (flag and 1 or 0) + (flag2 and 2 or 0)
+	local bakeMember = self.bakeMembers[v21]
 
 	if bakeMember then
 		return bakeMember
 	end
 
-	local v20 = "back"
+	local v22 = "back"
 	local result = {}
 
 	for _, layer in self.layers do
 		local key = layer.key
 
 		if key == "handFar" then
-			v20 = "body"
+			v22 = "body"
 		elseif key == "gun" or key == "handNear" then
-			v20 = nil
-		elseif key ~= "gunFar" and key ~= "armFar" and key ~= "armNear" and v20 then
-			result[key] = v20
+			v22 = nil
+		elseif key ~= "gunFar" and key ~= "armFar" and key ~= "armNear" and v22 then
+			if not flag2 or key ~= "hat" then
+				result[key] = v22
+			end
 
 			if flag and key == "top" then
-				v20 = "head"
+				v22 = "head"
 			end
 		end
 	end
 
-	self.bakeMembers[flag] = result
+	self.bakeMembers[v21] = result
 	return result
 end
 
@@ -2377,7 +2407,7 @@ function Character:bakeOn(): boolean
 		return true
 	end
 
-	local v20 = {}
+	local v21 = {}
 
 	for _, layer in self.layers do
 		local key = layer.key
@@ -2390,34 +2420,34 @@ function Character:bakeOn(): boolean
 			continue
 		end
 
-		table.insert(v20, layer.sprite)
+		table.insert(v21, layer.sprite)
 
 		for _, group in ipairs(layer.groups) do
-			table.insert(v20, group.sprite)
+			table.insert(v21, group.sprite)
 		end
 	end
 
 	local charExprBlink = self.sprites:get("char_expr_blink")
 
 	if charExprBlink then
-		table.insert(v20, charExprBlink)
+		table.insert(v21, charExprBlink)
 	end
 
 	local armSprites = self.armSprites
 
 	if armSprites then
-		for _, v21 in { armSprites.body, armSprites.swayBody, armSprites.original } do
-			table.insert(v20, v21)
+		for _, v22 in { armSprites.body, armSprites.swayBody, armSprites.original } do
+			table.insert(v21, v22)
 
-			for _, v22 in v21.masks or {} do
-				for _, shade in v22.shades do
-					table.insert(v20, self.sprites:get(shade))
+			for _, v23 in v22.masks or {} do
+				for _, shade in v23.shades do
+					table.insert(v21, self.sprites:get(shade))
 				end
 			end
 		end
 	end
 
-	if not CharacterBake.ready(self.sprites, v20) then
+	if not CharacterBake.ready(self.sprites, v21) then
 		return false
 	end
 
@@ -2427,68 +2457,68 @@ function Character:bakeOn(): boolean
 end
 
 function Character:bakeFor(p: string, p2: number)
-	local v20 = self.bakes[p]
+	local v21 = self.bakes[p]
 
-	if v20 then
-		return v20
+	if v21 then
+		return v21
 	end
 
-	v20 = CharacterBake.new(self.bodyFrame, p2)
+	v21 = CharacterBake.new(self.bodyFrame, p2)
 
-	if v20 then
-		v20.label.ImageColor3 = self.tint or color
-		self.bakes[p] = v20
+	if v21 then
+		v21.label.ImageColor3 = self.tint or color
+		self.bakes[p] = v21
 	else
 		self.bakeWanted = false
 		return nil
 	end
 
-	return v20
+	return v21
 end
 
-local v20 = { "back", "body", "head" }
+local v21 = { "back", "body", "head" }
 function Character:bakeLayers(p, flag: boolean)
 	local colorKey = self.layerOf.head and self.layerOf.head.groups.colorKey or ""
-	local v21 = true
+	local v22 = true
 
-	for _, v22 in v20 do
-		local v23 = nil
-		local v24 = { colorKey, flag and "F" or "R" }
+	for _, v23 in v21 do
+		local v24 = nil
+		local v25 = { colorKey, flag and "F" or "R" }
 
 		for _, layer in self.layers do
-			if p[layer.key] ~= v22 then
+			if p[layer.key] ~= v23 then
 				continue
 			end
 
-			v23 = v23 or layer
+			v24 = v24 or layer
 
 			if layer.sprite then
-				table.insert(v24, `{layer.spriteKey}:{layer.ox},{layer.oy}`)
+				table.insert(v25, `{layer.spriteKey}:{layer.ox},{layer.oy}`)
 			end
 		end
 
-		local v25 = self.bakes[v22]
+		local v26 = self.bakes[v23]
 
-		if v23 then
-			v25 = v25 or self:bakeFor(v22, v23.baseZ)
-			local v26
+		if v24 then
+			v26 = v26 or self:bakeFor(v23, v24.baseZ)
+			local v27
 
-			if v25 then
-				local joined = table.concat(v24, "|")
-				local v27
+			if v26 then
+				local joined = table.concat(v25, "|")
+				local v28
 
-				if joined ~= v25.key then
-					v27 = {}
+				if joined ~= v26.key then
+					v28 = {}
 
 					for _, layer in self.layers do
-						if not (p[layer.key] == v22 and layer.sprite) then
+						if not (p[layer.key] == v23 and layer.sprite) then
 							continue
 						end
 
-						table.insert(v27, { layer.sprite, layer.ox, layer.oy, flag, nil })
+						table.insert(v28, { layer.sprite, layer.ox, layer.oy, flag, nil })
 
 						for _, group in ipairs(layer.groups) do
-							table.insert(v27, {
+							table.insert(v28, {
 								group.sprite,
 								layer.ox,
 								layer.oy,
@@ -2500,20 +2530,20 @@ function Character:bakeLayers(p, flag: boolean)
 					end
 				end
 
-				v26 = v25:show(self.sprites, joined, v27)
-				v25:setShown(v26)
-				v21 = v21 and v25.key == joined
+				v27 = v26:show(self.sprites, joined, v28)
+				v26:setShown(v27)
+				v22 = v22 and v26.key == joined
 			else
-				v26 = false
-				v21 = false
+				v27 = false
+				v22 = false
 			end
 
 			for _, layer in self.layers do
-				if p[layer.key] ~= v22 then
+				if p[layer.key] ~= v23 then
 					continue
 				end
 
-				if v26 and not layer.baked then
+				if v27 and not layer.baked then
 					self.sprites:apply(layer.base, nil, 1)
 
 					for _, mask in layer.masks do
@@ -2521,19 +2551,19 @@ function Character:bakeLayers(p, flag: boolean)
 					end
 
 					layer.baked = true
-				elseif not v26 then
+				elseif not v27 then
 					self:placeLayer(layer, flag)
 				end
 			end
-		elseif v25 then
-			v25:setShown(false)
+		elseif v26 then
+			v26:setShown(false)
 		end
 	end
 
-	return v21
+	return v22
 end
 
-local v21 = { armNear = 20, armFar = 32, handNear = 44, handFar = 52 }
+local v22 = { armNear = 20, armFar = 32, handNear = 44, handFar = 52 }
 function Character:orderHands(flag: boolean, flag2: boolean, flag3: boolean?, p: string?, flag4: boolean?, flag5: boolean?, flag6: boolean?, flag7: boolean?)
 	local layerOf = self.layerOf
 	local top = layerOf.top
@@ -2548,48 +2578,48 @@ function Character:orderHands(flag: boolean, flag2: boolean, flag3: boolean?, p:
 	local hat = layerOf.hat
 
 	if flag7 and hat then
-		for k, v22 in v21 do
-			self:setLayerZ(layerOf[k], hat.baseZ + 20 + v22 / 4)
+		for k, v23 in v22 do
+			self:setLayerZ(layerOf[k], hat.baseZ + 20 + v23 / 4)
 		end
 	elseif flag5 and top then
-		for k, v22 in v21 do
-			self:setLayerZ(layerOf[k], top.baseZ + v22)
+		for k, v23 in v22 do
+			self:setLayerZ(layerOf[k], top.baseZ + v23)
 		end
 	else
-		local v22 = (layerOf[flag3 and p == "outerGun" and "hat" or (flag or flag3) and "top" or "hat"] or layerOf.gun).baseZ + 20
-		self:setLayerZ(layerOf.gun, v22)
+		local v23 = (layerOf[flag3 and p == "outerGun" and "hat" or (flag or flag3) and "top" or "hat"] or layerOf.gun).baseZ + 20
+		self:setLayerZ(layerOf.gun, v23)
 
 		if flag3 then
 			if flag6 and top then
-				self:setLayerZ(layerOf.gunFar, top.baseZ + v21.armFar)
+				self:setLayerZ(layerOf.gunFar, top.baseZ + v22.armFar)
 			else
 				home(layerOf.gunFar) -- inferred equivalent call
 			end
 
 			if (flag4 or flag6) and top then
-				self:setLayerZ(armNear, top.baseZ + v21.armNear)
-				self:setLayerZ(layerOf.handNear, top.baseZ + v21.handNear)
+				self:setLayerZ(armNear, top.baseZ + v22.armNear)
+				self:setLayerZ(layerOf.handNear, top.baseZ + v22.handNear)
 			else
 				home(armNear) -- inferred equivalent call
-				self:setLayerZ(layerOf.handNear, v22 + 4)
+				self:setLayerZ(layerOf.handNear, v23 + 4)
 			end
 
-			self:setLayerZ(armFar, v22 + 8)
-			self:setLayerZ(handFar, v22 + 12)
+			self:setLayerZ(armFar, v23 + 8)
+			self:setLayerZ(handFar, v23 + 12)
 		else
 			home(armNear) -- inferred equivalent call
 			home(armFar) -- inferred equivalent call
 			home(layerOf.gunFar) -- inferred equivalent call
-			local v23
+			local v24
 
 			if flag2 then
-				v23 = v22 + 5
+				v24 = v23 + 5
 			else
-				v23 = handFar.baseZ
+				v24 = handFar.baseZ
 			end
 
-			self:setLayerZ(handFar, v23)
-			self:setLayerZ(layerOf.handNear, v22 + 10)
+			self:setLayerZ(handFar, v24)
+			self:setLayerZ(layerOf.handNear, v23 + 10)
 		end
 	end
 end
@@ -2627,33 +2657,33 @@ function Character:layoutGun(data, flag: boolean, list, p: number)
 	end
 
 	Pool.show(pivot)
-	local v22, v23 = self:localOf(list[1], list[2])
-	pivot.Position = UDim2.fromOffset(v22 * facing, v23)
+	local v23, v24 = self:localOf(list[1], list[2])
+	pivot.Position = UDim2.fromOffset(v23 * facing, v24)
 	pivot.Rotation = p * facing
-	local v24 = math.round(sprite.anchor[1])
-	local v25 = math.round(sprite.anchor[2])
-	local v26 = -(grip[1] - v24)
-	local v27 = -(grip[2] - v25)
-	local v28 = v26 * facing
-	sprites:apply(data.base, sprite, 1, facing == -1, 1, v28, v27)
+	local v25 = math.round(sprite.anchor[1])
+	local v26 = math.round(sprite.anchor[2])
+	local v27 = -(grip[1] - v25)
+	local v28 = -(grip[2] - v26)
+	local v29 = v27 * facing
+	sprites:apply(data.base, sprite, 1, facing == -1, 1, v29, v28)
 
 	for k, mask in data.masks do
 		local group = data.groups[k]
-		sprites:apply(mask, group and group.sprite, 1, facing == -1, 1, v28, v27)
+		sprites:apply(mask, group and group.sprite, 1, facing == -1, 1, v29, v28)
 	end
 
 	if data.heat then
-		local v29 = self.gunHeat
+		local v30 = self.gunHeat
 
-		if v29 then
+		if v30 then
 			if data == self.layerOf.gun then
-				v29 = sprites:get(`gun_{self.weaponKey}_hot`)
+				v30 = sprites:get(`gun_{self.weaponKey}_hot`)
 			else
-				v29 = false
+				v30 = false
 			end
 		end
 
-		sprites:apply(data.heat, v29 or nil, self.gunHeat or 1, facing == -1, 1, v28, v27)
+		sprites:apply(data.heat, v30 or nil, self.gunHeat or 1, facing == -1, 1, v29, v28)
 	end
 
 	local muzzle = sprite.points.muzzle
@@ -2662,25 +2692,25 @@ function Character:layoutGun(data, flag: boolean, list, p: number)
 		return nil, nil
 	end
 
-	local v29 = muzzle[1] - grip[1]
-	local v30 = muzzle[2] - grip[2]
-	local v31 = math.rad(p)
-	local v32 = math.cos(v31)
-	local v33 = math.sin(v31)
-	return (v22 + v29 * v32 - v30 * v33) * unit * facing, (v23 + v29 * v33 + v30 * v32) * unit
+	local v30 = muzzle[1] - grip[1]
+	local v31 = muzzle[2] - grip[2]
+	local v32 = math.rad(p)
+	local v33 = math.cos(v32)
+	local v34 = math.sin(v32)
+	return (v23 + v30 * v33 - v31 * v34) * unit * facing, (v24 + v30 * v34 + v31 * v33) * unit
 end
 
 function Character.muzzleWorld(data, p: string?)
-	local v22 = data.muzzleX
-	local v23 = data.muzzleY
+	local v23 = data.muzzleX
+	local v24 = data.muzzleY
 
 	if p == "L" and data.farMuzzleX then
-		v22 = data.farMuzzleX
-		v23 = data.farMuzzleY
+		v23 = data.farMuzzleX
+		v24 = data.farMuzzleY
 	end
 
-	if v22 and data.position then
-		return data.position.X.Scale + v22, data.position.Y.Scale + v23
+	if v23 and data.position then
+		return data.position.X.Scale + v23, data.position.Y.Scale + v24
 	end
 
 	return nil, nil
@@ -2698,12 +2728,12 @@ function Character:setSpin(p: number?, value: number?)
 		return
 	end
 
-	local v22 = value or 14
-	local v23 = math.rad(p)
-	local v24 = v22 * math.sin(v23)
-	local v25 = -v22 * math.cos(v23)
+	local v23 = value or 14
+	local v24 = math.rad(p)
+	local v25 = v23 * math.sin(v24)
+	local v26 = -v23 * math.cos(v24)
 	self.bodyFrame.Rotation = p
-	self.bodyFrame.Position = UDim2.fromOffset(math.round(-v24), (math.round(-v22 - v25)))
+	self.bodyFrame.Position = UDim2.fromOffset(math.round(-v25), (math.round(-v23 - v26)))
 end
 
 function Character:applyLying()
@@ -2792,16 +2822,16 @@ function Character:applySway()
 		return
 	end
 
-	local v22
+	local v23
 
-	if self.topSway and self.walkFrame and v18[self.walkFrame] then
-		v22 = self.topSway
+	if self.topSway and self.walkFrame and v19[self.walkFrame] then
+		v23 = self.topSway
 	else
-		v22 = self.sprites:get(self.names.top)
+		v23 = self.sprites:get(self.names.top)
 	end
 
-	if top.sprite ~= v22 then
-		self:setLayerSprite(top, v22)
+	if top.sprite ~= v23 then
+		self:setLayerSprite(top, v23)
 	end
 end
 
@@ -2865,6 +2895,12 @@ function Character:setFlash(p: number)
 	end
 end
 
+function Character:setOutline(color2: Color3?, p: number?, p2: number?)
+	for _, bake in self.bakes do
+		bake:setOutline(color2, p, p2)
+	end
+end
+
 function Character:setLying(lying: boolean)
 	if lying ~= self.lying then
 		self.lying = lying
@@ -2920,24 +2956,24 @@ function Character:fitUi(p: number, flag: boolean?)
 	end
 
 	local function refit()
-		local v22 = 1
+		local v23 = 1
 
-		for _, v23 in uiScales do
-			v22 *= v23.Scale
+		for _, v24 in uiScales do
+			v23 *= v24.Scale
 		end
 
-		if v22 > 0 then
-			local v23 = p / 44 * v22
-			local v24
+		if v23 > 0 then
+			local v24 = p / 44 * v23
+			local v25
 
 			if flag then
-				v24 = math.floor(v23 + 0.5)
+				v25 = math.floor(v24 + 0.5)
 			else
-				v24 = math.floor(v23)
+				v25 = math.floor(v24)
 			end
 
-			local v25 = math.max(1, v24)
-			self.rootScale.Scale = v25 / v22
+			local v26 = math.max(1, v25)
+			self.rootScale.Scale = v26 / v23
 
 			if self.onFit then
 				self.onFit(self.rootScale.Scale)
@@ -2946,16 +2982,16 @@ function Character:fitUi(p: number, flag: boolean?)
 	end
 	self.refit = refit
 
-	for _, v22 in uiScales do
-		table.insert(self.connections, v22:GetPropertyChangedSignal("Scale"):Connect(refit))
+	for _, v23 in uiScales do
+		table.insert(self.connections, v23:GetPropertyChangedSignal("Scale"):Connect(refit))
 	end
 
 	refit()
 end
 
 function Character.artBounds(p)
-	local v22 = nil
 	local v23 = nil
+	local v24 = nil
 
 	for _, layer in p.layers do
 		local sprite = layer.sprite
@@ -2965,27 +3001,27 @@ function Character.artBounds(p)
 		end
 
 		local frame = sprite.frames[1]
-		local v24 = (layer.oy or 0) + (frame[6] or 0) - math.round(sprite.anchor[2])
-
-		if v22 then
-			v22 = math.min(v22, v24)
-		else
-			v22 = v24
-		end
+		local v25 = (layer.oy or 0) + (frame[6] or 0) - math.round(sprite.anchor[2])
 
 		if v23 then
-			v23 = math.max(v23, v24 + frame[4])
+			v23 = math.min(v23, v25)
 		else
-			v23 = v24 + frame[4]
+			v23 = v25
+		end
+
+		if v24 then
+			v24 = math.max(v24, v25 + frame[4])
+		else
+			v24 = v25 + frame[4]
 		end
 	end
 
-	return v22, v23
+	return v23, v24
 end
 
 function Character.releaseBake(data)
-	for _, v22 in data.wearGlows or {} do
-		Glow.off(v22)
+	for _, v23 in data.wearGlows or {} do
+		Glow.off(v23)
 	end
 
 	if next(data.bakes) == nil then
@@ -3031,8 +3067,8 @@ function Character:release()
 		self.trailAura = nil
 	end
 
-	for _, v22 in self.wearGlows or {} do
-		Glow.off(v22)
+	for _, v23 in self.wearGlows or {} do
+		Glow.off(v23)
 	end
 end
 
@@ -3072,19 +3108,19 @@ function Character:stepAura(p: number, p2: number, p3: number, p4: number?, p5: 
 		self.aura:clear()
 	end
 
-	local v22 = p6 or p3
+	local v23 = p6 or p3
 
-	if self.trailEffect and not (v22 <= 0) then
+	if self.trailEffect and not (v23 <= 0) then
 		if not self.trailAura then
-			local v23
+			local v24
 
 			if self.glowLayer and Aura.glows(self.trailEffect) then
-				v23 = self.glowLayer
+				v24 = self.glowLayer
 			else
-				v23 = self.groundLayer
+				v24 = self.groundLayer
 			end
 
-			self.trailAura = Aura.new(self.sprites, self.root, self.trailEffect, v23)
+			self.trailAura = Aura.new(self.sprites, self.root, self.trailEffect, v24)
 		end
 
 		local trailColor = self.look and self.look.trailColor
@@ -3095,7 +3131,7 @@ function Character:stepAura(p: number, p2: number, p3: number, p4: number?, p5: 
 		end
 
 		trailAura:setColor(trailColor)
-		self.trailAura:update(p, p2, v22, p4, p5, flag, self.facing)
+		self.trailAura:update(p, p2, v23, p4, p5, flag, self.facing)
 	elseif self.trailAura then
 		self.trailAura:clear()
 	end

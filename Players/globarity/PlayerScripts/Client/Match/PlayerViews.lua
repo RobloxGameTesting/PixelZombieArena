@@ -49,6 +49,8 @@ local function warmPetSkill(pet: string?)
 	end
 end
 local Create = require(script.Parent.Parent.UI.Create)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Classes = require(ReplicatedStorage.Shared.Defs.Classes)
 local PixelUi = require(script.Parent.Parent.UI.PixelUi)
 local PartsCharacter = require(script.Parent.Parent.PartsCharacter)
 local Style = require(script.Parent.Parent.UI.Style)
@@ -62,21 +64,33 @@ local udim = UDim.new(0, 2)
 
 local vector2 = Vector2.new(58, 24)
 
+local color5 = Color3.fromRGB(255, 255, 255)
+
+local RunService = game:GetService("RunService")
+local isStudio = RunService:IsStudio()
+local function meSetting(attributeName: string) -- 1 equivalent call inferred from this helper
+	if isStudio then
+		return (workspace:GetAttribute(attributeName))
+	end
+
+	return nil
+end
+
 local hp = Style.color.hp
-local color5 = Color3.fromRGB(244, 204, 62)
+local color6 = Color3.fromRGB(244, 204, 62)
 local hpLow = Style.color.hpLow
-local color6 = Color3.fromRGB(255, 168, 150)
+local color7 = Color3.fromRGB(255, 168, 150)
 
-local color7 = Color3.fromRGB(255, 232, 196)
+local color8 = Color3.fromRGB(255, 232, 196)
 
-local color8 = Color3.fromRGB(30, 35, 48)
+local color9 = Color3.fromRGB(30, 35, 48)
 local v2 = { 0.25, 0.5, 0.75 }
 local v3 = { Color3.fromRGB(26, 30, 40), Color3.fromRGB(24, 28, 38), Color3.fromRGB(22, 25, 34) }
-local color9 = Color3.new(0, 0, 0)
-local color10 = Color3.new(1, 1, 1)
-local color11 = Color3.fromRGB(240, 244, 255)
+local color10 = Color3.new(0, 0, 0)
+local color11 = Color3.new(1, 1, 1)
+local color12 = Color3.fromRGB(240, 244, 255)
 
-local color12 = Color3.fromRGB(255, 214, 96)
+local color13 = Color3.fromRGB(255, 214, 96)
 local vector2_2 = Vector2.new(78, 100)
 
 local v4 = {
@@ -120,9 +134,9 @@ local v6 = {
 
 local v7 = nil
 local v8 = false
-local RunService = game:GetService("RunService")
+local RunService2 = game:GetService("RunService")
 
-if RunService:IsStudio() then
+if RunService2:IsStudio() then
 	local function readPose()
 		local brawlPose = workspace:GetAttribute("BrawlPose")
 
@@ -292,17 +306,17 @@ local function createBar(layer, p: number, p2: number, hp2: Color3, unit: number
 		})
 	end
 
-	row(parent, 1, color8)
+	row(parent, 1, color9)
 	local trail = Create("Frame", {
 		Name = "Trail",
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = color7,
+		BackgroundColor3 = color8,
 		BorderSizePixel = 0,
 		ZIndex = 2,
 		Parent = parent
 	})
 
-	row(trail, 3, color7:Lerp(color9, 0.18), 2)
+	row(trail, 3, color8:Lerp(color10, 0.18), 2)
 	local v15 = {
 		fill = fill,
 		trail = trail,
@@ -414,24 +428,79 @@ function PlayerViews:createView(data)
 	view.pet:setPet(data.pet, data.petGrade, data.petPlain)
 	warmPetSkill(data.pet)
 
-	if not isLocal then
-		view.nameLabel = Create("TextLabel", {
-			AutoLocalize = false,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Size = UDim2.fromOffset(160, 18),
-			BackgroundTransparency = 1,
-			FontFace = Style.font.heavy,
-			Text = data.name,
-			TextSize = 14,
-			TextColor3 = Color3.new(1, 1, 1),
-			TextStrokeTransparency = 0.4,
-			ZIndex = 1000000,
-			Visible = false,
-			Parent = self.layer
-		})
+	if isLocal then
+		return view
 	end
 
+	view.nameLabel = Create("TextLabel", {
+		AutoLocalize = false,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(160, 18),
+		BackgroundTransparency = 1,
+		FontFace = Style.font.heavy,
+		Text = data.name,
+		TextSize = 14,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0.4,
+		ZIndex = 1000000,
+		Visible = false,
+		Parent = self.layer
+	})
+
+	local nameLabel = view.nameLabel
+	view.classIcon = Kit.snapIcon(Kit.icon("classSurvivor", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(0.5, -2, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14),
+		ZIndex = 1000000,
+		Parent = nameLabel
+	}))
+
+	for _, propertyName in { "TextBounds", "AbsoluteSize" } do
+		nameLabel:GetPropertyChangedSignal(propertyName):Connect(function()
+			self:placeClassIcon(view)
+		end)
+	end
+
+	self:setClassIcon(view, data.class)
+
 	return view
+end
+
+function PlayerViews:setClassIcon(state, value: string?)
+	if not state.classIcon then
+		return
+	end
+
+	local v11 = Classes[value or "Survivor"] or Classes.Survivor
+
+	if state.classShown ~= v11.emblem then
+		state.classShown = v11.emblem
+		Kit.setIcon(state.classIcon, v11.emblem)
+	end
+
+	self:placeClassIcon(state)
+end
+
+function PlayerViews:placeClassIcon(p)
+	local classIcon = p.classIcon
+	local nameLabel = p.nameLabel
+
+	if not (classIcon and nameLabel) then
+		return
+	end
+
+	local x = nameLabel.AbsoluteSize.X
+	local v11
+
+	if x > 0 then
+		v11 = nameLabel.TextBounds.X * nameLabel.Size.X.Offset / x
+	else
+		v11 = nameLabel.TextBounds.X
+	end
+
+	local v12 = -v11 / 2 - 2 - 7
+	classIcon.Position = UDim2.new(0.5, math.round(v12), 0.5, 0)
 end
 
 function PlayerViews:destroyView(data)
@@ -468,6 +537,7 @@ function PlayerViews:setRoster(items)
 				view.nameLabel.Text = item.name
 			end
 
+			self:setClassIcon(view, item.class)
 			view.character:setLook(item.look)
 			view.pet:setPet(item.pet, item.petGrade, item.petPlain)
 			warmPetSkill(item.pet)
@@ -547,15 +617,18 @@ function PlayerViews.apply(p, p2: number, serverX: number, serverY: number, aim:
 	view.downed = downed
 
 	view.ninjaHidden = bit32.band(p4, Snapshot.PlayerFlag.Hidden) ~= 0
-	local sheltered = bit32.band(p4, Snapshot.PlayerFlag.Sheltered) ~= 0
+	local sheltered2 = bit32.band(p4, Snapshot.PlayerFlag.Sheltered) ~= 0
 
-	if sheltered ~= view.sheltered then
-		view.sheltered = sheltered
+	if sheltered2 ~= view.sheltered then
+		local sheltered = view.sheltered == true
+		view.sheltered = sheltered2
 
-		if sheltered then
+		if sheltered2 then
 			view.x = serverX
 			view.y = serverY
 			SnapLerp.place(view, serverX, serverY)
+		elseif sheltered and view.isLocal then
+			view.mePop = true
 		end
 	end
 end
@@ -1179,6 +1252,94 @@ function PlayerViews:update(p: number, p2: number)
 			view.aura.Position = UDim2.fromScale(v11, v12 + 14 - 2)
 		end
 
+		if view.isLocal and character.setOutline then
+			local v32 = meSetting("MeHighlight") -- inferred equivalent call
+			local v40 = v32 == nil or v32
+
+			if view.mePop then
+				view.mePop = nil
+
+				if not downed then
+					view.mePopUntil = p2 + 1.5
+					view.meGlow = 1
+					self.matchView.effects:puff(v11, v12 - 18, 22, color5, 0.3)
+				end
+			end
+
+			local v41 = false
+
+			if v40 == "always" or p2 < (view.mePopUntil or 0) then
+				v41 = true
+			elseif v40 == true and not (downed or sheltered) then
+				if (view.crowdCheckAt or 0) <= p2 then
+					view.crowdCheckAt = p2 + 0.25
+					local countNear = self.matchView.enemies:countNear(v11, v12, 170)
+					local crowded
+
+					if view.crowded then
+						crowded = countNear >= 6
+					else
+						crowded = countNear >= 12
+					end
+
+					view.crowded = crowded
+				end
+
+				v41 = view.crowded == true
+			end
+
+			if downed or sheltered then
+				v41 = false
+			end
+
+			local meGlow = view.meGlow or 0
+			local meGlow2
+
+			if v41 then
+				meGlow2 = math.min(1, meGlow + p / 0.25)
+			else
+				meGlow2 = math.max(0, meGlow - p / 1.2)
+			end
+
+			view.meGlow = meGlow2
+
+			if meGlow2 > 0 then
+				local v43 = 1 - meGlow2 * (0.85 + (math.sin(p2 * 3) * 0.5 + 0.5) * 0.15)
+				character:setOutline(color5, math.round(v43 * 20) / 20, 1)
+
+				if not view.flashing and character.setFlash then
+					character:setFlash(1 - 0.19999999999999996 * meGlow2)
+					view.meBright = true
+				end
+
+				view.outlined = true
+			elseif view.outlined then
+				character:setOutline(nil)
+
+				if view.meBright and not view.flashing and character.setFlash then
+					character:setFlash(1)
+				end
+
+				view.meBright = false
+				view.outlined = false
+			end
+
+			local v43 = meGlow2 >= 0.5
+			local root = character.root
+
+			if v43 then
+				local effects = self.matchView.view.layers.Effects
+
+				if root.Parent ~= effects then
+					root.Parent = effects
+				end
+
+				character:setDepth(4900)
+			elseif root.Parent ~= self.layer then
+				root.Parent = self.layer
+			end
+		end
+
 		if view.aura then
 			if v31 then
 				Pool.show(view.aura)
@@ -1199,13 +1360,13 @@ function PlayerViews:update(p: number, p2: number)
 		if v40 and not view.shield then
 			view.shield = Create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				BackgroundColor3 = color12,
+				BackgroundColor3 = color13,
 				BackgroundTransparency = 0.8,
 				BorderSizePixel = 0,
 				Parent = self.matchView.view.layers.Effects
 			}, {
 				Create("UICorner", { CornerRadius = Style.radius.round }),
-				Create("UIStroke", { Color = color12, Thickness = 3 })
+				Create("UIStroke", { Color = color13, Thickness = 3 })
 			})
 		end
 
@@ -1325,9 +1486,9 @@ function PlayerViews:updatePixelBar(state, hpShown: number, p: number, p2: numbe
 	if v12 >= 0.5 then
 		v13 = hp
 	elseif v12 >= 0.3 then
-		v13 = color5
-	elseif math.floor(p2 / 0.3) % 2 == 1 then
 		v13 = color6
+	elseif math.floor(p2 / 0.3) % 2 == 1 then
+		v13 = color7
 	else
 		v13 = hpLow
 	end
@@ -1349,12 +1510,12 @@ function PlayerViews:updatePixelBar(state, hpShown: number, p: number, p2: numbe
 
 		if v14 then
 			hpPixel.fill.BackgroundColor3 = v13
-			hpPixel.top.BackgroundColor3 = v13:Lerp(color10, 0.5)
-			hpPixel.bottom.BackgroundColor3 = v13:Lerp(color9, 0.28)
+			hpPixel.top.BackgroundColor3 = v13:Lerp(color11, 0.5)
+			hpPixel.bottom.BackgroundColor3 = v13:Lerp(color10, 0.28)
 		end
 
-		local lerped = v13:Lerp(color9, 0.38)
-		local lerped2 = v13:Lerp(color9, 0.45)
+		local lerped = v13:Lerp(color10, 0.38)
+		local lerped2 = v13:Lerp(color10, 0.45)
 
 		for _, tick in hpPixel.ticks do
 			local v15 = tick.at < v11
@@ -1463,7 +1624,7 @@ function PlayerViews:shieldCell(state)
 	local v11 = Create("Frame", {
 		Name = "ShieldCell",
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = color11,
+		BackgroundColor3 = color12,
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 5,
@@ -1471,7 +1632,7 @@ function PlayerViews:shieldCell(state)
 	})
 
 	if state.hpPixel then
-		for k, backgroundColor in { color11:Lerp(color10, 0.6), color11, color11:Lerp(color9, 0.22) } do
+		for k, backgroundColor in { color12:Lerp(color11, 0.6), color12, color12:Lerp(color10, 0.22) } do
 			Create("Frame", {
 				Position = UDim2.fromScale(0, (k - 1) / 3),
 				Size = UDim2.fromScale(1, 1 / 3),

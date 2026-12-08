@@ -487,36 +487,85 @@ function TitanViews:stomp(data)
 	Sounds.play("MechStep", matchView:volumeAt(data.x, data.y), 0.8)
 end
 
-function TitanViews.rockets(p, data)
-	local time = p.matchView.time
+function TitanViews:dropOldestMissile(flag: boolean)
+	local missiles = self.missiles
+	local slot = self.matchView.slot
+	local v12 = 1e999
+	local v13 = nil
 
-	for k, id in data.ids do
-		if #p.missiles >= 64 then
-			break
+	for k, missile in missiles do
+		if not ((missile.slot == slot) == flag and missile.launchAt < v12) then
+			continue
 		end
 
-		local missiles = p.missiles
-		local v12 = {
+		v12 = missile.launchAt
+		v13 = k
+	end
+
+	if v13 then
+		local missile = missiles[v13]
+
+		if missile.visual then
+			self.missilePool:release(missile.visual)
+		end
+
+		missiles[v13] = missiles[#missiles]
+		missiles[#missiles] = nil
+	end
+end
+
+function TitanViews:rockets(data)
+	local matchView = self.matchView
+	local time = matchView.time
+	local v12 = data.slot == matchView.slot
+	local count = 0
+	local v13 = v12 and 64 or 48
+
+	for _, missile in self.missiles do
+		if (missile.slot == matchView.slot) == v12 then
+			count += 1
+		end
+	end
+
+	local shooterPosition, v14 = matchView:shooterPosition(data.slot)
+	Sounds.play(
+		"RocketLaunch",
+		v12 and 0.9 or not (shooterPosition and v14) and 0.3 or matchView:volumeAt(shooterPosition, v14) * 0.6,
+		0.9 + math.random() * 0.2
+	)
+
+	for k, id in data.ids do
+		if v13 <= count then
+			self:dropOldestMissile(v12)
+		else
+			count += 1
+		end
+
+		local missiles = self.missiles
+		local v15 = {
 			slot = data.slot,
 			id = id,
 			launchAt = 0,
 			arriveAt = 0,
 			side = 0,
 			launched = false,
+			sounded = 0,
 			smokeAt = 0
 		}
-		local v13
+		local v16
 
 		if data.pair then
-			v13 = (k - 1) // 2
+			v16 = (k - 1) // 2
 		else
-			v13 = k - 1
+			v16 = k - 1
 		end
 
-		v12.launchAt = time + v13 * data.gap
-		v12.arriveAt = time + data.times[k]
-		v12.side = k % 2 == 0 and 1 or -1
-		table.insert(missiles, v12)
+		v15.launchAt = time + v16 * data.gap
+		v15.arriveAt = time + data.times[k]
+		v15.side = k % 2 == 0 and 1 or -1
+
+		v15.sounded = k == 1
+		table.insert(missiles, v15)
 	end
 end
 
@@ -542,12 +591,15 @@ function TitanViews:updateMissiles(p: number)
 				missile.dirX = v12 or 0
 				missile.dirY = v13 or -1
 				missile.visual = self.missilePool:acquire()
-				local v14 = missile.slot == matchView.slot
-				Sounds.play(
-					"RocketLaunch",
-					v14 and 0.9 or matchView:volumeAt(launchPoint, fromY) * 0.6,
-					0.9 + math.random() * 0.2
-				)
+
+				if not missile.sounded then
+					local v14 = missile.slot == matchView.slot
+					Sounds.play(
+						"RocketLaunch",
+						v14 and 0.9 or matchView:volumeAt(launchPoint, fromY) * 0.6,
+						0.9 + math.random() * 0.2
+					)
+				end
 
 				if v12 then
 					self:puff(launchPoint - v12 * 50, fromY - v13 * 50, 12, color8, 0.4)
@@ -1002,6 +1054,13 @@ function TitanViews:mech(data)
 	mech.hpShare = 1
 	mech.lowShare = data.low or mech.lowShare
 	mech.untilTime = time + data.drop + data.duration
+	local untilGear
+
+	if matchView.gearNow then
+		untilGear = matchView:gearNow() + data.drop + data.duration
+	end
+
+	mech.untilGear = untilGear
 	mech.art.Parent = matchView.view.layers.Effects
 	mech.art.ZIndex = 900000
 
@@ -1693,8 +1752,14 @@ function TitanViews:updateMechs(p: number, p2: number)
 				self:aimArms(mech, view, aim, p)
 				self:updateCockpit(mech, p2)
 				self:updateMechBar(mech, x, y, p, p2)
+				local v19
 
-				local v19 = mech.untilTime - p2
+				if mech.untilGear then
+					v19 = mech.untilGear - self.matchView:gearNow()
+				else
+					v19 = mech.untilTime - p2
+				end
+
 				local v20 = mech.hpShare < mech.lowShare
 
 				if v19 <= 3 or v20 then

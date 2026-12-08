@@ -89,6 +89,20 @@ local function promptFor(p: string)
 	return Enum.RsvpStatus.None
 end
 
+local function askable(data): boolean -- 2 equivalent calls inferred from this helper
+	if typeof(data) ~= "table" or not Onboarding.isEventId(data.Id) or data.HasStarted or data.HasEnded then
+		return false
+	end
+
+	local status = data.Status
+
+	if typeof(status) == "EnumItem" then
+		return status.Name == "Active"
+	end
+
+	return typeof(status) ~= "string" or status == "Active"
+end
+
 function EventRsvp.open()
 	local eventRsvp = Onboarding.eventRsvp
 	local v = eventRsvp.enabled
@@ -112,13 +126,9 @@ function EventRsvp.find(p, callback)
 	end
 
 	for _, v in result do
-		local id = v.Id
+		local id = askable(v) and v.Id -- inferred equivalent call
 
-		if not Onboarding.isEventId(id) then
-			continue
-		end
-
-		if v.HasStarted or v.HasEnded or p[id] or set[id] then
+		if not id or (p[id] or set[id]) then
 			continue
 		end
 
@@ -151,9 +161,9 @@ function EventRsvp.current()
 	end
 
 	for _, v in result do
-		local id = v.Id
+		local id = askable(v) and v.Id -- inferred equivalent call
 
-		if not Onboarding.isEventId(id) or (v.HasStarted or v.HasEnded) then
+		if not id then
 			continue
 		end
 

@@ -16,6 +16,7 @@ local Sounds = require(script.Parent.Parent.Sounds)
 local Store = require(ReplicatedStorage.Shared.Defs.Store)
 local Purchases = require(script.Parent.Parent.Purchases)
 local Gamepad = require(script.Parent.Parent.Gamepad)
+local InputMode = require(script.Parent.Parent.InputMode)
 local StoreCards = require(script.Parent.StoreCards)
 local Style = require(script.Parent.Style)
 local TopBar = require(script.Parent.TopBar)
@@ -25,6 +26,8 @@ local color = Style.color
 local font = Style.font
 local color2 = Color3.new(1, 1, 1)
 local vector2 = Vector2.new(1200, 720)
+
+local ButtonX = Enum.KeyCode.ButtonX
 
 local v = 820
 local v2 = 630
@@ -40,6 +43,22 @@ local color3 = Color3.fromRGB(6, 5, 12)
 local color4 = Color3.fromRGB(44, 46, 58)
 
 local color5 = Color3.fromRGB(172, 176, 192)
+
+local function xpNumbers(bar, textSize: number)
+	return Kit.label({
+		Name = "XpNumbers",
+		Size = UDim2.fromScale(1, 1),
+		FontFace = font.heavy,
+		TextSize = textSize,
+		Fit = math.floor(textSize * 0.65),
+		Outline = 2,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AutoLocalize = false,
+		ZIndex = 6,
+		Parent = bar
+	})
+end
 
 local fn
 
@@ -1258,7 +1277,7 @@ function MasteryTree:createFullHeader()
 	})
 
 	self.bar = Create("Frame", {
-		Size = UDim2.fromOffset(204, 20),
+		Size = UDim2.fromOffset(204, v8 and 32 or 26),
 		BackgroundColor3 = color.inset,
 		BorderSizePixel = 0,
 		LayoutOrder = 2,
@@ -1273,6 +1292,7 @@ function MasteryTree:createFullHeader()
 		Parent = self.bar
 	})
 
+	self.barNumbers = xpNumbers(self.bar, v8 and 23 or 17)
 	self.nextIcon = pointIcon({ -- inferred equivalent call
 		Size = UDim2.fromOffset(v8 and 29 or 22, v8 and 29 or 22),
 		LayoutOrder = 3,
@@ -1319,10 +1339,10 @@ function MasteryTree:fitHeaderRow()
 	local v20 = self.levelText.AbsoluteSize.X / scale + 12 + 204 + 12 + self.xpCard.AbsoluteSize.X / scale
 	local v21 = v20 + (not v18 and 0 or 12 + v19) <= shell.rowRoom
 
-	local v22 = math.floor(v21 and 204 or math.clamp(204 - (v20 - shell.rowRoom), 84, 204))
+	local v22 = math.floor(v21 and 204 or math.clamp(204 - (v20 - shell.rowRoom), 150, 204))
 
 	if self.bar.Size.X.Offset ~= v22 then
-		self.bar.Size = UDim2.fromOffset(v22, 20)
+		self.bar.Size = UDim2.fromOffset(v22, v8 and 32 or 26)
 	end
 
 	local visible = v21 and v18
@@ -1555,7 +1575,7 @@ function MasteryTree:createHeader()
 	})
 
 	local parent2 = Create("Frame", {
-		Size = UDim2.fromOffset(v8 and 260 or 220, 22),
+		Size = UDim2.fromOffset(v8 and 260 or 220, 26),
 		BackgroundTransparency = 1,
 		LayoutOrder = 3,
 		ZIndex = 3,
@@ -1578,6 +1598,7 @@ function MasteryTree:createHeader()
 		Parent = self.bar
 	})
 
+	self.barNumbers = xpNumbers(self.bar, v8 and 21 or 16)
 	self.nextIcon = pointIcon({ -- inferred equivalent call
 		Size = UDim2.fromOffset(v8 and 29 or 22, v8 and 29 or 22),
 		LayoutOrder = 4,
@@ -2639,6 +2660,14 @@ function MasteryTree:createPanel(parent)
 	end
 
 	self.learnButton.face.SelectionOrder = -5
+	Kit.keyBadge(nil, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 10, 0.5, 0),
+		Size = UDim2.fromOffset(v8 and 44 or 34, v8 and 44 or 34),
+		ZIndex = 9,
+		Parent = self.learnButton.face
+	}, ButtonX, true)
+
 	self.costChip = Create("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
@@ -2679,6 +2708,26 @@ end
 
 function MasteryTree:bindInput()
 	local connections = self.lobbyView.connections
+
+	table.insert(connections, {
+		Disconnect = InputMode.onPress(function(p, flag: boolean)
+			if not (flag and self:isOpen()) or p ~= ButtonX and p ~= Enum.KeyCode.ButtonR2 or self.picker then
+				return
+			end
+
+			local v17 = self.nodeViews and self.nodeViews[self.selected or ""]
+			local selectedObject = GuiService.SelectedObject
+
+			if not v17 or selectedObject ~= v17.button and selectedObject ~= self.learnButton.face then
+				return
+			end
+
+			if self.learnButton.root.Visible and self.learnButton.enabled ~= false then
+				Sounds.play("UIClick")
+				self:onLearn()
+			end
+		end)
+	})
 	local function inView(p): boolean
 		local absolutePosition = self.view.AbsolutePosition
 		local absoluteSize = self.view.AbsoluteSize
@@ -4343,10 +4392,12 @@ function MasteryTree:refreshPanel()
 
 	if summary.xpNext > 0 then
 		self.barFill.Size = UDim2.fromScale(math.clamp(summary.xpInLevel / summary.xpNext, 0, 1), 1)
+		self.barNumbers.Text = `{withCommas((math.floor(summary.xpInLevel)))} / {withCommas(summary.xpNext)} XP`
 		self.barText.Text = `+1 at Lv {summary.level + 1}`
 		self.nextIcon.Visible = true
 	else
 		self.barFill.Size = UDim2.fromScale(1, 1)
+		self.barNumbers.Text = ""
 		self.barText.Text = ""
 		self.nextIcon.Visible = false
 	end

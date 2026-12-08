@@ -53,6 +53,7 @@ local LowEnd = require(script.Parent.LowEnd)
 local Glow = require(script.Parent.Pixel.Glow)
 local PixelUi = require(script.Parent.UI.PixelUi)
 local Hud = require(script.Parent.UI.Hud)
+local TouchTap = require(script.Parent.UI.TouchTap)
 local Music = require(script.Parent.Music)
 local PixelArt = require(script.Parent.PixelArt)
 local PlayerList = require(script.Parent.UI.PlayerList)
@@ -76,6 +77,8 @@ local Wardrobe = require(script.Parent.UI.Wardrobe)
 local View = require(script.Parent.View)
 
 local Bullets = require(script.Bullets)
+local OtherFx = require(script.OtherFx)
+local HoldSkills = require(script.HoldSkills)
 local AirStrikeViews = require(script.AirStrikeViews)
 local AimAssist = require(script.AimAssist)
 local CardPicker = require(script.CardPicker)
@@ -378,6 +381,7 @@ function Match.new(data, handlers)
 	end
 
 	object.slot = data.slot
+	object.otherFx = OtherFx.new(data.slot)
 	object.thumbs = tonumber(data.thumbs) or 0
 	object.loadout = data.loadout
 	object.levels = data.levels
@@ -587,6 +591,32 @@ function Match.new(data, handlers)
 	object.localPlayer = LocalController.new(object, data.x, data.y)
 	object.placeMarker = object:createPlaceMarker()
 	object.playerList = PlayerList.new(object.connections)
+
+	local set2 = {}
+	local function tapLog(p: string, value: string?, p2: string)
+		local formatted = `{p}:{value or "?"}`
+
+		if not (set2[formatted] or object.destroyed) then
+			set2[formatted] = true
+			object:sendRequest("GuideLog", `Tap{p}:{value or "?"}:{p2}`)
+		end
+	end
+	TouchTap.setOnFill(function(value, p)
+		local formatted = `Fill:{value or "?"}`
+
+		if not (set2[formatted] or object.destroyed) then
+			set2[formatted] = true
+			object:sendRequest("GuideLog", `TapFill:{value or "?"}:{p}`)
+		end
+	end)
+	TouchTap.setOnSkip(function(value, p)
+		local formatted = `Skip:{value or "?"}`
+
+		if not (set2[formatted] or object.destroyed) then
+			set2[formatted] = true
+			object:sendRequest("GuideLog", `TapSkip:{value or "?"}:{p}`)
+		end
+	end)
 	object.hud = Hud.new(object, {
 		buyHealth = function()
 			object:buy("Health")
@@ -598,6 +628,10 @@ function Match.new(data, handlers)
 			object:useBoost()
 		end,
 		place = function(p: number)
+			if object.holdSkills and object.holdSkills:swallowTap(p) then
+				return
+			end
+
 			object:useGear(p)
 		end,
 		skipWave = function()
@@ -632,6 +666,8 @@ function Match.new(data, handlers)
 			object:useUlt(true)
 		end
 	})
+
+	object.holdSkills = HoldSkills.new(object, v13, v15)
 
 	table.insert(object.connections, Purchases.onPrice(function(p: string)
 		if p == "Revive" then
@@ -1487,9 +1523,48 @@ function Match:updateShelter(p: number, p2: number, p3: number)
 	return (bit32.band(p, (bit32.bnot(PlayerFlag.Sheltered))))
 end
 
-function Match:useGear(p: number, flag: boolean?)
+function Match:aimHasTarget(p: number, p2: number, p3, flag: boolean): boolean
+	local localPlayer = self.localPlayer
+
+	if not (localPlayer and p3.range and p3.radius) then
+		return true
+	end
+
+	local v18 = p - localPlayer.x
+	local v19 = p2 - localPlayer.y
+	local v20 = math.sqrt(v18 * v18 + v19 * v19)
+
+	if p3.range < v20 then
+		p = localPlayer.x + v18 / v20 * p3.range
+		p2 = localPlayer.y + v19 / v20 * p3.range
+	end
+
+	local enemies = self.enemies
+
+	for _, view in enemies.views do
+		local v21 = p3.radius + (view.radius or 0)
+		local v22 = view.x - p
+		local v23 = view.y - p2
+
+		if
+			v22 * v22 + v23 * v23 <= v21 * v21
+			and not enemies:isCharmed(view.id)
+			and (not flag or self.geometry:segmentClear(localPlayer.x, localPlayer.y, view.x, view.y))
+		then
+			return true
+		end
+	end
+
+	return false
+end
+
+function Match:useGear(p: number, flag: boolean?, flag2: boolean?)
 	if self.paused or self.jailedAt or self.boardedAt then
 		return
+	end
+
+	if not flag and self.holdSkills then
+		self.holdSkills:notePress(p)
 	end
 
 	local gear = Classes[self.class].gears[p]
@@ -1506,210 +1581,271 @@ function Match:useGear(p: number, flag: boolean?)
 	end
 
 	if self.tutorial and self.tutorial:blocks(p) then
-		self:tileResult(p, false)
-		return
-	end
-
-	local gearTimer = self.gearTimers[gear]
-	local v19
-
-	if v18.kind == "Decoy" and self.swapBackUntil ~= nil then
-		v19 = self.time < self.swapBackUntil
-	else
-		v19 = false
-	end
-
-	if gearTimer and self.time < gearTimer.readyAt and not v19 then
-		if not gearTimer.quiet then
-			Sounds.play("Denied")
+		if not flag2 then
 			self:tileResult(p, false)
 		end
-	elseif v18.charges and self:chargeState(gear) <= 0 then
-		Sounds.play("Denied")
-		self:tileResult(p, false)
-	elseif price and self.me.diamonds < price and not (self.me.downed or self:mayBeFree(gear) or v19) then
-		self.queuedUses[p] = nil
-		self:denyShort(p)
 	else
-		local useInterval = v18.useInterval
-			and ((self:gearDefFor(self.slot, gear) or v18).useInterval or v18.useInterval)
+		local gearTimer = self.gearTimers[gear]
+		local v19
 
-		if useInterval then
-			if self.time < (self.useReady[gear] or 0) then
-				self.queuedUses[p] = true
+		if v18.kind == "Decoy" and self.swapBackUntil ~= nil then
+			v19 = self.time < self.swapBackUntil
+		else
+			v19 = false
+		end
+
+		if gearTimer and self:gearNow() < gearTimer.readyAt and not v19 then
+			if not (gearTimer.quiet or flag2) then
+				Sounds.play("Denied")
+				self:tileResult(p, false)
+			end
+		elseif v18.charges and self:chargeState(gear) <= 0 then
+			if flag2 then
 				return
 			end
 
-			self.useReady[gear] = self.time + useInterval
-		end
+			Sounds.play("Denied")
+			self:tileResult(p, false)
+		elseif price and self.me.diamonds < price and not (self.me.downed or self:mayBeFree(gear) or v19) then
+			self.queuedUses[p] = nil
 
-		local v20 = nil
-		local v21 = nil
-		local kind = v18.kind
-		local v22
-
-		if kind == "Trap" then
-			v22 = self:gearDefFor(self.slot, gear)
-		end
-
-		local shockToss = v22 and v22.mastery and v22.mastery.shockToss
-		local v23 = v18.range or v18.length or shockToss and shockToss.range or kind == "Combo" and 200 or nil
-
-		if
-			shockToss
-			or kind == "Throw"
-			or kind == "Lock"
-			or kind == "Rail"
-			or kind == "Leap"
-			or kind == "Rockets"
-			or kind == "Charm"
-			or kind == "Decoy"
-			or kind == "Wave"
-			or kind == "Whirl"
-			or kind == "Combo"
-			or kind == "Ki"
-			or kind == "Orb"
-			or kind == "Wyrm"
-			or kind == "Glacier"
-		then
-			local localPlayer = self.localPlayer
-			local move, v24 = self.controls:getMove()
-			local assisted = self.controls:isAssisted()
-			local v25
-
-			if InputMode.isGamepad() then
-				v25 = InputMode.screenStick(Enum.KeyCode.Thumbstick2)
-			else
-				v25 = Vector2.zero
+			if not flag2 then
+				self:denyShort(p)
 			end
-
-			if kind == "Wyrm" and (assisted or InputMode.isGamepad()) and v25.Magnitude <= 0.35 then
-				v21 = localPlayer.y
-				local aimRise = v18.aimRise
-
-				if aimRise then
-					local _, v26 = AimAssist.cluster(
-						self,
-						localPlayer.x,
-						localPlayer.y,
-						aimRise + (v18.half or 55),
-						v18.half or 55
-					)
-
-					if v26 then
-						v21 = math.clamp(v26, localPlayer.y - aimRise, localPlayer.y + aimRise)
-					end
-				end
-
-				local v26 = (v18.half or 55) + 20
-				local range = v18.range or 640
-				local count = 0
-				local count2 = 0
-
-				for _, view in self.enemies.views do
-					local v27 = view.x - localPlayer.x
-
-					if not (math.abs(view.y - v21) <= v26 and math.abs(v27) <= range) then
-						continue
-					end
-
-					if v27 < 0 then
-						count += 1
-					else
-						count2 += 1
-					end
-				end
-
-				local v27
-
-				if count2 < count then
-					v27 = -1
-				elseif count < count2 then
-					v27 = 1
-				elseif math.cos(localPlayer.aim) < 0 then
-					v27 = -1
-				else
-					v27 = 1
-				end
-
-				v20 = localPlayer.x + v27 * 100
-			elseif assisted and (kind == "Leap" or kind == "Decoy") and (move ~= 0 or v24 ~= 0) then
-				v20 = localPlayer.x + move * v18.range
-				v21 = localPlayer.y + v24 * v18.range
-			elseif assisted and kind == "Decoy" and v25.Magnitude <= 0.35 then
-				v20 = localPlayer.x + math.cos(localPlayer.aim) * v18.range
-				v21 = localPlayer.y + math.sin(localPlayer.aim) * v18.range
-			elseif v25.Magnitude > 0.35 then
-				local v26 = (v23 or 400) * 0.6
-				v20 = localPlayer.x + v25.Unit.X * v26
-				v21 = localPlayer.y + v25.Unit.Y * v26
-
-				if kind == "Ki" then
-					local snapped = AimAssist.snap(
-						self,
-						localPlayer.x,
-						localPlayer.y,
-						math.atan2(v25.Unit.Y, v25.Unit.X),
-						{ range = v18.range }
-					)
-
-					if snapped then
-						v20 = snapped.x
-						v21 = snapped.y
-					end
-				end
-			elseif assisted then
-				if kind == "Rail" then
-					v23 = v18.range * 0.4
-				end
-
-				local v26
-
-				if kind == "Rail" then
-					v26 = v18.width * 4
-				elseif kind == "Lock" or kind == "Rockets" then
-					v26 = v18.radius
-				elseif kind == "Leap" then
-					v26 = v18.landRadius
-				elseif kind == "Charm" then
-					v26 = v18.burstRadius
-				elseif kind == "Wave" then
-					v26 = v18.width * 0.5
-				elseif kind == "Whirl" then
-					v26 = v18.radius
-				elseif kind == "Combo" then
-					v26 = 120
-				elseif kind == "Ki" then
-					v26 = v18.burstRadius
-				elseif kind == "Orb" then
-					v26 = 120
-				elseif kind == "Wyrm" then
-					v26 = v18.half
-				elseif kind == "Glacier" then
-					v26 = v18.radius
-				else
-					v26 = v18.fireRadius or v18.blastRadius
-				end
-
-				v20, v21 = AimAssist.cluster(self, localPlayer.x, localPlayer.y, v23, v26)
-
-				if kind == "Rail" and v21 then
-					v21 += Player.muzzleHeight
-				end
-			else
-				local mouseLocation = UserInputService:GetMouseLocation()
-				v20, v21 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
-			end
-		end
-
-		if v20 then
-			self:sendRequest("Place", { index = p, x = v20, y = v21 }, `Place:{p}`)
 		else
-			self:sendRequest("Place", p)
-		end
+			local useInterval = v18.useInterval
+				and ((self:gearDefFor(self.slot, gear) or v18).useInterval or v18.useInterval)
 
-		if v11[kind] then
-			self.dashHoldUntil = self.time + 0.5
+			if useInterval then
+				if v18.kind == "Leap" or not (self.time < (self.useReady[gear] or 0)) then
+					self.useReady[gear] = self.time + useInterval
+
+					if v18.kind == "Leap" then
+						local gearNow = self:gearNow()
+						local v20 = self.gearTimers[gear]
+
+						if not v20 then
+							v20 = {
+								readyAt = gearNow,
+								activeUntil = gearNow,
+								cooldown = useInterval,
+								duration = 0
+							}
+							self.gearTimers[gear] = v20
+						end
+
+						if gearNow + useInterval >= v20.readyAt then
+							v20.readyAt = gearNow + useInterval
+							v20.cooldown = useInterval
+						end
+
+						v20.quiet = true
+					end
+				else
+					if v18.kind ~= "Leap" and not flag2 then
+						self.queuedUses[p] = true
+					end
+
+					return
+				end
+			end
+
+			local v20 = nil
+			local v21 = nil
+			local kind = v18.kind
+			local v22
+
+			if kind == "Trap" then
+				v22 = self:gearDefFor(self.slot, gear)
+			end
+
+			local shockToss = v22 and v22.mastery and v22.mastery.shockToss
+			local v23 = v18.range or v18.length or shockToss and shockToss.range or kind == "Combo" and 200 or nil
+
+			if
+				shockToss
+				or kind == "Throw"
+				or kind == "Lock"
+				or kind == "Rail"
+				or kind == "Leap"
+				or kind == "Rockets"
+				or kind == "Charm"
+				or kind == "Decoy"
+				or kind == "Wave"
+				or kind == "Whirl"
+				or kind == "Combo"
+				or kind == "Ki"
+				or kind == "Orb"
+				or kind == "Wyrm"
+				or kind == "Glacier"
+			then
+				local localPlayer = self.localPlayer
+				local move, v24 = self.controls:getMove()
+				local assisted = self.controls:isAssisted()
+				local v25
+
+				if InputMode.isGamepad() then
+					v25 = InputMode.screenStick(Enum.KeyCode.Thumbstick2)
+				else
+					v25 = Vector2.zero
+				end
+
+				if kind == "Wyrm" and (assisted or InputMode.isGamepad()) and v25.Magnitude <= 0.35 then
+					v21 = localPlayer.y
+					local aimRise = v18.aimRise
+
+					if aimRise then
+						local _, v26 = AimAssist.cluster(
+							self,
+							localPlayer.x,
+							localPlayer.y,
+							aimRise + (v18.half or 55),
+							v18.half or 55
+						)
+
+						if v26 then
+							v21 = math.clamp(v26, localPlayer.y - aimRise, localPlayer.y + aimRise)
+						end
+					end
+
+					local v26 = (v18.half or 55) + 20
+					local range = v18.range or 640
+					local count = 0
+					local count2 = 0
+
+					for _, view in self.enemies.views do
+						local v27 = view.x - localPlayer.x
+
+						if not (math.abs(view.y - v21) <= v26 and math.abs(v27) <= range) then
+							continue
+						end
+
+						if v27 < 0 then
+							count += 1
+						else
+							count2 += 1
+						end
+					end
+
+					local v27
+
+					if count2 < count then
+						v27 = -1
+					elseif count < count2 then
+						v27 = 1
+					elseif math.cos(localPlayer.aim) < 0 then
+						v27 = -1
+					else
+						v27 = 1
+					end
+
+					v20 = localPlayer.x + v27 * 100
+				elseif assisted and (kind == "Leap" or kind == "Decoy") and (move ~= 0 or v24 ~= 0) then
+					v20 = localPlayer.x + move * v18.range
+					v21 = localPlayer.y + v24 * v18.range
+				elseif assisted and kind == "Decoy" and v25.Magnitude <= 0.35 then
+					v20 = localPlayer.x + math.cos(localPlayer.aim) * v18.range
+					v21 = localPlayer.y + math.sin(localPlayer.aim) * v18.range
+				elseif v25.Magnitude > 0.35 then
+					local v26 = (v23 or 400) * 0.6
+					v20 = localPlayer.x + v25.Unit.X * v26
+					v21 = localPlayer.y + v25.Unit.Y * v26
+
+					if kind == "Ki" then
+						local snapped = AimAssist.snap(
+							self,
+							localPlayer.x,
+							localPlayer.y,
+							math.atan2(v25.Unit.Y, v25.Unit.X),
+							{ range = v18.range }
+						)
+
+						if snapped then
+							v20 = snapped.x
+							v21 = snapped.y
+						end
+					end
+				elseif assisted then
+					if kind == "Rail" then
+						v23 = v18.range * 0.4
+					end
+
+					local v26
+
+					if kind == "Rail" then
+						v26 = v18.width * 4
+					elseif kind == "Lock" or kind == "Rockets" then
+						v26 = v18.radius
+					elseif kind == "Leap" then
+						v26 = v18.landRadius
+					elseif kind == "Charm" then
+						v26 = v18.burstRadius
+					elseif kind == "Wave" then
+						v26 = v18.width * 0.5
+					elseif kind == "Whirl" then
+						v26 = v18.radius
+					elseif kind == "Combo" then
+						v26 = 120
+					elseif kind == "Ki" then
+						v26 = v18.burstRadius
+					elseif kind == "Orb" then
+						v26 = 120
+					elseif kind == "Wyrm" then
+						v26 = v18.half
+					elseif kind == "Glacier" then
+						v26 = v18.radius
+					else
+						v26 = v18.fireRadius or v18.blastRadius
+					end
+
+					v20, v21 = AimAssist.cluster(self, localPlayer.x, localPlayer.y, v23, v26)
+
+					if kind == "Rail" and v21 then
+						v21 += Player.muzzleHeight
+					end
+				else
+					local mouseLocation = UserInputService:GetMouseLocation()
+					local screenToWorld, v26 = self.view:screenToWorld(mouseLocation.X, mouseLocation.Y)
+
+					if
+						(kind == "Rockets" or kind == "Lock")
+						and not self:aimHasTarget(screenToWorld, v26, v18, kind == "Lock")
+					then
+						v20, v21 = AimAssist.cluster(self, localPlayer.x, localPlayer.y, v18.range, v18.radius)
+
+						if not v20 then
+							v21 = v26
+							v20 = screenToWorld
+						end
+					else
+						v21 = v26
+						v20 = screenToWorld
+					end
+				end
+			end
+
+			if v20 then
+				self:sendRequest("Place", {
+					index = p,
+					x = v20,
+					y = v21,
+					hold = flag2 or nil
+				}, `Place:{p}`)
+			elseif flag2 then
+				self:sendRequest("Place", { index = p, hold = true }, `Place:{p}`)
+			else
+				self:sendRequest("Place", p)
+			end
+
+			if v11[kind] then
+				self.dashHoldUntil = self.time + 0.5
+			end
+
+			if self.holdSkills then
+				self.holdSkills:noteSent(p)
+			end
+
+			return true
 		end
 	end
 end
@@ -1755,6 +1891,7 @@ function Match:chargeState(p: string)
 end
 
 function Match:gearStatus()
+	local gearNow = self:gearNow()
 	local result = {}
 
 	for k, gear in Classes[self.class].gears do
@@ -1777,9 +1914,11 @@ function Match:gearStatus()
 			}
 		elseif v18.kind == "Whirl" then
 			local whirlCount = self.tideViews:whirlCount(self.slot)
+
 			result[k] = {
 				count = whirlCount,
-				price = Shop.gearPrice(v18, whirlCount)
+				price = Shop.gearPrice(v18, whirlCount),
+				holdCap = v18.maxActive
 			}
 		elseif v18.kind == "Abomination" then
 			local aboms = self.necro.mine.aboms
@@ -1837,13 +1976,28 @@ function Match:gearStatus()
 
 			result[k] = {
 				price = price,
-				active = not gearTimer and 0 or math.max(0, gearTimer.activeUntil - self.time),
-				cooldown = not gearTimer and 0 or math.max(0, gearTimer.readyAt - self.time)
+				active = not gearTimer and 0 or math.max(0, gearTimer.activeUntil - gearNow),
+				cooldown = not gearTimer and 0 or math.max(0, gearTimer.readyAt - gearNow)
 			}
 		end
 	end
 
 	return result
+end
+
+function Match:gearNow()
+	if (self.serverTimeAt or 0) <= 0 and (self.serverTime or 0) <= 0 then
+		return self.time
+	end
+
+	local gearClock = self.serverTime + math.clamp(self.time - self.serverTimeAt, 0, 0.1)
+
+	if self.gearClock and gearClock < self.gearClock then
+		return self.gearClock
+	end
+
+	self.gearClock = gearClock
+	return gearClock
 end
 
 function Match.summonCount(p, p2: string)
@@ -2317,9 +2471,10 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 		end
 	else
 		local volumeAt = self:volumeAt(p2, p3)
+		local otherFx = self.otherFx
 
 		if p == Snapshot.DRONE_GUN then
-			if self:shotOnScreen(p2, p3, p4, v5.range) then
+			if self:shotOnScreen(p2, p3, p4, v5.range) and otherFx:keep(lastShotSlot, "gear") then
 				self.bullets:spawn(p2, p3, p4, v5)
 				self.effects:muzzleFlash(p2, p3, p4, 7)
 			end
@@ -2334,7 +2489,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 			end
 
 			if v19 == "sentry" then
-				if self:shotOnScreen(p2, p3, p4, clone3.range) then
+				if self:shotOnScreen(p2, p3, p4, clone3.range) and otherFx:keep(lastShotSlot, "gear") then
 					self.bullets:spawn(p2, p3, p4, clone3)
 					self.effects:muzzleFlash(p2, p3, p4, 18)
 					self.effects:casing(p2 - math.cos(p4) * 20, p3 - math.sin(p4) * 20, p4)
@@ -2343,7 +2498,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 				Sounds.play("Minigun", volumeAt * 0.8)
 				Sounds.play("MinigunRattle", volumeAt)
 			else
-				if self:shotOnScreen(p2, p3, p4, clone2.range) then
+				if self:shotOnScreen(p2, p3, p4, clone2.range) and otherFx:keep(lastShotSlot, "gear") then
 					self.bullets:spawn(p2, p3, p4, clone2)
 					self.effects:muzzleFlash(p2, p3, p4, 12)
 				end
@@ -2357,7 +2512,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 		elseif p == Snapshot.TURRET_GUN then
 			local turretShot = self.structures:turretShot(p2, p3, p4)
 
-			if self:shotOnScreen(p2, p3, p4, v9.range) then
+			if self:shotOnScreen(p2, p3, p4, v9.range) and otherFx:keep(lastShotSlot, "gear") then
 				local v18 = turretShot and bit32.band(turretShot.look or 0, Snapshot.StructureLook.Piercing) ~= 0
 				local bullets = self.bullets
 				local v19 = if v18 then clone4 else v9
@@ -2371,7 +2526,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 			self.lastSplinterX = p2
 			self.lastSplinterY = p3
 
-			if self:shotOnScreen(p2, p3, p4, Guns.boneSplinter.range) then
+			if self:shotOnScreen(p2, p3, p4, Guns.boneSplinter.range) and otherFx:keep(lastShotSlot, "gun") then
 				if v18 then
 					self.effects:boneCrack(p2, p3)
 					Sounds.play("Break", volumeAt * 0.55, 1.75)
@@ -2389,7 +2544,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 				self.lastShatterY = p3
 				local shardReach = Guns.shardReach(iceShardLevel)
 
-				if self:shotOnScreen(p2, p3, p4, shardReach) then
+				if self:shotOnScreen(p2, p3, p4, shardReach) and otherFx:keep(lastShotSlot, "gun") then
 					if v19 then
 						self.winterGuns:shatterBurst(p2, p3 - v18)
 					end
@@ -2399,7 +2554,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 			elseif p == Snapshot.SHURIKEN_GUN then
 				local stormStar = self:stormStarOf(lastShotSlot)
 
-				if self:shotOnScreen(p2, p3, p4, stormStar.range) then
+				if self:shotOnScreen(p2, p3, p4, stormStar.range) and otherFx:keep(lastShotSlot, "gun") then
 					self.bullets:spawn(p2, p3, p4, stormStar, nil, nil, nil, nil, 20)
 				end
 			else
@@ -2439,10 +2594,16 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 				self.lastShotY = p3
 
 				if rangedGun.flame then
-					self.structures:flameShot(lastShotSlot, rangedGun)
+					if not OtherFx.off() then
+						self.structures:flameShot(lastShotSlot, rangedGun)
+					end
+
 					self.players:kick(lastShotSlot, v19.kick, rangedGun.interval)
 				elseif rangedGun.beam then
-					self.beams:hold(lastShotSlot, rangedGun)
+					if not OtherFx.off() then
+						self.beams:hold(lastShotSlot, rangedGun)
+					end
+
 					self.players:kick(lastShotSlot, v19.kick, rangedGun.interval)
 				else
 					local view = self.players:getView(lastShotSlot)
@@ -2467,7 +2628,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 						self.players:kick(lastShotSlot, v19.kick, rangedGun.interval, nil, rangedGun.gesture)
 					end
 
-					if self:shotOnScreen(p2, p3, p4, rangedGun.range) then
+					if self:shotOnScreen(p2, p3, p4, rangedGun.range) and otherFx:keep(lastShotSlot, "gun") then
 						local goldShot = self:goldShot(lastShotSlot, false)
 						local v22
 
@@ -2513,7 +2674,7 @@ function Match:shot(lastShotSlot: number, p: number, p2: number, p3: number, p4:
 							if view and not v21 then
 								self.effects:followFlash(v24, lastShotSlot, view.x, view.y)
 
-								if v19.casing ~= false then
+								if v19.casing ~= false and otherFx:extras(lastShotSlot) then
 									self.effects:casing(view.x + math.cos(p4) * 8, p3, p4, rangedGun)
 								end
 							end
@@ -3818,7 +3979,11 @@ function v18.Arc(object, data)
 		clone5[2] -= v22 - 14
 	end
 
-	object.effects:arc(clone5, look and v20[look])
+	local keep = object.otherFx:keep(data.slot, (data.tesla or data.fork) and "gear" or "gun")
+
+	if keep then
+		object.effects:arc(clone5, look and v20[look])
+	end
 
 	if data.fork then
 		return
@@ -3826,7 +3991,7 @@ function v18.Arc(object, data)
 
 	local fx = object.pixel and object.pixel.fx
 
-	if data.static and fx then
+	if data.static and fx and keep then
 		for i = 3, #clone5 - 1, 2 do
 			fx:play("fx_static", clone5[i], clone5[i + 1], { z = 6 })
 		end
@@ -5537,6 +5702,7 @@ end
 
 function v18:LastStand(p)
 	LowEnd.setScene(nil)
+	LowEnd.setPaused(true, "stand")
 	local v23 = not self.lastStand
 	self.lastStand = true
 	local count = 0
@@ -5568,6 +5734,7 @@ end
 
 function v18:LastStandEnd()
 	self.lastStand = false
+	LowEnd.setPaused(false, "stand")
 	self.results:hideWipe()
 	self.lookAfterAt = nil
 
@@ -5609,6 +5776,12 @@ function v18.Bought(object2, data)
 	else
 		object2.hud:toast(`Max HP +{Shop.healthStep}`, v.BUY_COLOR)
 		object2.effects:ring(x2, y, 40, Color3.fromRGB(110, 230, 120))
+	end
+end
+
+function v18.Restored(p, p2)
+	if typeof(p2) == "table" then
+		p.me.powerLevel = math.max(0, (math.floor(tonumber(p2.power) or 0)))
 	end
 end
 
@@ -5719,24 +5892,67 @@ function v18.DropGone(p, p2)
 end
 
 function v18.Denied(object2, p)
-	Sounds.play("Denied")
-	object2.hud:toast(p.reason, v.DENY_COLOR)
+	local v25
+
+	if object2.holdSkills == nil then
+		v25 = false
+	else
+		v25 = object2.holdSkills:muted(p.item, p.reason)
+	end
+
+	if not v25 then
+		Sounds.play("Denied")
+		object2.hud:toast(p.reason, v.DENY_COLOR)
+	end
 
 	if p.item ~= nil then
-		object2:serverTileResult(p.item, false)
+		if not v25 then
+			object2:serverTileResult(p.item, false)
+		end
+
+		local v26
+
+		if typeof(p.item) == "number" then
+			v26 = object2.class and Classes[object2.class] and Classes[object2.class].gears[p.item]
+		else
+			v26 = false
+		end
+
+		local v27 = v26 and Gear[v26]
+
+		if v27 and v27.kind == "Leap" then
+			local gearTimer = object2.gearTimers[v26]
+
+			if gearTimer and gearTimer.quiet then
+				gearTimer.readyAt = object2:gearNow()
+			end
+
+			object2.useReady[v26] = nil
+		end
 	end
+end
+
+function v18.Removed(object2, p)
+	if typeof(p.x) ~= "number" or typeof(p.y) ~= "number" then
+		return
+	end
+
+	Sounds.play("Place", object2:volumeAt(p.x, p.y), 0.8)
+	object2.effects:gibs(p.x, p.y, { v.PLACE_DUST }, 6, 0.8)
 end
 
 function v18.Placed(object2, data)
 	local v25 = Gear[data.gear]
 
 	if v25 and v25.kind == "Bunker" then
-		return
+		if data.quiet and typeof(data.x) == "number" and typeof(data.y) == "number" then
+			object2.structures:markQuietLand(data.x, data.y)
+		end
+	else
+		local volumeAt = object2:volumeAt(data.x, data.y)
+		Sounds.play(v25 and v25.kind == "Wall" and "Place" or "PlaceMetal", volumeAt)
+		object2.effects:gibs(data.x, data.y, { v.PLACE_DUST }, 5, 0.8)
 	end
-
-	local volumeAt = object2:volumeAt(data.x, data.y)
-	Sounds.play(v25 and v25.kind == "Wall" and "Place" or "PlaceMetal", volumeAt)
-	object2.effects:gibs(data.x, data.y, { v.PLACE_DUST }, 5, 0.8)
 end
 
 function v18.GearUsed(object2, data)
@@ -5744,6 +5960,10 @@ function v18.GearUsed(object2, data)
 
 	if index then
 		object2:serverTileResult(index, true)
+
+		if object2.holdSkills then
+			object2.holdSkills:onUsed(index)
+		end
 	end
 
 	if data.charges then
@@ -5778,33 +5998,35 @@ function v18.GearUsed(object2, data)
 	end
 
 	if data.cooldown or data.duration then
+		local gearNow = object2:gearNow()
 		object2.gearTimers[data.gear] = {
-			readyAt = object2.time + (data.cooldown or 0),
-			activeUntil = object2.time + (data.duration or 0),
+			readyAt = gearNow + (data.cooldown or 0),
+			activeUntil = gearNow + (data.duration or 0),
 			cooldown = data.cooldown or 0,
 			duration = data.duration or 0
 		}
 	end
 end
 
-function v18.GearReady(p, data)
-	local v25 = p.gearTimers[data.gear]
+function v18.GearReady(object2, data)
+	local v25 = object2.gearTimers[data.gear]
+	local gearNow = object2:gearNow()
 
 	if v25 or not data.cooldown then
 		if v25 and data.cooldown then
 			v25.cooldown = data.cooldown
 		end
 	else
-		v25 = { readyAt = p.time, activeUntil = p.time, cooldown = data.cooldown, duration = 0 }
-		p.gearTimers[data.gear] = v25
+		v25 = { readyAt = gearNow, activeUntil = gearNow, cooldown = data.cooldown, duration = 0 }
+		object2.gearTimers[data.gear] = v25
 	end
 
 	if v25 then
-		v25.readyAt = p.time + (data.readyIn or 0)
+		v25.readyAt = gearNow + (data.readyIn or 0)
 		v25.quiet = data.quiet == true
 
 		if data.ended then
-			v25.activeUntil = math.min(v25.activeUntil, p.time)
+			v25.activeUntil = math.min(v25.activeUntil, gearNow)
 		end
 	end
 end
@@ -6171,24 +6393,24 @@ function v18.Overclock(object2, data)
 	end
 end
 
-function v18.GearExtend(data, data2)
-	if data2.slot == data.slot then
-		local gearTimer = data.gearTimers[data2.gear]
+function v18.GearExtend(object2, data)
+	if data.slot == object2.slot then
+		local gearTimer = object2.gearTimers[data.gear]
 
 		if gearTimer then
-			gearTimer.activeUntil = data.time + data2.duration
-			gearTimer.duration = math.max(gearTimer.duration, data2.duration)
+			gearTimer.activeUntil = object2:gearNow() + data.duration
+			gearTimer.duration = math.max(gearTimer.duration, data.duration)
 		end
 
-		if data.buffStats[data2.gear] then
-			data.buffStats[data2.gear] = data.time + data2.duration
+		if object2.buffStats[data.gear] then
+			object2.buffStats[data.gear] = object2.time + data.duration
 		end
 	end
 
-	local followRing = data.followRings[data2.slot]
+	local followRing = object2.followRings[data.slot]
 
 	if followRing then
-		followRing.untilTime = data.time + data2.duration
+		followRing.untilTime = object2.time + data.duration
 	end
 end
 
@@ -6397,6 +6619,7 @@ function Match:queueLateBanner(callback)
 end
 
 function v18:GameOver(p)
+	LowEnd.setPaused(false, "stand")
 	self.soloPause:release()
 	LowEnd.setScene(nil)
 	self.over = true
@@ -6410,6 +6633,7 @@ function v18:GameOver(p)
 	end
 
 	self.results:show(p, self.slot)
+	self:resultShown(p)
 	self:queueLookAfter()
 	self:runEndSting()
 end
@@ -6438,6 +6662,18 @@ function v18:LeftResults(data)
 		squad = squad,
 		lobbyOnly = data.lobbyOnly == true or data.raid ~= nil or self.rescue ~= nil or self.lobbyOnly
 	})
+
+	self:resultShown(data)
+end
+
+function Match:resultShown(p)
+	if RunService:IsStudio() and workspace:GetAttribute("DevNoResultShown") == true then
+		return
+	end
+
+	if typeof(p.card) == "string" then
+		pcall(self.request.FireServer, self.request, "ResultShown", p.card)
+	end
 end
 
 function v18.TeammateLeft(p, p2)
@@ -6747,6 +6983,14 @@ function Match:update(p: number)
 		v29 = v26
 	end
 
+	if isStudio then
+		local devClockDrag = workspace:GetAttribute("DevClockDrag")
+
+		if typeof(devClockDrag) == "number" and devClockDrag >= 0 and devClockDrag < 1 then
+			v27 *= devClockDrag
+		end
+	end
+
 	local v30
 
 	if self.slowUntil and os.clock() < self.slowUntil then
@@ -6800,6 +7044,7 @@ function Match:update(p: number)
 	end
 
 	self.localPlayer:update(v27, self.me)
+	self.holdSkills:update()
 
 	for k in self.queuedUses do
 		local gear = Classes[self.class].gears[k]
@@ -7122,9 +7367,11 @@ function Match:toggleSettings()
 end
 
 function Match:destroy()
+	LowEnd.setPaused(false, "stand")
 	self.gone = true
 	self.gunLoops:destroy()
 	self.soloPause:destroy()
+	self.holdSkills:destroy()
 	LowEnd.setScene(nil)
 
 	if self.warpMusic then

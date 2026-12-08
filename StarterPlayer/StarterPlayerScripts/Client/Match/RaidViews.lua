@@ -2603,7 +2603,7 @@ function RaidViews:onBreak(data)
 	play("KrakenRoar", "Abomination", 1, 0.55) -- inferred equivalent call
 	self:breakWarning(side, v15, v16, raidDeck, delay)
 	task.delay(delay, function()
-		if self.dead then
+		if self.dead or self.cleared then
 			return
 		end
 

@@ -902,6 +902,20 @@ Looks.PIXEL_ITEMS = {
 		colorGroup = "maid",
 		description = "A maid ribbon with white lace. Sold by the Mystery Merchant."
 	},
+	hat_towercrown = {
+		category = "hat",
+		name = "Tower Crown",
+		order = 114,
+		nameLift = 0,
+		description = "A tiny crown for the Gift Tower Top 10."
+	},
+	hat_towercrown_gold = {
+		category = "hat",
+		name = "Gold Tower Crown",
+		order = 113.9,
+		nameLift = 0,
+		description = "A tiny gold crown for the Gift Tower Top 3."
+	},
 	boots_santa = {
 		category = "boots",
 		name = "Santa Boots",
@@ -986,7 +1000,20 @@ for k, v5 in Looks.HAT_RECOLOR do
 	end
 end
 
-Looks.HAT_HIDE_HAIR = {}
+Looks.HAT_HIDE_HAIR = {
+	hat_towercrown = {
+		["*"] = { "ahoge" },
+		hair_spiky = {},
+		hair_halfup = {},
+		hair_twintails = {}
+	},
+	hat_towercrown_gold = {
+		["*"] = { "ahoge" },
+		hair_spiky = {},
+		hair_halfup = {},
+		hair_twintails = {}
+	}
+}
 
 function Looks.hiddenHair(value, value2)
 	local v5
@@ -1100,6 +1127,12 @@ Looks.EXTRAS = {
 		order = 5.5,
 		description = "Little white wings. Sold by the Mystery Merchant."
 	},
+	wings_ice_crystal = {
+		category = "extra",
+		name = "Ice Crystal Wings",
+		order = 5.7,
+		description = "Glittering wings of ice. Reach step 200 in the Gift Tower (Hard)."
+	},
 	cape_crescent = {
 		category = "cape",
 		palette = "set",
@@ -1120,6 +1153,12 @@ Looks.EXTRAS = {
 		name = "Sparkles",
 		order = 1,
 		description = "Tiny stars twinkle around you."
+	},
+	fx_blizzard = {
+		category = "effect",
+		name = "Blizzard",
+		order = 9,
+		description = "Snowflakes drift softly around you. Reach step 400 in the Gift Tower (Hard)."
 	},
 	fx_hearts = {
 		category = "effect",

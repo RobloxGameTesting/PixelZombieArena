@@ -548,28 +548,59 @@ local function createRow(parent, data, k: number, flag: boolean)
 		Kit.icon(v8.icon, { Size = UDim2.fromOffset(24, 24), LayoutOrder = 2, Parent = parent2 })
 	end
 
-	local bestWave = data.bestWave or 0
+	local v12
 
-	if bestWave > 0 then
-		Kit.label({
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12 - v3, 0.5, 0),
-			Size = UDim2.fromOffset(52, v),
-			FontFace = Style.font.display,
-			Text = tostring(bestWave),
-			TextSize = 20,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Outline = 1.5,
-			Parent = row
-		})
-
-		Kit.icon("trophy", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -68 - v3, 0.5, 0),
-			Size = UDim2.fromOffset(22, 22),
-			Parent = row
-		})
+	if data.nameHard == true then
+		v12 = (data.hardWave or 0) > 0
+	else
+		v12 = false
 	end
+
+	local v13
+
+	if v12 then
+		v13 = data.hardWave
+	else
+		v13 = data.bestWave or 0
+	end
+
+	if not (v13 > 0) then
+		return row
+	end
+
+	local label2 = Kit.label
+	local v14 = {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12 - v3, 0.5, 0),
+		Size = UDim2.fromOffset(52, v),
+		FontFace = Style.font.display,
+		Text = tostring(v13),
+		TextSize = 20,
+		TextColor3 = 0,
+		TextXAlignment = 0,
+		Outline = 1.5,
+		Parent = 0
+	}
+	local textColor2
+
+	if v12 then
+		textColor2 = Color3.fromRGB(255, 150, 140)
+	end
+
+	v14.TextColor3 = textColor2
+	v14.TextXAlignment = Enum.TextXAlignment.Right
+
+	v14.Parent = row
+	label2(v14)
+
+	local icon = Kit.icon("trophy", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -68 - v3, 0.5, 0),
+		Size = UDim2.fromOffset(22, 22),
+		Parent = row
+	})
+
+	Kit.setTrophy(icon, v12)
 
 	return row
 end

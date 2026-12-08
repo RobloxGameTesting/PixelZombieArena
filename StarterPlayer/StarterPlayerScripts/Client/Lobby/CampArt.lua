@@ -19,7 +19,7 @@ local Style = require(script.Parent.Parent.UI.Style)
 local box = Shapes.box
 local circle = Shapes.circle
 
-local function rgb(p: number, p2: number, p3: number) -- 107 equivalent calls inferred from this helper
+local function rgb(p: number, p2: number, p3: number) -- 115 equivalent calls inferred from this helper
 	return Color3.fromRGB(p, p2, p3)
 end
 
@@ -577,6 +577,17 @@ local v4 = {
 		trim = rgb(255, 196, 64), -- inferred equivalent call
 		color = rgb(240, 248, 255) -- inferred equivalent call
 	},
+	ClanHall = {
+		text = "CLAN",
+		icon = "shield",
+		plate = rgb(36, 52, 92), -- inferred equivalent call
+		trim = rgb(150, 196, 255), -- inferred equivalent call
+		color = rgb(240, 248, 255), -- inferred equivalent call
+		band = {
+			text = "COMING SOON",
+			rect = { 12, 59, 55, 68 }
+		}
+	},
 	PetDen = {
 		text = "PETS",
 		icon = "emoteLove",
@@ -614,7 +625,13 @@ local v5 = {
 		door = rgb(96, 62, 40), -- inferred equivalent call
 		roofShare = 0.38
 	},
-	RaidBoard = { wall = rgb(74, 96, 134), roof = rgb(36, 52, 92), roofShare = 0.25, signY = -34 } -- inferred equivalent call
+	RaidBoard = { wall = rgb(74, 96, 134), roof = rgb(36, 52, 92), roofShare = 0.25, signY = -34 }, -- inferred equivalent call
+	ClanHall = {
+		wall = rgb(118, 124, 136), -- inferred equivalent call
+		roof = rgb(58, 92, 158), -- inferred equivalent call
+		door = rgb(70, 74, 86), -- inferred equivalent call
+		roofShare = 0.3
+	}
 }
 local textColor = rgb(255, 32, 32) -- inferred equivalent call
 
@@ -628,7 +645,7 @@ local textColor2 = rgb(255, 236, 150) -- inferred equivalent call
 local color2 = rgb(40, 28, 22) -- inferred equivalent call
 local flag = false
 local v6 = {}
-local function refitWhenFontLoads(label) -- 1 equivalent call inferred from this helper
+local function refitWhenFontLoads(label) -- 2 equivalent calls inferred from this helper
 	if flag then
 		return
 	end
@@ -692,90 +709,133 @@ local function signText(parent, text2: string, p: number, p2: number, p3: number
 	refitWhenFontLoads(label) -- inferred equivalent call
 end
 
-local function placeholder(parent, data)
-	local v7 = v5[data.kind]
-	local w = data.w
-	local h = data.h
-	local v8 = h * v7.roofShare
-	obox(parent, -w / 2, -h, w / 2, 0, v7.wall, 1) -- inferred equivalent call
-	obox(parent, -w / 2, -h, w / 2, -h + v8, v7.roof, 2) -- inferred equivalent call
+local v7 = rgb(255, 200, 40) -- inferred equivalent call
+local textColor3 = rgb(28, 24, 34) -- inferred equivalent call
 
-	if v7.door then
-		local v9 = math.min(44, w * 0.24)
-		local v10 = math.min(58, h * 0.4)
-		obox(parent, -v9 / 2, -v10, v9 / 2, 0, v7.door, 3) -- inferred equivalent call
+local function bandText(parent, text2: string, p: number, p2: number, p3: number, p4: number, p5: number)
+	box(parent, p, p2, p3, p4, textColor3, { z = 13 })
+	box(parent, p + p5, p2 + p5, p3 - p5, p4 - p5, v7, { z = 14 })
+	local v8 = p4 - p2 - p5 * 2
+	local label = Kit.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(p3 - p - p5 * 4, (math.max(v8, (math.floor)(v8 * 1.05) + 2))),
+		FontFace = font,
+		Text = text2,
+		TextSize = (math.floor)(v8 * 1.05),
+		TextColor3 = textColor3,
+		Fit = 6,
+		ZIndex = 15,
+		Parent = parent
+	})
+
+	local midpoint = (p + p3) / 2
+	local midpoint2 = (p2 + p4) / 2
+	local function place() -- 1 equivalent call inferred from this helper
+		local textSize = label.TextSize
+		label.Position = UDim2.fromOffset(midpoint + textSize * 0.05, midpoint2 + textSize * -0.095)
 	end
 
-	local top = -h + (v7.signY or v8 + 4)
+	place() -- inferred equivalent call
+	label:GetPropertyChangedSignal("TextSize"):Connect(place)
+	refitWhenFontLoads(label) -- inferred equivalent call
+end
+
+local function placeholder(parent, data)
+	local v8 = v5[data.kind]
+	local w = data.w
+	local h = data.h
+	local v9 = h * v8.roofShare
+	obox(parent, -w / 2, -h, w / 2, 0, v8.wall, 1) -- inferred equivalent call
+	obox(parent, -w / 2, -h, w / 2, -h + v9, v8.roof, 2) -- inferred equivalent call
+
+	if v8.door then
+		local v10 = math.min(44, w * 0.24)
+		local v11 = math.min(58, h * 0.4)
+		obox(parent, -v10 / 2, -v11, v10 / 2, 0, v8.door, 3) -- inferred equivalent call
+	end
+
+	local top = -h + (v8.signY or v9 + 4)
 	sign(parent, { sign = v4[data.kind] }, { top = top, height = 26, width = 0 })
+	local band = v4[data.kind].band
+
+	if band then
+		bandText(parent, band.text, -50, -42, 50, -22, 2)
+	end
 end
 
 local function a7Shop(p, data)
 	local pixel = p.pixel
-	local v7 = data.y + data.h / 2
-	local v8
+	local v8 = data.y + data.h / 2
+	local v9
 
 	if pixel then
-		v8 = pixel:object(p.layers.Players, data.x, v7, Shapes.depth(v7))
+		v9 = pixel:object(p.layers.Players, data.x, v8, Shapes.depth(v8))
 	else
-		v8 = object(p, data.x, v7) -- inferred equivalent call
+		v9 = object(p, data.x, v8) -- inferred equivalent call
 	end
 
 	local sprite = data.sprite or `camp_{data.kind}`
 
 	if pixel and fitsSprite(pixel, sprite, data) then -- inferred equivalent call
-		local v9 = pixel:get(sprite)
-		pixel:sprite(v8, sprite, 1)
-		local points = v9.points or {}
+		local v10 = pixel:get(sprite)
+		pixel:sprite(v9, sprite, 1)
+		local points = v10.points or {}
 
 		if points.sign then
-			local rect, v10, v11, v12 = pixel:rect(sprite, points.sign)
-			signText(v8, v4[data.kind].text, rect, v10, v11, v12)
+			local rect, v11, v12, v13 = pixel:rect(sprite, points.sign)
+			signText(v9, v4[data.kind].text, rect, v11, v12, v13)
 		end
 
-		local _, v10 = pixel:at(sprite, 0, 0)
-		local v11
+		local band = v4[data.kind].band
+
+		if band then
+			local rect, v11, v12, v13 = pixel:rect(sprite, band.rect)
+			bandText(v9, band.text, rect, v11, v12, v13, pixel.unit)
+		end
+
+		local _, v11 = pixel:at(sprite, 0, 0)
+		local v12
 
 		if points.mark then
-			local v12
-			v12, v11 = pixel:at(sprite, points.mark[1], points.mark[2])
+			local v13
+			v13, v12 = pixel:at(sprite, points.mark[1], points.mark[2])
 		else
-			v11 = v10 - 8
+			v12 = v11 - 8
 		end
 
-		return v8, v11
+		return v9, v12
 	end
 
-	placeholder(v8, data)
-	return v8, -data.h - 8
+	placeholder(v9, data)
+	return v9, -data.h - 8
 end
 
 local function hallSteps(p, data)
 	local x = data.x
-	local v7 = data.y + data.h / 2
+	local v8 = data.y + data.h / 2
 	local pixel = p.pixel
 
 	if pixel and pixel:get("camp_HallSteps") then
-		pixel:place(p.layers.Decals, "camp_HallSteps", x, v7, 30)
+		pixel:place(p.layers.Decals, "camp_HallSteps", x, v8, 30)
 		return
 	end
 
 	local decals = p.layers.Decals
-	local v8 = { z = 30, stroke = outline, strokeThickness = line }
-	Shapes.rect(decals, x, v7 + 15.5, 106, 31, v.stoneFloor, v8)
+	local v9 = { z = 30, stroke = outline, strokeThickness = line }
+	Shapes.rect(decals, x, v8 + 15.5, 106, 31, v.stoneFloor, v9)
 
 	for i = 1, 2 do
-		Shapes.rect(decals, x, v7 + i * 31 / 3, 102, 2, v.stoneJoint, { z = 31 })
+		Shapes.rect(decals, x, v8 + i * 31 / 3, 102, 2, v.stoneJoint, { z = 31 })
 	end
 
-	for _, v9 in { -1, 1 } do
-		Shapes.rect(decals, x + v9 * 62, v7 + 15.5 - 2, 18, 27, v.stoneJoint, v8)
+	for _, v10 in { -1, 1 } do
+		Shapes.rect(decals, x + v10 * 62, v8 + 15.5 - 2, 18, 27, v.stoneJoint, v9)
 	end
 end
 
 for k in v5 do
 	CampArt.PROPS[k] = function(p, p2)
-		local parent, v7 = a7Shop(p, p2)
+		local parent, v8 = a7Shop(p, p2)
 
 		if k == "ClassHall" then
 			hallSteps(p, p2)
@@ -784,7 +844,7 @@ for k in v5 do
 		if k == "QuestBoard" then
 			p.questMark = Kit.label({
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromOffset(0, v7),
+				Position = UDim2.fromOffset(0, v8),
 				Size = UDim2.fromOffset(36, 48),
 				FontFace = Style.font.display,
 				TextSize = 46,
@@ -816,8 +876,8 @@ function CampArt.PROPS.Campfire(object2, data)
 	local pixel = object2.pixel
 
 	if pixel then
-		local v7 = data.y + data.h / 2
-		local object3 = pixel:object(object2.layers.Players, data.x, data.y, Shapes.depth(v7))
+		local v8 = data.y + data.h / 2
+		local object3 = pixel:object(object2.layers.Players, data.x, data.y, Shapes.depth(v8))
 		pixel:sprite(object3, "camp_Campfire", 1)
 		local flame = pixel:fire(object3, "camp_Campfire")
 
@@ -834,35 +894,35 @@ function CampArt.PROPS.Campfire(object2, data)
 	else
 		local x = data.x
 		local y = data.y
-		local v7 = object(object2, x, y + data.h / 2) -- inferred equivalent call
-		local v8 = -data.h / 2
+		local v8 = object(object2, x, y + data.h / 2) -- inferred equivalent call
+		local v9 = -data.h / 2
 		local campfire = v3.Campfire
-		local v9, v10 = spriteSize(campfire) -- inferred equivalent call
-		local campSprite_2 = campSprite(v7, campfire, v9, v10, 1)
-		campSprite_2.Position = UDim2.fromOffset(0, v8)
+		local v10, v11 = spriteSize(campfire) -- inferred equivalent call
+		local campSprite_2 = campSprite(v8, campfire, v10, v11, 1)
+		campSprite_2.Position = UDim2.fromOffset(0, v9)
 		local tongues = {}
 
-		for _, v11 in {
+		for _, v12 in {
 			{
 				0,
-				v8 - 2,
+				v9 - 2,
 				26,
 				44
 			},
 			{
 				-10,
-				v8 + 1,
+				v9 + 1,
 				18,
 				28
 			},
 			{
 				10,
-				v8 + 2,
+				v9 + 2,
 				18,
 				30
 			}
 		} do
-			table.insert(tongues, Flames.tongue(v7, v11[1], v11[2], v11[3], v11[4], 8))
+			table.insert(tongues, Flames.tongue(v8, v12[1], v12[2], v12[3], v12[4], 8))
 		end
 
 		object2:addFire({
@@ -893,15 +953,15 @@ function CampArt.PROPS.Bench(p, data)
 		local w = data.w
 		local h = data.h
 		groundShadow(p, data.x, data.y, w, h, 0.6) -- inferred equivalent call
-		local v7
+		local v8
 
 		if data.under then
-			v7 = underObject(p, data.x, data.y + h / 2) -- inferred equivalent call
+			v8 = underObject(p, data.x, data.y + h / 2) -- inferred equivalent call
 		else
-			v7 = object(p, data.x, data.y + h / 2) -- inferred equivalent call
+			v8 = object(p, data.x, data.y + h / 2) -- inferred equivalent call
 		end
 
-		local campSprite_2 = campSprite(v7, v3.Bench, w, h + 9, 1)
+		local campSprite_2 = campSprite(v8, v3.Bench, w, h + 9, 1)
 		campSprite_2.Position = UDim2.fromOffset(0, 4)
 	end
 end
@@ -941,11 +1001,11 @@ function CampArt.PROPS.Crates(p, data)
 	end
 
 	local crates = v3.Crates
-	local v7, v8 = spriteSize(crates) -- inferred equivalent call
-	campSprite(object(p, data.x, data.y + data.h / 2), crates, v7, v8, 1) -- inferred equivalent call
+	local v8, v9 = spriteSize(crates) -- inferred equivalent call
+	campSprite(object(p, data.x, data.y + data.h / 2), crates, v8, v9, 1) -- inferred equivalent call
 end
 
-local v7 = rgb(62, 92, 146) -- inferred equivalent call
+local v8 = rgb(62, 92, 146) -- inferred equivalent call
 
 function CampArt.PROPS.ClassHallFlag(p, data)
 	local pixel = p.pixel
@@ -955,18 +1015,18 @@ function CampArt.PROPS.ClassHallFlag(p, data)
 		return
 	end
 
-	local v8 = object(p, data.x, data.y + data.h / 2) -- inferred equivalent call
-	obox(v8, -3, -116, 3, 0, v.railPost, 1) -- inferred equivalent call
-	local v9 = data.mirror and -1 or 1
-	obox(v8, v9 > 0 and 3 or -27, -110, v9 > 0 and 27 or -3, -54, v7, 2) -- inferred equivalent call
+	local v9 = object(p, data.x, data.y + data.h / 2) -- inferred equivalent call
+	obox(v9, -3, -116, 3, 0, v.railPost, 1) -- inferred equivalent call
+	local v10 = data.mirror and -1 or 1
+	obox(v9, v10 > 0 and 3 or -27, -110, v10 > 0 and 27 or -3, -54, v8, 2) -- inferred equivalent call
 end
 
-local v8 = rgb(98, 104, 110) -- inferred equivalent call
-local v9 = rgb(60, 64, 70) -- inferred equivalent call
+local v9 = rgb(98, 104, 110) -- inferred equivalent call
+local v10 = rgb(60, 64, 70) -- inferred equivalent call
 
 function CampArt.PROPS.ClassHallTurret(p, data)
 	local pixel = p.pixel
-	local v10 = data.y + data.h / 2
+	local v11 = data.y + data.h / 2
 
 	if pixel and pixel:get("camp_HallTurret") then
 		pixel:standing(data, "camp_HallTurret", { flipped = data.mirror })
@@ -976,30 +1036,30 @@ function CampArt.PROPS.ClassHallTurret(p, data)
 	local structTurretHead = pixel and pixel:get("struct_Turret_head")
 
 	if structTurretHead and pixel:get("struct_Turret_base") then
-		local object2 = pixel:object(p.layers.Players, data.x, v10, Shapes.depth(v10))
+		local object2 = pixel:object(p.layers.Players, data.x, v11, Shapes.depth(v11))
 		pixel:sprite(object2, "struct_Turret_base", 1)
 		local directions = structTurretHead.directions or #structTurretHead.frames
 		local sprite = pixel:sprite(object2, "struct_Turret_head", 2, false, 0, -10)
-		local v11 = math.round(0.375 * directions) % directions + 1
-		pixel.sprites:apply(sprite, structTurretHead, v11, false, 1, 0, -10)
+		local v12 = math.round(0.375 * directions) % directions + 1
+		pixel.sprites:apply(sprite, structTurretHead, v12, false, 1, 0, -10)
 	else
-		local v11 = object(p, data.x, v10) -- inferred equivalent call
-		obox(v11, -14, -12, 14, 0, v9, 1) -- inferred equivalent call
-		obox(v11, -22, -26, -6, -20, v9, 2) -- inferred equivalent call
-		circle(v11, 0, -24, 22, 18, v8, { z = 3, stroke = outline, strokeThickness = line })
+		local v12 = object(p, data.x, v11) -- inferred equivalent call
+		obox(v12, -14, -12, 14, 0, v10, 1) -- inferred equivalent call
+		obox(v12, -22, -26, -6, -20, v10, 2) -- inferred equivalent call
+		circle(v12, 0, -24, 22, 18, v9, { z = 3, stroke = outline, strokeThickness = line })
 	end
 end
 
-local v10 = rgb(70, 48, 30) -- inferred equivalent call
+local v11 = rgb(70, 48, 30) -- inferred equivalent call
 
 function CampArt.DECOR.RangeSign(p, p2)
 	local pixel = p.pixel
-	local v11
+	local v12
 
 	if pixel then
-		v11 = pixel:object(p.layers.Players, p2.x, p2.y, Shapes.depth(p2.y))
+		v12 = pixel:object(p.layers.Players, p2.x, p2.y, Shapes.depth(p2.y))
 	else
-		v11 = object(p, p2.x, p2.y) -- inferred equivalent call
+		v12 = object(p, p2.x, p2.y) -- inferred equivalent call
 	end
 
 	local campRangeSign = pixel and pixel:get("camp_RangeSign")
@@ -1007,51 +1067,51 @@ function CampArt.DECOR.RangeSign(p, p2)
 
 	if sign2 then
 		local frame = campRangeSign.frames[1]
-		local v12 = sign2[4] + 3
-		local v13 = {
+		local v13 = sign2[4] + 3
+		local v14 = {
 			sheet = campRangeSign.sheet,
 			frames = {
-				{ frame[1], frame[2], frame[3], v12 }
+				{ frame[1], frame[2], frame[3], v13 }
 			},
-			anchor = { campRangeSign.anchor[1], v12 - 1 }
+			anchor = { campRangeSign.anchor[1], v13 - 1 }
 		}
 
-		local slot = Sprites.slot(pixel.sprites:holder(v11, 1), 1)
-		pixel.sprites:apply(slot, v13, 1, false, 1, 0, 0)
+		local slot = Sprites.slot(pixel.sprites:holder(v12, 1), 1)
+		pixel.sprites:apply(slot, v14, 1, false, 1, 0, 0)
 		local unit = pixel.unit
-		local v14 = math.round(v13.anchor[1])
-		local v15 = math.round(v13.anchor[2])
+		local v15 = math.round(v14.anchor[1])
+		local v16 = math.round(v14.anchor[2])
 		signText(
-			v11,
+			v12,
 			"SHOOTING RANGE",
-			(sign2[1] - v14) * unit,
-			(sign2[2] - v15) * unit,
-			(sign2[3] + 1 - v14) * unit,
-			(sign2[4] + 1 - v15) * unit
+			(sign2[1] - v15) * unit,
+			(sign2[2] - v16) * unit,
+			(sign2[3] + 1 - v15) * unit,
+			(sign2[4] + 1 - v16) * unit
 		)
 	else
-		obox(v11, -120, -31, 120, 0, v10, 2) -- inferred equivalent call
-		signText(v11, "SHOOTING RANGE", -110, -26, 110, -5)
+		obox(v12, -120, -31, 120, 0, v11, 2) -- inferred equivalent call
+		signText(v12, "SHOOTING RANGE", -110, -26, 110, -5)
 	end
 end
 
-local v11 = rgb(92, 104, 72) -- inferred equivalent call
-local v12 = rgb(52, 58, 46) -- inferred equivalent call
-local v13 = rgb(150, 206, 226) -- inferred equivalent call
-local v14 = rgb(36, 38, 44) -- inferred equivalent call
+local v12 = rgb(92, 104, 72) -- inferred equivalent call
+local v13 = rgb(52, 58, 46) -- inferred equivalent call
+local v14 = rgb(150, 206, 226) -- inferred equivalent call
+local v15 = rgb(36, 38, 44) -- inferred equivalent call
 
 function CampArt.heli(p, p2: number, p3: number)
-	obox(p, p2 * 0.08, -p3 * 0.68, p2 * 0.44, -p3 * 0.5, v12, 1) -- inferred equivalent call
-	obox(p, p2 * 0.38, -p3 * 0.9, p2 * 0.47, -p3 * 0.5, v12, 1) -- inferred equivalent call
-	obox(p, -p2 * 0.46, -p3 * 0.8, p2 * 0.16, -p3 * 0.18, v11, 2) -- inferred equivalent call
-	obox(p, -p2 * 0.44, -p3 * 0.72, -p2 * 0.3, -p3 * 0.4, v13, 3) -- inferred equivalent call
-	box(p, -p2 * 0.38, -p3 * 0.07, p2 * 0.15, 0, v12, { z = 1 })
-	box(p, -p2 * 0.13, -p3 * 0.97, -p2 * 0.11, -p3 * 0.8, v12, { z = 2 })
-	box(p, -p2 * 0.5, -p3 * 0.98, p2 * 0.26, -p3 * 0.95, v14, { z = 4 })
+	obox(p, p2 * 0.08, -p3 * 0.68, p2 * 0.44, -p3 * 0.5, v13, 1) -- inferred equivalent call
+	obox(p, p2 * 0.38, -p3 * 0.9, p2 * 0.47, -p3 * 0.5, v13, 1) -- inferred equivalent call
+	obox(p, -p2 * 0.46, -p3 * 0.8, p2 * 0.16, -p3 * 0.18, v12, 2) -- inferred equivalent call
+	obox(p, -p2 * 0.44, -p3 * 0.72, -p2 * 0.3, -p3 * 0.4, v14, 3) -- inferred equivalent call
+	box(p, -p2 * 0.38, -p3 * 0.07, p2 * 0.15, 0, v13, { z = 1 })
+	box(p, -p2 * 0.13, -p3 * 0.97, -p2 * 0.11, -p3 * 0.8, v13, { z = 2 })
+	box(p, -p2 * 0.5, -p3 * 0.98, p2 * 0.26, -p3 * 0.95, v15, { z = 4 })
 end
 
-local v15 = rgb(92, 74, 58) -- inferred equivalent call
-local v16 = rgb(150, 34, 34) -- inferred equivalent call
+local v16 = rgb(92, 74, 58) -- inferred equivalent call
+local v17 = rgb(150, 34, 34) -- inferred equivalent call
 
 function CampArt.DECOR:RaidArch(data)
 	local pixel = self.pixel
@@ -1063,33 +1123,33 @@ function CampArt.DECOR:RaidArch(data)
 		parent = object(self, data.x, data.y) -- inferred equivalent call
 	end
 
-	local v17 = (data.w or 90) / 2 + 8
+	local v18 = (data.w or 90) / 2 + 8
 	local campRaidArch = pixel and pixel:get("camp_RaidArch")
-	local v18 = -148
-	local v19 = -118
+	local v19 = -148
+	local v20 = -118
 
 	if campRaidArch then
 		pixel:sprite(parent, "camp_RaidArch", 1)
 		local points = campRaidArch.points or {}
 
 		if points.sign then
-			local v20, v21
-			v20, v18, v21, v19 = pixel:rect("camp_RaidArch", points.sign)
-			signText(parent, "RAID", v20, v18, v21, v19)
+			local v21, v22
+			v21, v19, v22, v20 = pixel:rect("camp_RaidArch", points.sign)
+			signText(parent, "RAID", v21, v19, v22, v20)
 		end
 	else
-		for _, v20 in { -1, 1 } do
-			obox(parent, v20 * v17 - 7, -118, v20 * v17 + 7, 0, v15, 1) -- inferred equivalent call
+		for _, v21 in { -1, 1 } do
+			obox(parent, v21 * v18 - 7, -118, v21 * v18 + 7, 0, v16, 1) -- inferred equivalent call
 		end
 
-		obox(parent, -v17 - 10, v18, v17 + 10, -118, v16, 2) -- inferred equivalent call
-		signText(parent, "RAID", -v17, v18 + 4, v17, -122)
+		obox(parent, -v18 - 10, v19, v18 + 10, -118, v17, 2) -- inferred equivalent call
+		signText(parent, "RAID", -v18, v19 + 4, v18, -122)
 	end
 
 	self.raidGateNote = Create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(0, v19 + 3),
-		Size = UDim2.fromOffset(v17 * 2 + 36, 20),
+		Position = UDim2.fromOffset(0, v20 + 3),
+		Size = UDim2.fromOffset(v18 * 2 + 36, 20),
 		BackgroundColor3 = rgb(24, 20, 34), -- inferred equivalent call
 		BackgroundTransparency = 0.15,
 		BorderSizePixel = 0,
@@ -1116,7 +1176,7 @@ function CampArt.DECOR:RaidArch(data)
 
 	self.raidSignLock = Kit.icon("lock", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(v17 + 22, v18 + 15),
+		Position = UDim2.fromOffset(v18 + 22, v19 + 15),
 		Size = UDim2.fromOffset(26, 26),
 		ZIndex = 20,
 		Visible = false,
@@ -1124,11 +1184,11 @@ function CampArt.DECOR:RaidArch(data)
 	})
 end
 
-local v17 = rgb(224, 64, 48) -- inferred equivalent call
-local v18 = rgb(240, 236, 228) -- inferred equivalent call
-local v19 = rgb(70, 66, 62) -- inferred equivalent call
-local v20 = rgb(84, 88, 96) -- inferred equivalent call
-local v21 = rgb(255, 238, 170) -- inferred equivalent call
+local v18 = rgb(224, 64, 48) -- inferred equivalent call
+local v19 = rgb(240, 236, 228) -- inferred equivalent call
+local v20 = rgb(70, 66, 62) -- inferred equivalent call
+local v21 = rgb(84, 88, 96) -- inferred equivalent call
+local v22 = rgb(255, 238, 170) -- inferred equivalent call
 
 local function smallRaidProp(p, data, fn)
 	local pixel = p.pixel
@@ -1144,11 +1204,11 @@ end
 
 function CampArt.PROPS.WindSock(p, p2)
 	local slot = smallRaidProp(p, p2, function(p3)
-		obox(p3, -2, -78, 2, 0, v19, 1) -- inferred equivalent call
-		obox(p3, 2, -78, 11, -66, v17, 2) -- inferred equivalent call
-		obox(p3, 11, -78, 20, -66, v18, 2) -- inferred equivalent call
-		obox(p3, 20, -78, 29, -66, v17, 2) -- inferred equivalent call
-		obox(p3, 29, -78, 38, -66, v18, 2) -- inferred equivalent call
+		obox(p3, -2, -78, 2, 0, v20, 1) -- inferred equivalent call
+		obox(p3, 2, -78, 11, -66, v18, 2) -- inferred equivalent call
+		obox(p3, 11, -78, 20, -66, v19, 2) -- inferred equivalent call
+		obox(p3, 20, -78, 29, -66, v18, 2) -- inferred equivalent call
+		obox(p3, 29, -78, 38, -66, v19, 2) -- inferred equivalent call
 	end)
 	local campWindSock = p.pixel and p.pixel:get("camp_WindSock")
 
@@ -1163,16 +1223,16 @@ function CampArt.PROPS.WindSock(p, p2)
 	end
 end
 
-local v22 = rgb(70, 48, 30) -- inferred equivalent call
-local v23 = rgb(28, 34, 70) -- inferred equivalent call
+local v23 = rgb(70, 48, 30) -- inferred equivalent call
+local v24 = rgb(28, 34, 70) -- inferred equivalent call
 
 function CampArt.PROPS:RaidRanks(prop)
 	self.raidRanks = {
 		slot = smallRaidProp(self, prop, function(p)
-			obox(p, -24, -60, -18, 0, v19, 1) -- inferred equivalent call
-			obox(p, 18, -60, 24, 0, v19, 1) -- inferred equivalent call
-			obox(p, -48, -170, 48, -60, v22, 2) -- inferred equivalent call
-			obox(p, -42, -150, 42, -66, v23, 3) -- inferred equivalent call
+			obox(p, -24, -60, -18, 0, v20, 1) -- inferred equivalent call
+			obox(p, 18, -60, 24, 0, v20, 1) -- inferred equivalent call
+			obox(p, -48, -170, 48, -60, v23, 2) -- inferred equivalent call
+			obox(p, -42, -150, 42, -66, v24, 3) -- inferred equivalent call
 		end),
 		prop = prop
 	}
@@ -1180,9 +1240,9 @@ end
 
 function CampArt.PROPS.Searchlight(p, p2)
 	smallRaidProp(p, p2, function(p3)
-		obox(p3, -12, -14, 12, 0, v19, 1) -- inferred equivalent call
-		obox(p3, -10, -34, 10, -14, v20, 2) -- inferred equivalent call
-		obox(p3, -7, -31, 7, -19, v21, 3) -- inferred equivalent call
+		obox(p3, -12, -14, 12, 0, v20, 1) -- inferred equivalent call
+		obox(p3, -10, -34, 10, -14, v21, 2) -- inferred equivalent call
+		obox(p3, -7, -31, 7, -19, v22, 3) -- inferred equivalent call
 	end)
 end
 
@@ -1193,8 +1253,8 @@ local function boxProp(p, data, data2, p2: number)
 	end
 
 	groundShadow(p, data.x, data.y, data.w, data.h, p2)
-	local v24, v25 = spriteSize(data2) -- inferred equivalent call
-	campSprite(object(p, data.x, data.y + data.h / 2), data2, v24, v25, 1) -- inferred equivalent call
+	local v25, v26 = spriteSize(data2) -- inferred equivalent call
+	campSprite(object(p, data.x, data.y + data.h / 2), data2, v25, v26, 1) -- inferred equivalent call
 end
 
 function CampArt.PROPS.AmmoCrate(p, p2)
@@ -1210,12 +1270,12 @@ function CampArt.PROPS.Sandbags(p, data)
 	local w = data.w
 	local h = data.h
 	groundShadow(p, data.x, data.y + h / 2 - 6, w, 12, 0.8) -- inferred equivalent call
-	local v24 = object(p, data.x, data.y + h / 2) -- inferred equivalent call
-	local v25 = w / 3
+	local v25 = object(p, data.x, data.y + h / 2) -- inferred equivalent call
+	local v26 = w / 3
 
 	for i = 0, 2 do
-		local v26 = -w / 2 + v25 / 2 + i * v25
-		box(v24, v26 - v25 / 2, -12, v26 + v25 / 2, 0, v.sandbagDark, {
+		local v27 = -w / 2 + v26 / 2 + i * v26
+		box(v25, v27 - v26 / 2, -12, v27 + v26 / 2, 0, v.sandbagDark, {
 			z = 1,
 			corner = 5,
 			stroke = outline,
@@ -1224,15 +1284,15 @@ function CampArt.PROPS.Sandbags(p, data)
 	end
 
 	for i = 0, 1 do
-		local v26 = (i - 0.5) * v25
-		box(v24, v26 - v25 / 2, -22, v26 + v25 / 2, -10, v.sandbag, {
+		local v27 = (i - 0.5) * v26
+		box(v25, v27 - v26 / 2, -22, v27 + v26 / 2, -10, v.sandbag, {
 			z = 3,
 			corner = 5,
 			stroke = outline,
 			strokeThickness = line
 		})
 
-		box(v24, v26 - v25 / 2 + 2, -20, v26 + 2, -18, v.sandbagLight, { z = 4 })
+		box(v25, v27 - v26 / 2 + 2, -20, v27 + 2, -18, v.sandbagLight, { z = 4 })
 	end
 end
 
@@ -1247,10 +1307,10 @@ function CampArt.PROPS.Dummy(p, data)
 	end
 
 	local dummy = v3.Dummy
-	local v24 = data.y + data.h / 2
-	groundShadow(p, data.x, v24 - 5, 22, 10, 0.8) -- inferred equivalent call
-	local v25, v26 = spriteSize(dummy) -- inferred equivalent call
-	campSprite(object(p, data.x, v24), dummy, v25, v26, 1) -- inferred equivalent call
+	local v25 = data.y + data.h / 2
+	groundShadow(p, data.x, v25 - 5, 22, 10, 0.8) -- inferred equivalent call
+	local v26, v27 = spriteSize(dummy) -- inferred equivalent call
+	campSprite(object(p, data.x, v25), dummy, v26, v27, 1) -- inferred equivalent call
 end
 
 function CampArt.PROPS.ClassHallDummy(p, data)
@@ -1264,7 +1324,7 @@ function CampArt.PROPS.ClassHallDummy(p, data)
 	CampArt.dummy(object(p, data.x, data.y + data.h / 2), 84) -- inferred equivalent call
 end
 
-local v24 = {
+local v25 = {
 	tarp = rgb(92, 118, 150), -- inferred equivalent call
 	rope = rgb(222, 196, 132), -- inferred equivalent call
 	sleigh = rgb(196, 54, 52), -- inferred equivalent call
@@ -1300,36 +1360,36 @@ local function eventSprite(pixel, p: string)
 end
 
 local function bandGroup(p, data) -- 4 equivalent calls inferred from this helper
-	local v25 = data.y + data.h / 2
+	local v26 = data.y + data.h / 2
 
 	if p.pixel then
-		return (p.pixel:object(p.layers.Players, data.x, v25, Shapes.depth(v25)))
+		return (p.pixel:object(p.layers.Players, data.x, v26, Shapes.depth(v26)))
 	end
 
-	return (object(p, data.x, v25)) -- inferred equivalent call
+	return (object(p, data.x, v26)) -- inferred equivalent call
 end
 
-local v25 = {
+local v26 = {
 	color = Color3.fromRGB(236, 242, 250),
 	edge = Color3.fromRGB(206, 220, 238),
 	see = 0.2
 }
 
-local v26 = { color = Color3.fromRGB(18, 15, 28), see = 0.6, z = 2 }
-local v27 = { EventSleigh = 1, EventGifts = 0.6 }
-local v28 = { w = 34, h = 8, dx = 3, dy = 1 }
+local v27 = { color = Color3.fromRGB(18, 15, 28), see = 0.6, z = 2 }
+local v28 = { EventSleigh = 1, EventGifts = 0.6 }
+local v29 = { w = 34, h = 8, dx = 3, dy = 1 }
 local function drawEventShadows(p, marks)
 	local pixel = p.pixel
 	local unit = pixel.unit
 	local function rect(p2: number, p3: number, w: number, p4: number)
-		local v29 = math.max(1, (math.round(w / unit)))
-		local v30 = math.max(1, (math.round(p4 / unit)))
-		local eventShadow = PixelUi.shape(marks, v29, v30, function(): boolean
+		local v30 = math.max(1, (math.round(w / unit)))
+		local v31 = math.max(1, (math.round(p4 / unit)))
+		local eventShadow = PixelUi.shape(marks, v30, v31, function(): boolean
 			return true
-		end, v26.color, v26.color, unit, v26.z, v26.see, v26.see, `r{v29}x{v30}`)
+		end, v27.color, v27.color, unit, v27.z, v27.see, v27.see, `r{v30}x{v31}`)
 
 		eventShadow.Name = "EventShadow"
-		eventShadow.Position = UDim2.fromScale(pixel:gridX(p2) - v29 / 2 * unit, pixel:gridY(p3) - v30 / 2 * unit)
+		eventShadow.Position = UDim2.fromScale(pixel:gridX(p2) - v30 / 2 * unit, pixel:gridY(p3) - v31 / 2 * unit)
 	end
 	local clone = table.clone(Plaza.props)
 
@@ -1337,29 +1397,29 @@ local function drawEventShadows(p, marks)
 		table.insert(clone, Plaza.eventHall.gifts)
 	end
 
-	for _, v29 in clone do
-		local v30 = v27[v29.kind]
+	for _, v30 in clone do
+		local v31 = v28[v30.kind]
 
-		if v30 then
-			rect(v29.x + 2 + 3 * v30, v29.y + v29.h * 0.15 + 1 + 2 * v30, v29.w, v29.h * 0.7)
-		elseif v29.kind == "EventTree" then
-			local v31 = v28
+		if v31 then
+			rect(v30.x + 2 + 3 * v31, v30.y + v30.h * 0.15 + 1 + 2 * v31, v30.w, v30.h * 0.7)
+		elseif v30.kind == "EventTree" then
+			local v32 = v29
 			local eventShadow = PixelUi.ellipse(
 				marks,
-				v31.w,
-				v31.h,
-				v26.color,
-				v26.color,
+				v32.w,
+				v32.h,
+				v27.color,
+				v27.color,
 				unit,
-				v26.z,
-				v26.see,
-				v26.see
+				v27.z,
+				v27.see,
+				v27.see
 			)
 
 			eventShadow.Name = "EventShadow"
 			eventShadow.Position = UDim2.fromScale(
-				pixel:gridX(v29.x) + (v31.dx - v31.w / 2) * unit,
-				pixel:gridY(v29.y + v29.h / 2) + (v31.dy - v31.h / 2) * unit
+				pixel:gridX(v30.x) + (v32.dx - v32.w / 2) * unit,
+				pixel:gridY(v30.y + v30.h / 2) + (v32.dy - v32.h / 2) * unit
 			)
 		end
 	end
@@ -1386,25 +1446,25 @@ local function drawEventSnow(p)
 
 		drawEventShadows(p, marks)
 		local unit = pixel.unit
-		local v29 = math.round(snow.w / unit)
-		local v30 = math.round(snow.h / unit)
-		local eventSnowPlaceholder = PixelUi.ellipse(marks, v29, v30, v25.color, v25.edge, unit, 1, v25.see, v25.see)
+		local v30 = math.round(snow.w / unit)
+		local v31 = math.round(snow.h / unit)
+		local eventSnowPlaceholder = PixelUi.ellipse(marks, v30, v31, v26.color, v26.edge, unit, 1, v26.see, v26.see)
 
 		eventSnowPlaceholder.Name = "EventSnowPlaceholder"
 		eventSnowPlaceholder.Position = UDim2.fromScale(
-			pixel:gridX(snow.x) - v29 / 2 * unit,
-			pixel:gridY(snow.y) - v30 * unit
+			pixel:gridX(snow.x) - v30 / 2 * unit,
+			pixel:gridY(snow.y) - v31 * unit
 		)
 	end
 end
 
 function CampArt.PROPS:EventSleigh(data)
 	drawEventSnow(self)
-	local v29 = eventSprite(self.pixel, "EventSleigh")
+	local v30 = eventSprite(self.pixel, "EventSleigh")
 
-	if v29 then
+	if v30 then
 		self.eventSleigh = {
-			root = self.pixel:standing(data, v29).label.Parent,
+			root = self.pixel:standing(data, v30).label.Parent,
 			x = data.x,
 			bottom = data.y + data.h / 2,
 			w = data.w
@@ -1421,23 +1481,23 @@ function CampArt.PROPS:EventSleigh(data)
 	}
 	local w = data.w
 	local h = data.h
-	local v30 = CampEvent.state(workspace:GetServerTimeNow()) ~= "live"
-	obox(root, -w / 2, -6, w / 2 - 6, 0, v24.runner, 1) -- inferred equivalent call
-	obox(root, w / 2 - 14, -20, w / 2, -2, v24.runner, 1) -- inferred equivalent call
-	obox(root, -w / 2 + 8, -h + 14, w / 2 - 16, -6, v24.sleigh, 2) -- inferred equivalent call
+	local v31 = CampEvent.state(workspace:GetServerTimeNow()) ~= "live"
+	obox(root, -w / 2, -6, w / 2 - 6, 0, v25.runner, 1) -- inferred equivalent call
+	obox(root, w / 2 - 14, -20, w / 2, -2, v25.runner, 1) -- inferred equivalent call
+	obox(root, -w / 2 + 8, -h + 14, w / 2 - 16, -6, v25.sleigh, 2) -- inferred equivalent call
 
-	if v30 then
-		obox(root, -w / 2 + 4, -h + 4, w / 2 - 12, -h + 24, v24.tarp, 3) -- inferred equivalent call
+	if v31 then
+		obox(root, -w / 2 + 4, -h + 4, w / 2 - 12, -h + 24, v25.tarp, 3) -- inferred equivalent call
 
 		for i = 1, 3 do
-			local v31 = -w / 2 + 4 + i * (w - 16) / 4
-			box(root, v31 - 2, -h + 4, v31 + 2, -h + 24, v24.rope, { z = 4 })
+			local v32 = -w / 2 + 4 + i * (w - 16) / 4
+			box(root, v32 - 2, -h + 4, v32 + 2, -h + 24, v25.rope, { z = 4 })
 		end
 	else
-		for k, gift in v24.gifts do
-			local v31 = -w / 2 + 6 + (k - 1) * (w - 22) / 4
-			obox(root, v31, -h - 4, v31 + (w - 22) / 4 - 4, -h + 16, gift, 3) -- inferred equivalent call
-			box(root, v31 + (w - 22) / 8 - 4, -h - 4, v31 + (w - 22) / 8, -h + 16, Color3.new(1, 1, 1), {
+		for k, gift in v25.gifts do
+			local v32 = -w / 2 + 6 + (k - 1) * (w - 22) / 4
+			obox(root, v32, -h - 4, v32 + (w - 22) / 4 - 4, -h + 16, gift, 3) -- inferred equivalent call
+			box(root, v32 + (w - 22) / 8 - 4, -h - 4, v32 + (w - 22) / 8, -h + 16, Color3.new(1, 1, 1), {
 				z = 4,
 				transparency = 0.2
 			})
@@ -1448,37 +1508,37 @@ end
 function CampArt.PROPS.EventTree(p, data)
 	local pixel = p.pixel
 	local baseY = data.y + data.h / 2
-	local v29 = eventSprite(pixel, "EventTree")
+	local v30 = eventSprite(pixel, "EventTree")
 
-	if v29 then
-		local standing = pixel:standing(data, v29)
-		local v30 = pixel:get(v29)
-		local canopy = v30.points and v30.points.canopy
+	if v30 then
+		local standing = pixel:standing(data, v30)
+		local v31 = pixel:get(v30)
+		local canopy = v31.points and v31.points.canopy
 
 		if canopy then
-			local _, v31 = pixel:at(v29, 0, canopy[1])
-			local _, v32 = pixel:at(v29, 0, canopy[2] + 1)
+			local _, v32 = pixel:at(v30, 0, canopy[1])
+			local _, v38 = pixel:at(v30, 0, canopy[2] + 1)
 			table.insert(p.canopies, {
 				images = { standing.label },
 				x = data.x,
-				y = baseY + (v31 + v32) / 2,
-				radiusX = v30.frames[1][3] * pixel.unit * 0.46,
-				radiusY = (v32 - v31) / 2,
+				y = baseY + (v32 + v38) / 2,
+				radiusX = v31.frames[1][3] * pixel.unit * 0.46,
+				radiusY = (v38 - v32) / 2,
 				baseY = baseY,
 				fade = 0
 			})
 		end
 	else
-		local v30 = bandGroup(p, data) -- inferred equivalent call
+		local v31 = bandGroup(p, data) -- inferred equivalent call
 		local frames = {}
 		local uiStrokes = {}
 		local function part(p2: number, p3: number, p4: number, p5: number, color: Color3, p6: number, flag2: boolean?)
 			local selected
 
 			if flag2 then
-				selected = obox(v30, p2, p3, p4, p5, color, p6) -- inferred equivalent call
+				selected = obox(v31, p2, p3, p4, p5, color, p6) -- inferred equivalent call
 			else
-				selected = box(v30, p2, p3, p4, p5, color, { z = p6 })
+				selected = box(v31, p2, p3, p4, p5, color, { z = p6 })
 			end
 
 			table.insert(frames, selected)
@@ -1491,25 +1551,25 @@ function CampArt.PROPS.EventTree(p, data)
 			return selected
 		end
 
-		obox(v30, -6, -24, 6, 0, v24.trunk, 1) -- inferred equivalent call
+		obox(v31, -6, -24, 6, 0, v25.trunk, 1) -- inferred equivalent call
 
-		for k, v31 in {
+		for k, v32 in {
 			{ 46, 0.18, 0.42 },
 			{ 36, 0.42, 0.66 },
 			{ 24, 0.66, 0.9 }
 		} do
-			part(-v31[1], -150 * v31[3], v31[1], -150 * v31[2], v24.pine, 1 + k, true)
-			part(-v31[1] + 4, -150 * v31[2] - 6, v31[1] - 4, -150 * v31[2], v24.pineDark, 1 + k)
+			part(-v32[1], -150 * v32[3], v32[1], -150 * v32[2], v25.pine, 1 + k, true)
+			part(-v32[1] + 4, -150 * v32[2] - 6, v32[1] - 4, -150 * v32[2], v25.pineDark, 1 + k)
 		end
 
 		if CampEvent.state(workspace:GetServerTimeNow()) == "live" then
-			for k, gift in v24.gifts do
-				local v31 = (k % 2 == 0 and 1 or -1) * (10 + k * 5)
-				local v32 = -150 * (0.26 + k * 0.13)
-				part(v31 - 4, v32 - 4, v31 + 4, v32 + 4, gift, 6, true)
+			for k, gift in v25.gifts do
+				local v32 = (k % 2 == 0 and 1 or -1) * (10 + k * 5)
+				local v39 = -150 * (0.26 + k * 0.13)
+				part(v32 - 4, v39 - 4, v32 + 4, v39 + 4, gift, 6, true)
 			end
 
-			part(-8, -160, 8, -131, v24.star, 6, true)
+			part(-8, -160, 8, -131, v25.star, 6, true)
 		end
 
 		table.insert(p.canopies, {
@@ -1548,13 +1608,13 @@ function CampArt.DECOR.EventSign(p, data)
 		local points = pixel:get("camp_EventSign").points or {}
 
 		if points.sign then
-			local rect, v29, v30, v31 = pixel:rect("camp_EventSign", points.sign)
-			signText(parent, CampEvent.signOf(workspace:GetServerTimeNow()), rect, v29, v30, v31)
+			local rect, v30, v31, v32 = pixel:rect("camp_EventSign", points.sign)
+			signText(parent, CampEvent.signOf(workspace:GetServerTimeNow()), rect, v30, v31, v32)
 		end
 	else
-		local v29 = rgb(132, 94, 60) -- inferred equivalent call
-		obox(parent, -12, -26, -8, 0, v29, 1) -- inferred equivalent call
-		obox(parent, 8, -26, 12, 0, v29, 1) -- inferred equivalent call
+		local v30 = rgb(132, 94, 60) -- inferred equivalent call
+		obox(parent, -12, -26, -8, 0, v30, 1) -- inferred equivalent call
+		obox(parent, 8, -26, 12, 0, v30, 1) -- inferred equivalent call
 		obox(parent, -20, -56, 20, -22, rgb(52, 40, 78), 2) -- inferred equivalent call
 		Kit.icon("events", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1566,7 +1626,7 @@ function CampArt.DECOR.EventSign(p, data)
 	end
 end
 
-local v29 = {
+local v30 = {
 	rgb(150, 92, 230), -- inferred equivalent call
 	rgb(226, 72, 72), -- inferred equivalent call
 	rgb(110, 180, 240), -- inferred equivalent call
@@ -1582,22 +1642,22 @@ function CampArt.PROPS.CratePile(p, data)
 		return
 	end
 
-	local v30 = bandGroup(p, data) -- inferred equivalent call
+	local v31 = bandGroup(p, data) -- inferred equivalent call
 	local w = data.w
 	local h = data.h
-	local v31 = rgb(160, 116, 72) -- inferred equivalent call
-	local v32 = h / 2.2
+	local v32 = rgb(160, 116, 72) -- inferred equivalent call
+	local v37 = h / 2.2
 	local count = 0
 
-	for k, v36 in { 3, 2, 1 } do
-		local v37 = w / 3 - 4
-		local v38 = -(k - 1) * v32
+	for k, v38 in { 3, 2, 1 } do
+		local v39 = w / 3 - 4
+		local v40 = -(k - 1) * v37
 
-		for i = 1, v36 do
+		for i = 1, v38 do
 			count += 1
-			local v39 = -v36 * (v37 + 4) / 2 + (i - 1) * (v37 + 4)
-			obox(v30, v39, v38 - v32 + 2, v39 + v37, v38, v31, k) -- inferred equivalent call
-			box(v30, v39 + 3, v38 - v32 * 0.6, v39 + v37 - 3, v38 - v32 * 0.4, v29[count], { z = k })
+			local v41 = -v38 * (v39 + 4) / 2 + (i - 1) * (v39 + 4)
+			obox(v31, v41, v40 - v37 + 2, v41 + v39, v40, v32, k) -- inferred equivalent call
+			box(v31, v41 + 3, v40 - v37 * 0.6, v41 + v39 - 3, v40 - v37 * 0.4, v30[count], { z = k })
 		end
 	end
 end
@@ -1628,25 +1688,25 @@ function CampArt.PROPS.EggNest(data, data2)
 			})
 		end
 	else
-		local v30 = data2.y + data2.h / 2
-		local v31
+		local v31 = data2.y + data2.h / 2
+		local v32
 
 		if pixel then
-			v31 = pixel:object(data.layers.Players, data2.x, v30, Shapes.depth(v30))
+			v32 = pixel:object(data.layers.Players, data2.x, v31, Shapes.depth(v31))
 		else
-			v31 = object(data, data2.x, v30) -- inferred equivalent call
+			v32 = object(data, data2.x, v31) -- inferred equivalent call
 		end
 
 		local w = data2.w
 		local h = data2.h
-		local parent = obox(v31, -w / 2, -h * 0.7, w / 2, 0, rgb(196, 152, 82), 1) -- inferred equivalent call
+		local parent = obox(v32, -w / 2, -h * 0.7, w / 2, 0, rgb(196, 152, 82), 1) -- inferred equivalent call
 		local uiCorner = Instance.new("UICorner")
 		uiCorner.CornerRadius = UDim.new(0.45, 0)
 		uiCorner.Parent = parent
 
-		for k, v32 in { rgb(150, 214, 255), rgb(255, 214, 92) } do -- inferred equivalent call
-			local v37 = (k - 1.5) * w * 0.34
-			local parent2 = obox(v31, v37 - 13, -h * 0.7 - 30, v37 + 13, -h * 0.35, v32, 2) -- inferred equivalent call
+		for k, v38 in { rgb(150, 214, 255), rgb(255, 214, 92) } do -- inferred equivalent call
+			local v39 = (k - 1.5) * w * 0.34
+			local parent2 = obox(v32, v39 - 13, -h * 0.7 - 30, v39 + 13, -h * 0.35, v38, 2) -- inferred equivalent call
 			local uiCorner2 = Instance.new("UICorner")
 			uiCorner2.CornerRadius = UDim.new(0.5, 0)
 			uiCorner2.Parent = parent2
@@ -1666,22 +1726,22 @@ function CampArt.PROPS.Barrel(p, data)
 		return
 	end
 
-	local v30
+	local v31
 
 	if data.color == "red" then
-		v30 = v3.BarrelRed
+		v31 = v3.BarrelRed
 	else
-		v30 = v3.BarrelBlue
+		v31 = v3.BarrelBlue
 	end
 
-	local v31, v32 = spriteSize(v30) -- inferred equivalent call
-	local v36 = data.y + data.h / 2
-	Fx.shadow(p.layers.Structures, data.x + 4, v36 - 3, v31 * 0.9, v31 * 0.42, {
+	local v32, v37 = spriteSize(v31) -- inferred equivalent call
+	local v38 = data.y + data.h / 2
+	Fx.shadow(p.layers.Structures, data.x + 4, v38 - 3, v32 * 0.9, v32 * 0.42, {
 		round = true,
 		alpha = 0.26,
 		z = 1
 	})
-	campSprite(object(p, data.x, v36), v30, v31, v32, 1) -- inferred equivalent call
+	campSprite(object(p, data.x, v38), v31, v32, v37, 1) -- inferred equivalent call
 end
 
 function CampArt.PROPS.Planter(p, p2)
@@ -1697,37 +1757,37 @@ function CampArt.PROPS.Tree(data, data2)
 		})
 		local campTree = pixel:get("camp_Tree")
 		local baseY = data2.y + data2.h / 2
-		local _, v30 = pixel:at("camp_Tree", 0, campTree.points.canopy[1])
-		local _, v31 = pixel:at("camp_Tree", 0, campTree.points.canopy[2] + 1)
+		local _, v31 = pixel:at("camp_Tree", 0, campTree.points.canopy[1])
+		local _, v32 = pixel:at("camp_Tree", 0, campTree.points.canopy[2] + 1)
 		table.insert(data.canopies, {
 			images = { standing.label },
 			x = data2.x,
-			y = baseY + (v30 + v31) / 2,
+			y = baseY + (v31 + v32) / 2,
 			radiusX = campTree.frames[1][3] * pixel.unit * 0.46,
-			radiusY = (v31 - v30) / 2,
+			radiusY = (v32 - v31) / 2,
 			baseY = baseY,
 			fade = 0
 		})
 	else
 		local tree = v3.Tree
 		local height = tree.height
-		local v30 = height * tree.w / tree.h
+		local v31 = height * tree.w / tree.h
 		local baseY = data2.y + data2.h / 2
-		Fx.shadow(data.layers.Structures, data2.x + 8, baseY - 2, v30 * 0.74, v30 * 0.26, {
+		Fx.shadow(data.layers.Structures, data2.x + 8, baseY - 2, v31 * 0.74, v31 * 0.26, {
 			round = true,
 			alpha = 0.24,
 			z = 1
 		})
 
-		local v31 = campSprite(object(data, data2.x, baseY), tree, v30, height, 1, data2.mirror == true) -- inferred equivalent call
-		local v32 = (tree.canopy[1] - tree.base[2]) * height
-		local v37 = (tree.canopy[2] - tree.base[2]) * height
+		local v32 = campSprite(object(data, data2.x, baseY), tree, v31, height, 1, data2.mirror == true) -- inferred equivalent call
+		local v38 = (tree.canopy[1] - tree.base[2]) * height
+		local v39 = (tree.canopy[2] - tree.base[2]) * height
 		table.insert(data.canopies, {
-			images = { v31 },
+			images = { v32 },
 			x = data2.x,
-			y = baseY + (v32 + v37) / 2,
-			radiusX = v30 * 0.46,
-			radiusY = (v37 - v32) / 2,
+			y = baseY + (v38 + v39) / 2,
+			radiusX = v31 * 0.46,
+			radiusY = (v39 - v38) / 2,
 			baseY = baseY,
 			fade = 0
 		})
@@ -1745,11 +1805,11 @@ function CampArt.DECOR.Lamp(p, data)
 	local lamp = v3.Lamp
 	local x = data.x
 	local y = data.y
-	local v30, v31 = spriteSize(lamp) -- inferred equivalent call
-	local v32 = (lamp.bulb[1] - lamp.base[1]) * v30 * (data.mirror and -1 or 1)
-	Fx.glow(p.layers.Aura, x + v32, y + 4, 150, 84, v.lampLight, 0.15, 2)
+	local v31, v32 = spriteSize(lamp) -- inferred equivalent call
+	local v37 = (lamp.bulb[1] - lamp.base[1]) * v31 * (data.mirror and -1 or 1)
+	Fx.glow(p.layers.Aura, x + v37, y + 4, 150, 84, v.lampLight, 0.15, 2)
 	Fx.shadow(p.layers.Structures, x + 3, y, 22, 9, { round = true, alpha = 0.26, z = 1 })
-	campSprite(object(p, x, y), lamp, v30, v31, 1, data.mirror == true) -- inferred equivalent call
+	campSprite(object(p, x, y), lamp, v31, v32, 1, data.mirror == true) -- inferred equivalent call
 end
 
 function CampArt.DECOR.Grass(p, data)
@@ -1769,10 +1829,10 @@ function CampArt.DECOR.Flowers(p, p2)
 	local random = Random.new((math.floor(p2.x * 3 + p2.y)))
 
 	for _ = 1, 7 do
-		local v30 = p2.x + random:NextNumber(-16, 16)
-		local v31 = p2.y + random:NextNumber(-8, 8)
-		circle(decals, v30, v31 + 2, 6, 5, v.grassDark, { z = 11 })
-		circle(decals, v30, v31, 5, 5, v.flowers[random:NextInteger(1, #v.flowers)], { z = 12 })
+		local v31 = p2.x + random:NextNumber(-16, 16)
+		local v32 = p2.y + random:NextNumber(-8, 8)
+		circle(decals, v31, v32 + 2, 6, 5, v.grassDark, { z = 11 })
+		circle(decals, v31, v32, 5, 5, v.flowers[random:NextInteger(1, #v.flowers)], { z = 12 })
 	end
 end
 

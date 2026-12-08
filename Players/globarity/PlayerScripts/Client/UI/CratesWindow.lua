@@ -28,6 +28,8 @@ local vector2_4 = Vector2.new(76, 86)
 
 local vector2_5 = Vector2.new(152, 60)
 
+local color3 = Color3.fromRGB(216, 180, 104)
+
 local v = {
 	WINDOW = Vector2.new(1200, 440),
 	TEXT = 30,
@@ -412,15 +414,15 @@ function CratesWindow:createCard(series)
 			v7.ImageColor3 = imageColor
 		else
 			local v7 = v3
-			local color3
+			local color4
 
 			if hover then
-				color3 = tint:Lerp(color2, 0.3)
+				color4 = tint:Lerp(color2, 0.3)
 			else
-				color3 = tint:Lerp(color.panelEdge, 0.25)
+				color4 = tint:Lerp(color.panelEdge, 0.25)
 			end
 
-			v7.Color = color3
+			v7.Color = color4
 			v3.Thickness = hover and 3 or 2
 		end
 	end
@@ -883,6 +885,49 @@ function CratesWindow:createPrompt()
 		})
 	})
 
+	local label3 = Kit.label
+	local v12 = {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = 0,
+		Size = 0,
+		FontFace = 0,
+		Text = "",
+		TextSize = 0,
+		Fit = 0,
+		Outline = 0,
+		TextColor3 = 0,
+		Visible = false,
+		ZIndex = 22,
+		Parent = 0
+	}
+	local position5
+
+	if compact then
+		position5 = UDim2.fromOffset(v.RIGHT_X + v.RIGHT_W / 2, v.MINI_TOP + v.MINI_TILE.Y + 6)
+	else
+		position5 = UDim2.new(0.5, 0, 0, 266 + vector2_4.Y + 6)
+	end
+
+	v12.Position = position5
+	local size4
+
+	if compact then
+		size4 = UDim2.fromOffset(v.RIGHT_W, 34)
+	else
+		size4 = UDim2.new(1, -40, 0, 22)
+	end
+
+	v12.Size = size4
+	v12.FontFace = font.medium
+
+	v12.TextSize = compact and 26 or Kit.isTouch() and 24 or 18
+	v12.Fit = compact and 18 or 12
+	v12.Outline = Kit.isTouch() and 2 or nil
+	v12.TextColor3 = color3
+
+	v12.Parent = panel
+	prompt.pityLine = label3(v12)
+
 	prompt.buttons = {}
 	prompt.tooltip = CratePanel.createTooltip(panel, 30, compact)
 	self.prompt = prompt
@@ -898,7 +943,7 @@ end
 
 local function miniTile(tileRow, item, k: number, compact: boolean?)
 	local v2 = if compact then v.MINI_TILE else vector2_4
-	local color3 = Crates.rarityOf(item).color
+	local color4 = Crates.rarityOf(item).color
 	local v3 = PixelUi.on()
 	local stroke = nil
 	local edge = nil
@@ -918,14 +963,14 @@ local function miniTile(tileRow, item, k: number, compact: boolean?)
 
 		PixelUi.image("ui_card", {
 			Size = UDim2.fromScale(1, 1),
-			ImageColor3 = color2:Lerp(color3, 0.3),
+			ImageColor3 = color2:Lerp(color4, 0.3),
 			ZIndex = 0,
 			Parent = v4
 		})
 
 		edge = PixelUi.image("ui_card_edge", {
 			Size = UDim2.fromScale(1, 1),
-			ImageColor3 = color3,
+			ImageColor3 = color4,
 			ZIndex = 0,
 			Parent = v4
 		})
@@ -943,12 +988,12 @@ local function miniTile(tileRow, item, k: number, compact: boolean?)
 			Create("UICorner", { CornerRadius = Style.radius.small }),
 			Create("UIGradient", {
 				Rotation = 90,
-				Color = ColorSequence.new(color.header:Lerp(color3, 0.18), color.panel:Lerp(color3, 0.42))
+				Color = ColorSequence.new(color.header:Lerp(color4, 0.18), color.panel:Lerp(color4, 0.42))
 			})
 		})
 
 		stroke = Create("UIStroke", {
-			Color = color3:Lerp(color.panelEdge, 0.15),
+			Color = color4:Lerp(color.panelEdge, 0.15),
 			Thickness = 2,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			Parent = v4
@@ -996,7 +1041,7 @@ local function miniTile(tileRow, item, k: number, compact: boolean?)
 			ZIndex = 24,
 			Parent = v4
 		}),
-		tint = color3
+		tint = color4
 	}
 end
 
@@ -1090,7 +1135,8 @@ function CratesWindow:refreshPrompt()
 	end
 
 	local profile = self.profile
-	local count = (profile.lootCrates or { owned = {} }).owned[series.id] or 0
+	local lootCrates = profile.lootCrates or { owned = {} }
+	local count = lootCrates.owned[series.id] or 0
 
 	if count <= 0 then
 		self:hidePrompt()
@@ -1101,10 +1147,18 @@ function CratesWindow:refreshPrompt()
 		return Crates.owns(profile, p)
 	end
 
+	local pityText = CratePanel.pityText(series, profile)
+	prompt.pityLine.Text = pityText or ""
+	prompt.pityLine.Visible = pityText ~= nil
+
+	if not self.compact then
+		prompt.panel.Size = UDim2.fromOffset(vector2_3.X, vector2_3.Y + (pityText and 30 or 0))
+	end
+
 	prompt.owned.Text = `You have <font color="#FFCA48">{count}</font> {count == 1 and "crate" or "crates"}`
 	prompt.note.Text = ""
 
-	for _, v2 in Crates.odds(series, owns, {}) do
+	for _, v2 in Crates.odds(series, owns, {}, lootCrates.opened and lootCrates.opened[series.id] or 0) do
 		local tile = prompt.tiles[v2.item.id]
 		local v3 = v2.chance == 0
 		tile.chance.Text = CratePanel.percentText(v2.chance)
@@ -1177,7 +1231,7 @@ function CratesWindow:refresh()
 	local randomItemsRestricted = Purchases.randomItemsRestricted()
 	self.empty.Visible = not visible
 	self.emptyShop.root.Visible = not randomItemsRestricted
-	self.emptyNote.Text = randomItemsRestricted and "Crates you earn from rewards show up here."
+	self.emptyNote.Text = randomItemsRestricted and "Crates you earn by playing show up here."
 		or "Get crates in the Shop, then open them here."
 
 	self.getMore.root.Visible = visible and not randomItemsRestricted

@@ -4237,7 +4237,8 @@ local nodes10 = {
 		partner = "E",
 		name = "Mech Rockets",
 		short = "Mech Rockets",
-		text = "The mech fires free rockets.",
+		text = "Your Titan fires 2 rockets by itself every 3s. Rocket Swarm (E) still costs diamonds.",
+		lines = { "2 free rockets every 3s" },
 		mods = {
 			{ flag = "mechRockets", every = 3, count = 2 }
 		}

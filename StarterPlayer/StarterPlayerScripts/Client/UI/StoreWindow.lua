@@ -2986,6 +2986,10 @@ function StoreWindow:canBuySeason(p): boolean
 		return not (v26 and v26.premium)
 	end
 
+	if p.season == "tiers" and Purchases.randomItemsRestricted() then
+		return false
+	end
+
 	return (not v26 and 1 or Season.tierOf(v26.xp)) + (p.seasonTiers or 0) <= Season.maxTier
 end
 
@@ -3975,7 +3979,8 @@ function StoreWindow:refreshCard(data)
 			elseif canBuySeason then
 				text = `You're at tier <font color="#FFE14D">{v27}</font> / {Season.maxTier}`
 			else
-				text = v25 == "active" and (compact and "Near max tier" or "Not enough tiers left")
+				text = v25 == "active"
+					and (Purchases.randomItemsRestricted() and "Tier skips can't be bought on your account." or compact and "Near max tier" or "Not enough tiers left")
 					or compact and "Season only"
 					or "Only during the season"
 			end

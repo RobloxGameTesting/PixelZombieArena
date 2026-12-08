@@ -1248,41 +1248,97 @@ if camp then
 	})
 end
 
-for k, v64 in { -330, -110, 110, 330 } do
+local v64 = v10 - 72
+
+table.insert(props, {
+	kind = "ClanHall",
+	x = v64,
+	y = 366.5,
+	w = 144,
+	h = 171
+})
+
+for k, v65 in props do
+	if v65.kind == "Tree" and v65.x == v9 + 750 and v65.y == 326 then
+		table.remove(props, k)
+		break
+	end
+end
+
+table.insert(interactables, {
+	id = "ClanHall",
+	opens = "ClanHallSoon",
+	icon = "shield",
+	prompt = "Clan Hall",
+	x = v64,
+	y = 462,
+	range = 70,
+	promptY = 325
+})
+
+table.insert(npcs, {
+	id = "ClanKeeper",
+	name = "Clan Keeper",
+	opens = "ClanKeeperSoon",
+	icon = "shield",
+	prompt = "Clans",
+	greeting = "Clans are coming soon!",
+	lines = { "The Clan Hall isn't open yet.", "Team up with your friends and get ready!" },
+	x = v64 - 86,
+	y = 461,
+	range = 80,
+	facing = -1,
+	look = game and {
+		hair = "hair_shadowbangs",
+		hairColor = Color3.fromRGB(221, 237, 242),
+		face = "face_sassy",
+		eyeColor = Color3.fromRGB(240, 82, 82),
+		skinColor = Color3.fromRGB(255, 232, 216),
+		outfit = "outfit_tactical",
+		top = "dress_maid",
+		bottom = "bottom_tactical",
+		boots = "shoes_everyday",
+		hat = "hat_bunnyears",
+		extra = "wings_mini_angel",
+		effect = "fx_hearts"
+	} or {}
+})
+
+for k, v65 in { -330, -110, 110, 330 } do
 	zones[k] = {
-		x = v64,
+		x = v65,
 		y = -322,
 		w = 150,
 		h = 110,
 		seats = {
 			{
-				x = v64 - 30,
+				x = v65 - 30,
 				y = -507,
 				facing = 1
 			},
 			{
-				x = v64 + 30,
+				x = v65 + 30,
 				y = -507,
 				facing = -1
 			},
 			{
-				x = v64 - 30,
+				x = v65 - 30,
 				y = -441,
 				facing = 1
 			},
 			{
-				x = v64 + 30,
+				x = v65 + 30,
 				y = -441,
 				facing = -1
 			}
 		}
 	}
 
-	gates[k] = { x = v64, y = -600, w = 150 }
+	gates[k] = { x = v65, y = -600, w = 150 }
 	table.insert(props, {
 		kind = "Truck",
 		zone = k,
-		x = v64,
+		x = v65,
 		y = -485,
 		w = 119,
 		h = 226
@@ -1350,20 +1406,20 @@ if raid then
 end
 
 if v3 then
-	for k, v66 in decor do
-		if v66.kind == "Flowers" and v66.x == 650 and v66.y == -190 then
+	for k, v67 in decor do
+		if v67.kind == "Flowers" and v67.x == 650 and v67.y == -190 then
 			table.remove(decor, k)
 			break
 		end
 	end
 end
 
-for _, v65 in decor do
-	if v65.kind == "Lamp" then
+for _, v66 in decor do
+	if v66.kind == "Lamp" then
 		table.insert(props, {
 			kind = "Post",
-			x = v65.x,
-			y = v65.y - 5,
+			x = v66.x,
+			y = v66.y - 5,
 			w = 18,
 			h = 10
 		})
@@ -1419,21 +1475,21 @@ local Plaza = {
 	ground = 0,
 	decor = 0
 }
-local v65 = {
+local v66 = {
 	kind = "Stone",
 	x = (v8 + v10) / 2,
 	y = (v11 + -230) / 2,
 	w = v10 - v8,
 	h = v11 - -230
 }
-local v66 = {
+local v67 = {
 	kind = "Grass",
 	x = (v8 + -454) / 2,
 	y = -138,
 	w = -454 - v8,
 	h = 176
 }
-local v67 = {
+local v68 = {
 	kind = "Grass",
 	x = (v8 + -612) / 2,
 	y = 20,
@@ -1441,31 +1497,31 @@ local v67 = {
 	h = 140
 }
 
-local v68 = 336 + v7
-local v69 = {
+local v69 = 336 + v7
+local v70 = {
 	kind = "Grass",
 	x = (v8 + -612) / 2,
-	y = (v68 + 230) / 2,
+	y = (v69 + 230) / 2,
 	w = -612 - v8,
-	h = v68 - 230
+	h = v69 - 230
 }
 
-local v70 = zone("Grass", 612, 210, v10, 336 + v7) -- inferred equivalent call
-local v71 = {
+local v71 = zone("Grass", 612, 210, v10, 336 + v7) -- inferred equivalent call
+local v72 = {
 	kind = "Stone",
 	x = (v12 + v8) / 2,
 	y = 130,
 	w = v8 - v12,
 	h = 540
 }
-local v72 = {
+local v73 = {
 	kind = "Dirt",
 	x = (minX + v12) / 2,
 	y = 130,
 	w = v12 - minX,
 	h = 540
 }
-local v73 = {
+local v74 = {
 	kind = "Stone",
 	x = 0,
 	y = (v11 + v13) / 2,
@@ -1473,9 +1529,9 @@ local v73 = {
 	h = v13 - v11
 }
 
-local v74 = zone("Grass", -maxX, v11 + 24, -390, v13) -- inferred equivalent call
+local v75 = zone("Grass", -maxX, v11 + 24, -390, v13) -- inferred equivalent call
 Plaza.ground = {
-	v65,
+	v66,
 	{
 		kind = "Asphalt",
 		x = 0,
@@ -1497,9 +1553,9 @@ Plaza.ground = {
 		w = 409,
 		h = 232
 	},
-	v66,
 	v67,
-	v69,
+	v68,
+	v70,
 	{
 		kind = "Grass",
 		x = 698,
@@ -1507,11 +1563,11 @@ Plaza.ground = {
 		w = 176,
 		h = 202
 	},
-	v70,
 	v71,
 	v72,
 	v73,
 	v74,
+	v75,
 	zone("Grass", 390, v11 + 24, maxX, v13), -- inferred equivalent call
 	{
 		kind = "Carpet",
@@ -1525,8 +1581,8 @@ Plaza.ground = {
 Plaza.decor = decor
 
 if raid then
-	for k, v76 in Plaza.ground do
-		if v76.kind == "Grass" and v76.x == 698 and v76.y == -125 then
+	for k, v77 in Plaza.ground do
+		if v77.kind == "Grass" and v77.x == 698 and v77.y == -125 then
 			table.remove(Plaza.ground, k)
 			break
 		end
@@ -1562,18 +1618,18 @@ end
 function Plaza.hallSolids(p: string, p2: number)
 	local result = {}
 
-	for k, v76 in Plaza.hallSpots(p, p2) do
+	for k, v77 in Plaza.hallSpots(p, p2) do
 		if not (k > 1) then
 			continue
 		end
 
-		local v77 = v76.kind == "front" and 70 or 110
+		local v78 = v77.kind == "front" and 70 or 110
 		table.insert(result, {
 			kind = "HallPlinth",
-			x = v76.x,
-			y = v76.y - v77 / 2,
-			w = v76.w,
-			h = v77
+			x = v77.x,
+			y = v77.y - v78 / 2,
+			w = v77.w,
+			h = v78
 		})
 	end
 
@@ -1589,12 +1645,12 @@ function Plaza.raidTeamSpots(value: number)
 
 	local team = raid.team
 	local x = raid.ranks.x
-	local v76 = raid.ranks.y + raid.ranks.h / 2
-	local v77 = team.front[math.clamp(value, 1, 4)]
+	local v77 = raid.ranks.y + raid.ranks.h / 2
+	local v78 = team.front[math.clamp(value, 1, 4)]
 	local function side(p: number) -- 2 equivalent calls inferred from this helper
 		table.insert(result, {
 			x = x + p * team.sideDx,
-			y = v76 + team.sideDy,
+			y = v77 + team.sideDy,
 			face = -p,
 			side = true
 		})
@@ -1604,11 +1660,11 @@ function Plaza.raidTeamSpots(value: number)
 		side(-1) -- inferred equivalent call
 	end
 
-	for k, v78 in v77 do
-		local face = #v77 == 1 and 1 or k == 1 and 1 or -1
+	for k, v79 in v78 do
+		local face = #v78 == 1 and 1 or k == 1 and 1 or -1
 		table.insert(result, {
-			x = x + v78,
-			y = v76 + team.frontDy,
+			x = x + v79,
+			y = v77 + team.frontDy,
 			face = face,
 			side = false
 		})
@@ -1630,15 +1686,15 @@ function Plaza.raidTeamSolids(p: number)
 
 	local team = raid.team
 
-	for _, v76 in Plaza.raidTeamSpots(p) do
-		local v77 = v76.side and -680 or v76.y - team.frontDepth
-		local v78 = v76.y + team.plinthFoot
+	for _, v77 in Plaza.raidTeamSpots(p) do
+		local v78 = v77.side and -680 or v77.y - team.frontDepth
+		local v79 = v77.y + team.plinthFoot
 		table.insert(result, {
 			kind = "RaidPlinth",
-			x = v76.x,
-			y = (v77 + v78) / 2,
+			x = v77.x,
+			y = (v78 + v79) / 2,
 			w = team.plinthW,
-			h = v78 - v77
+			h = v79 - v78
 		})
 	end
 
@@ -1687,11 +1743,11 @@ function Plaza.winterSolids()
 	local foot = Plaza.winter.foot
 	local result = {}
 
-	for _, v76 in Plaza.winter.snowmen do
+	for _, v77 in Plaza.winter.snowmen do
 		table.insert(result, {
 			kind = "Snowman",
-			x = v76.x,
-			y = v76.y,
+			x = v77.x,
+			y = v77.y,
 			w = foot.w,
 			h = foot.h
 		})

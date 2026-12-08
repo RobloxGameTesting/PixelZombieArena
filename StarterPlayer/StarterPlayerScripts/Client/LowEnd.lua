@@ -289,11 +289,14 @@ function LowEnd.waveScene(p: number): string
 	return if p == 10 then "W10Boss" else "W1-9"
 end
 
-local v10 = false
-function LowEnd.setPaused(flag: boolean)
-	v10 = flag
+local v10 = {}
+local v11 = false
+function LowEnd.setPaused(flag: boolean, value: string?)
+	v10[value or "solo"] = flag and true or nil
+	local v12 = v11
+	v11 = next(v10) ~= nil
 
-	if not flag then
+	if v12 and not v11 then
 		LowEnd.hold(1)
 	end
 end
@@ -308,21 +311,21 @@ function LowEnd.startAuto()
 	LowEnd.setChoice(v)
 
 	if isStudio then
-		for _, v11 in { "QualityTier", "LowEndOff" } do
-			Workspace:GetAttributeChangedSignal(v11):Connect(changed)
+		for _, v12 in { "QualityTier", "LowEndOff" } do
+			Workspace:GetAttributeChangedSignal(v12):Connect(changed)
 		end
 	end
 
-	local v11 = true
+	local v12 = true
 	UserInputService.WindowFocused:Connect(function()
-		v11 = true
+		v12 = true
 		LowEnd.hold(2)
 	end)
 	UserInputService.WindowFocusReleased:Connect(function()
-		v11 = false
+		v12 = false
 	end)
 	RunService.Heartbeat:Connect(function(dt: number)
-		if dt > 0.5 or not v11 or v10 then
+		if dt > 0.5 or not v12 or v11 then
 			return
 		end
 

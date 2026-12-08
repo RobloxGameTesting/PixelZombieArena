@@ -4,6 +4,7 @@ local Snapshot = require(ReplicatedStorage.Shared.Snapshot)
 local Glow = require(script.Parent.Glow)
 local Sprites = require(script.Parent.Sprites)
 local SheetWarm = require(script.Parent.SheetWarm)
+local CharacterBake = require(script.Parent.CharacterBake)
 
 local StructureLook = Snapshot.StructureLook
 local Gold = Snapshot.StructureFlag.Gold
@@ -11,7 +12,9 @@ local Hot = Snapshot.StructureFlag.Hot
 local Spinning = Snapshot.StructureFlag.Spinning
 local Armed = Snapshot.StructureFlag.Armed
 
-local color = Color3.fromRGB(40, 54, 40)
+local color = Color3.fromRGB(255, 255, 255)
+
+local color2 = Color3.fromRGB(40, 54, 40)
 
 local v = {
 	Tesla = { 22, Color3.fromRGB(140, 210, 255) },
@@ -19,7 +22,7 @@ local v = {
 	Cryo = { 24, Color3.fromRGB(150, 230, 255) }
 }
 
-local color2 = Color3.fromRGB(150, 255, 110)
+local color3 = Color3.fromRGB(150, 255, 110)
 local object = setmetatable({}, {
 	__newindex = function() end
 })
@@ -682,8 +685,8 @@ function Structures:tower(p)
 					p4.lightY = lightY
 					local v12 = light[1] - v8
 					local v13 = v6 + light[2] - v9
-					p4.ventGlow = Glow.attach(v7, "lantern", 40, color2, v12, v13)
-					p4.ventGlass = Glow.attach(v7, "lanternGlass", 10, color2, v12, v13)
+					p4.ventGlow = Glow.attach(v7, "lantern", 40, color3, v12, v13)
+					p4.ventGlass = Glow.attach(v7, "lanternGlass", 10, color3, v12, v13)
 					p4.ventGlowSize = 40
 				end
 
@@ -842,7 +845,7 @@ function Structures:bunker(p)
 				local frame2 = Instance.new("Frame")
 				frame2.Position = UDim2.fromOffset(v11[1] - v7, v5 + v11[2] - v8)
 				frame2.Size = UDim2.fromOffset(2, 1)
-				frame2.BackgroundColor3 = color
+				frame2.BackgroundColor3 = color2
 				frame2.BorderSizePixel = 0
 				frame2.ZIndex = 2
 				frame2.Parent = holder
@@ -871,6 +874,42 @@ function Structures:bunker(p)
 
 			pixelPorts.slitY = slitY
 			state.pixelPorts = pixelPorts
+
+			function state.setOutline(flag: boolean): boolean
+				local mineOutline = state.outlineLabel
+
+				if flag then
+					if not mineOutline then
+						local spriteOutline = CharacterBake.spriteOutline(sprites, v4, 1)
+
+						if not spriteOutline then
+							return false
+						end
+
+						local frame2 = v4.frames[1]
+						mineOutline = Instance.new("ImageLabel")
+						mineOutline.Name = "MineOutline"
+						mineOutline.BackgroundTransparency = 1
+						mineOutline.ResampleMode = Enum.ResamplerMode.Pixelated
+						mineOutline.ImageContent = spriteOutline.content
+						mineOutline.ImageColor3 = color
+						mineOutline.Size = UDim2.fromOffset(spriteOutline.w, spriteOutline.h)
+						mineOutline.Position = UDim2.fromOffset(
+							-v7 + (frame2[5] or 0) - spriteOutline.pad,
+							v5 - v8 + (frame2[6] or 0) - spriteOutline.pad
+						)
+
+						mineOutline.Parent = sprites:holder(frame, 1)
+						state.outlineLabel = mineOutline
+					end
+
+					mineOutline.ImageTransparency = 0
+				elseif mineOutline then
+					mineOutline.ImageTransparency = 1
+				end
+
+				return true
+			end
 		end
 	end
 

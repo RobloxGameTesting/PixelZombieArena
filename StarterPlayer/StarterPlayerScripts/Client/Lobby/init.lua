@@ -61,6 +61,8 @@ local Style = require(script.Parent.UI.Style)
 local PlayerList = require(script.Parent.UI.PlayerList)
 local Toast = require(script.Parent.UI.Toast)
 local FirstSteps = require(script.FirstSteps)
+local RejoinCard = require(script.RejoinCard)
+local LastRunCard = require(script.LastRunCard)
 local TopBar = require(script.Parent.UI.TopBar)
 local FriendsOnline = require(script.Parent.FriendsOnline)
 local UpgradeShop = require(script.Parent.UI.UpgradeShop)
@@ -525,6 +527,12 @@ function Lobby.new(data)
 		open = function(self: string, p, ...)
 			if self == "Leaderboard" and object.hall and object.hall:owns(p) then
 				openMenu("Leaderboard", p, object.hall:viewMap(p), "hall")
+			elseif self == "ClanHallSoon" then
+				object.toast:show("Clans are coming soon!", Style.color.accent)
+				Net.get("Request"):FireServer("GuideLog", "Tease:ClanHall")
+			elseif self == "ClanKeeperSoon" then
+				object:clanKeeperTalk()
+				Net.get("Request"):FireServer("GuideLog", "Tease:ClanKeeper")
 			elseif self == "EventHall" and CampEvent.state(workspace:GetServerTimeNow()) == "live" then
 				openMenu("HolidayShop")
 			else
@@ -732,6 +740,8 @@ function Lobby.new(data)
 	table.insert(v.list, `rest {string.format("%.1f", (now5 - v.at) * 1000)}`)
 	v.at = now5
 
+	object.rejoinCard = RejoinCard.new()
+	object.lastRunCard = LastRunCard.new()
 	object.firstSteps = FirstSteps.new(object)
 	object.firstSteps:setProfile(data.profile)
 
@@ -1193,13 +1203,32 @@ function Lobby:cardBlocked()
 	return v2
 end
 
-function Lobby.onSnapshot(p, buf: buffer)
-	local avatars = p.avatars
-	local range = p.range
-	Snapshot.decodeLobby(buf, function(p2: number, p3: number, p4: number, p5: number, p6: number?, p7: number?)
-		avatars:apply(p2, p3, p4, p5)
-		range:apply(p2, p5, p6, p7)
-	end)
+function Lobby:onSnapshot(buf: buffer)
+	local avatars = self.avatars
+	local range = self.range
+
+	if typeof(buf) ~= "buffer" then
+		return
+	end
+
+	local v2 = {}
+	local success, result = pcall(
+		Snapshot.decodeLobby,
+		buf,
+		function(p: number, p2: number, p3: number, p4: number, p5: number?, p6: number?)
+			table.insert(v2, { p, p2, p3, p4, p5, p6 })
+		end
+	)
+
+	if success then
+		for _, v3 in v2 do
+			avatars:apply(v3[1], v3[2], v3[3], v3[4])
+			range:apply(v3[1], v3[4], v3[5], v3[6])
+		end
+	elseif not self.badSnapshotWarned then
+		self.badSnapshotWarned = true
+		warn(`[Lobby] dropped a bad lobby snapshot ({buffer.len(buf)} bytes): {result}`)
+	end
 end
 
 function Lobby:onEvent(p: string, profile)
@@ -1248,7 +1277,7 @@ function Lobby:onEvent(p: string, profile)
 				end
 			end)
 		end
-	elseif p == "TowerPeers" or p == "TowerBest" or p == "TowerGift" then
+	elseif p == "TowerPeers" or p == "TowerBest" or p == "TowerGift" or p == "TowerWarp" then
 		if self.tower and self.tower.onEvent then
 			self.tower:onEvent(p, profile)
 		end
@@ -1354,8 +1383,8 @@ function Lobby:onEvent(p: string, profile)
 		v3.at = profile.status ~= "ok" and -1e999 or os.clock()
 		self.menus.Leaderboard:setBoard(profile)
 
-		if board == "tower" and self.tower and self.tower.setBoardData then
-			self.tower:setBoardData(profile)
+		if (board == "tower" or board == "towerHard") and self.tower and self.tower.setBoardData then
+			self.tower:setBoardData(profile, board)
 		end
 
 		if board == "wave" and profile.current then
@@ -1369,6 +1398,8 @@ function Lobby:onEvent(p: string, profile)
 		end
 	elseif p == "TrialDone" then
 		self.firstSteps:setTrialDone(profile)
+	elseif p == "RejoinOffer" then
+		self.firstSteps:setRejoin(profile)
 	elseif p == "AwayRun" then
 		self.firstSteps:setAwayRun(profile)
 	elseif p == "Emote" then
@@ -1997,7 +2028,7 @@ function Lobby:enterTower(p: string, p2)
 	Music.play("TowerMusic")
 end
 
-function Lobby:climbTower()
+function Lobby:climbTower(flag: boolean?)
 	if self.tower or self.me.boarding then
 		return
 	end
@@ -2006,7 +2037,7 @@ function Lobby:climbTower()
 		self:getOpenMenu():close()
 	end
 
-	Net.get("Request"):FireServer("TowerEnter")
+	Net.get("Request"):FireServer("TowerEnter", flag and { hard = true } or nil)
 end
 
 function Lobby:onSleigh(p: string, p2)
@@ -2087,8 +2118,37 @@ function Lobby:leaveTower(flag: boolean?)
 	end
 end
 
+function Lobby:clanKeeperTalk()
+	local lines = nil
+
+	for _, npc in Plaza.npcs do
+		if npc.id == "ClanKeeper" then
+			lines = npc.lines
+		end
+	end
+
+	if typeof(lines) ~= "table" then
+		return
+	end
+
+	self.keeperTalk = (self.keeperTalk or 0) + 1
+	local keeperTalk = self.keeperTalk
+
+	for k, line in lines do
+		task.delay((k - 1) * 2.6, function()
+			if self.destroyed or self.keeperTalk ~= keeperTalk then
+				return
+			end
+
+			self.npcs:call("ClanKeeper", line)
+		end)
+	end
+end
+
 function Lobby:destroy()
 	self.destroyed = true
+	self.rejoinCard:destroy()
+	self.lastRunCard:destroy()
 	self:leaveTower(true)
 	ShopParts.setGetMoney(nil)
 

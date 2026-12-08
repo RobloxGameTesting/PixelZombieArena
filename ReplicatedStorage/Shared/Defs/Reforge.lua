@@ -36,8 +36,50 @@ local function blasts(p): boolean -- 2 equivalent calls inferred from this helpe
 	return p.blastRadius ~= nil or p.burstRadius ~= nil
 end
 
-local function push(data) -- 1 equivalent call inferred from this helper
-	return math.max(data.knockback or 0, data.blastKnockback or 0) * data.pellets / data.interval
+local v = {}
+function Reforge.realPush(data)
+	local selected = data.id and v[data.id]
+
+	if selected then
+		return selected
+	end
+
+	local v2 = data.blastRadius and 0 or data.knockback or 0
+	local v3 = math.max(data.blastKnockback or 0, data.burstKnockback or 0)
+	local v4 = math.max(1, (math.floor(data.pellets or 1)))
+	local total = 0
+	local v5 = 0
+	local v6 = 0
+	local v7 = 0
+	local total2 = 0
+
+	while total < 5 do
+		if v5 <= 0 then
+			for _ = 1, v4 do
+				v6 = math.min(400, v6 + v2)
+			end
+
+			if v3 > 0 then
+				v6 = math.min(400, v6 + v3)
+			end
+
+			v5 += Guns.fireInterval(data, v7)
+		end
+
+		total2 += v6 * (1 / 60)
+		v6 *= 0.8187307530779818
+		v7 = Guns.spinAfter(data, v7, true, 1 / 60)
+		v5 -= 1 / 60
+		total += 1 / 60
+	end
+
+	local v8 = total2 / 5
+
+	if data.id then
+		v[data.id] = v8
+	end
+
+	return v8
 end
 
 local function pieces(data): boolean
@@ -113,9 +155,10 @@ Reforge.list = {
 				and data.beam == nil
 				and ((data.knockback or 0) > 0 or (data.blastKnockback or 0) > 0)
 		end,
-		rolls = function(data): boolean
-			return push(data) >= 110 -- inferred equivalent call
-		end
+		rolls = function(p): boolean
+			return Reforge.realPush(p) >= 35
+		end,
+		retire = true
 	},
 	{
 		id = "Lucky",
@@ -160,7 +203,7 @@ Reforge.list = {
 		shares = { 0.1, 0.2, 0.35, 0.55 },
 		stackShares = { 1, 0.75, 0.6 },
 		fits = function(data)
-			local v = data.flame ~= true
+			local v2 = data.flame ~= true
 				and data.beam == nil
 				and data.blastRadius == nil
 				and data.burstRadius == nil
@@ -169,7 +212,7 @@ Reforge.list = {
 				and data.shards == nil
 				and data.skip == nil
 
-			if v then
+			if v2 then
 				if data.pierce >= 1 then
 					return data.pierce < 5
 				end
@@ -177,7 +220,7 @@ Reforge.list = {
 				return false
 			end
 
-			return v
+			return v2
 		end
 	},
 	{
@@ -271,32 +314,53 @@ function Reforge.gunMax()
 end
 
 function Reforge.fits(p, p2: string)
-	local v = Reforge.byId[p2]
+	local v2 = Reforge.byId[p2]
 
-	if v and p then
-		return v.fits == nil or v.fits(p)
+	if v2 and p then
+		return v2.fits == nil or v2.fits(p)
 	end
 
 	return false
 end
 
-local v = {}
-function Reforge.pool(p)
-	local v2 = v[p.id]
+function Reforge.retired(p, p2: string)
+	local v2 = Reforge.byId[p2]
+	local v3
 
-	if v2 then
-		return v2
+	if v2 == nil or v2.retire ~= true or p == nil then
+		return false
+	end
+
+	v3 = Reforge.fits(p, p2)
+
+	if v3 then
+		if v2.rolls == nil then
+			return false
+		end
+
+		return not v2.rolls(p)
+	end
+
+	return v3
+end
+
+local v2 = {}
+function Reforge.pool(p)
+	local v3 = v2[p.id]
+
+	if v3 then
+		return v3
 	end
 
 	local noElement = Reforge.noElements[p.id]
 	local result = {}
 
-	for _, v3 in { false, true } do
+	for _, v4 in { false, true } do
 		for _, item in Reforge.list do
 			if
-				(item.color ~= nil) ~= v3
+				(item.color ~= nil) ~= v4
 				or item.held
-				or not (not v3 or not noElement or noElement ~= true and noElement[item.id])
+				or not (not v4 or not noElement or noElement ~= true and noElement[item.id])
 				or not Reforge.fits(p, item.id)
 			then
 				continue
@@ -310,7 +374,7 @@ function Reforge.pool(p)
 		end
 	end
 
-	v[p.id] = result
+	v2[p.id] = result
 	return result
 end
 
@@ -327,20 +391,20 @@ function Reforge.openSlots(p: number)
 end
 
 function Reforge.isElement(p: string): boolean
-	local v2 = Reforge.byId[p]
-	return v2 ~= nil and v2.color ~= nil
+	local v3 = Reforge.byId[p]
+	return v3 ~= nil and v3.color ~= nil
 end
 
 function Reforge.others(options, p: number)
 	local result = nil
 
-	for _, v2 in options or {} do
-		if not (v2.slot ~= p and Reforge.isElement(v2.id)) then
+	for _, v3 in options or {} do
+		if not (v3.slot ~= p and Reforge.isElement(v3.id)) then
 			continue
 		end
 
 		result = result or {}
-		result[v2.id] = true
+		result[v3.id] = true
 	end
 
 	return result
@@ -364,22 +428,22 @@ function Reforge.odds(p, p2)
 	local pool = Reforge.pool(p)
 	local count = 0
 
-	for _, v2 in pool do
-		if not taken(v2.id, p2) then
+	for _, v3 in pool do
+		if not taken(v3.id, p2) then
 			count += 1
 		end
 	end
 
 	local result = {}
 
-	for _, v2 in pool do
-		if taken(v2.id, p2) then
+	for _, v3 in pool do
+		if taken(v3.id, p2) then
 			continue
 		end
 
 		for i = 1, Reforge.tiers do
 			table.insert(result, {
-				id = v2.id,
+				id = v3.id,
 				tier = i,
 				share = Reforge.tierOdds[i] / count
 			})
@@ -423,89 +487,89 @@ function Reforge.shown(p, p2: string, p3: number)
 		return p3, false
 	end
 
-	local v2 = math.max(p.blastKnockback or 0, p.burstKnockback or 0)
-	local v3 = not (v2 > 0) and 1e999 or 400 / v2 - 1
+	local v3 = math.max(p.blastKnockback or 0, p.burstKnockback or 0)
+	local v4 = not (v3 > 0) and 1e999 or 400 / v3 - 1
 
-	if p3 <= v3 then
+	if p3 <= v4 then
 		return p3, false
 	end
 
-	return math.round(v3 * 100) / 100, true
+	return math.round(v4 * 100) / 100, true
 end
 
 function Reforge.text(p, p2: string, p3: number)
-	local v2 = Reforge.byId[p2]
+	local v3 = Reforge.byId[p2]
 
-	if not (v2 and Reforge.isTier(p3)) then
+	if not (v3 and Reforge.isTier(p3)) then
 		return ""
 	end
 
-	if v2.texts then
-		return v2.texts[p3]
+	if v3.texts then
+		return v3.texts[p3]
 	end
 
-	local shown, v3 = Reforge.shown(p, p2, v2.values[p3])
-	local v4
-
-	if v2.percent then
-		v4 = `{math.round(shown * 1000) / 10}%`
-	else
-		v4 = tostring(shown)
-	end
-
+	local shown, v4 = Reforge.shown(p, p2, v3.values[p3])
 	local v5
 
-	if v2.sprayText and typeof(p) == "table" and (p.flame == true or p.beam ~= nil) then
-		v5 = v2.sprayText
+	if v3.percent then
+		v5 = `{math.round(shown * 1000) / 10}%`
 	else
-		v5 = v2.text
+		v5 = tostring(shown)
 	end
 
-	return string.gsub(v5 or "", "%%s", (string.gsub(v4, "%%", "%%%%"))) .. (v3 and " (max)" or "")
+	local v6
+
+	if v3.sprayText and typeof(p) == "table" and (p.flame == true or p.beam ~= nil) then
+		v6 = v3.sprayText
+	else
+		v6 = v3.text
+	end
+
+	return string.gsub(v6 or "", "%%s", (string.gsub(v5, "%%", "%%%%"))) .. (v4 and " (max)" or "")
 end
 
 function Reforge.detail(p: string, p2)
-	local v2 = Reforge.byId[p]
+	local v3 = Reforge.byId[p]
 
-	if not v2 then
+	if not v3 then
 		return ""
 	end
 
 	if p == "Punchy" then
-		local v3 = {}
+		local v4 = {}
 
 		for i = 1, Reforge.tiers do
-			table.insert(v3, (tostring((math.round(Reforge.shown(p2, p, v2.values[i]) * 100)))))
+			table.insert(v4, (tostring((math.round(Reforge.shown(p2, p, v3.values[i]) * 100)))))
 		end
 
-		return `Pushes zombies {table.concat(v3, " / ")}% harder`
-	elseif v2.sprayDetail and typeof(p2) == "table" and (p2.flame == true or p2.beam ~= nil) then
-		return v2.sprayDetail
+		return `Pushes zombies {table.concat(v4, " / ")}% harder`
+	elseif v3.sprayDetail and typeof(p2) == "table" and (p2.flame == true or p2.beam ~= nil) then
+		return v3.sprayDetail
 	else
-		return v2.detail
+		return v3.detail
 	end
 end
 
 function Reforge.label(p: string, p2: number)
-	local v2 = Reforge.byId[p]
+	local v3 = Reforge.byId[p]
 
-	if v2 then
-		return `{v2.name} {Reforge.tierNames[p2] or ""}`
+	if v3 then
+		return `{v3.name} {Reforge.tierNames[p2] or ""}`
 	end
 
 	return ""
 end
 
 function Reforge.lead(options)
-	local v2 = nil
+	local v3 = nil
 
-	for _, v3 in options or {} do
-		if Reforge.byId[v3.id] and (not v2 or v3.tier > v2.tier) then
-			v2 = v3
+	for _, v4 in options or {} do
+		if Reforge.byId[v4.id] and (not v3 or v4.tier > v3.tier) then
+			v3 = v4
 		end
 	end
 
-	return v2
+	return v3
 end
 
 function Reforge.gunName(p, p2)
@@ -514,14 +578,14 @@ function Reforge.gunName(p, p2)
 		p2 = lead and lead.id
 	end
 
-	local v2
+	local v3
 
 	if p2 then
-		v2 = Reforge.byId[p2]
+		v3 = Reforge.byId[p2]
 	end
 
-	if v2 and v2.name ~= string.match(p.name, "^%S+") then
-		return `{v2.name} {p.name}`
+	if v3 and v3.name ~= string.match(p.name, "^%S+") then
+		return `{v3.name} {p.name}`
 	end
 
 	return p.name
@@ -575,20 +639,20 @@ function Reforge.perk(p, id, tier)
 		return nil
 	end
 
-	local v2 = Reforge.byId[id]
+	local v3 = Reforge.byId[id]
 
-	if not (v2 and Reforge.fits(p, id)) then
+	if not (v3 and Reforge.fits(p, id)) then
 		return nil
 	end
 
 	local formatted = `{p.id}:{id}:{tier}`
-	local v3 = values[formatted]
+	local v4 = values[formatted]
 
-	if v3 then
-		return v3
+	if v4 then
+		return v4
 	end
 
-	local v4 = {
+	local v5 = {
 		id = id,
 		tier = tier,
 		key = formatted,
@@ -596,35 +660,35 @@ function Reforge.perk(p, id, tier)
 			{ id = id, tier = tier }
 		}
 	}
-	fill(v4, p, v2, v2.values[tier], 1)
-	v4.color = v2.color
-	values[formatted] = table.freeze(v4)
-	return v4
+	fill(v5, p, v3, v3.values[tier], 1)
+	v5.color = v3.color
+	values[formatted] = table.freeze(v5)
+	return v5
 end
 
 local function live(p, list)
-	local v2 = false
+	local v3 = false
 	local result = {}
 
 	for i = 1, Reforge.slots do
 		local item = list[i]
-		local v3
+		local v4
 
 		if typeof(item) == "table" then
-			v3 = Reforge.perk(p, item.id, item.tier)
+			v4 = Reforge.perk(p, item.id, item.tier)
 		end
 
-		if not v3 then
+		if not v4 then
 			continue
 		end
 
-		if Reforge.isElement(v3.id) then
-			if not v2 then
-				table.insert(result, v3)
-				v2 = true
+		if Reforge.isElement(v4.id) then
+			if not v3 then
+				table.insert(result, v4)
+				v3 = true
 			end
 		else
-			table.insert(result, v3)
+			table.insert(result, v4)
 		end
 	end
 
@@ -632,9 +696,9 @@ local function live(p, list)
 end
 
 local function sumOf(items, p: string)
-	local v2 = Reforge.byId[p]
-	local v3 = 0
-	local v4 = 1
+	local v3 = Reforge.byId[p]
+	local v4 = 0
+	local v5 = 1
 	local count = 0
 
 	for _, item in items do
@@ -642,17 +706,17 @@ local function sumOf(items, p: string)
 			continue
 		end
 
-		local value = v2.values[item.tier]
-		v3 += value
-		v4 *= 1 - value
+		local value = v3.values[item.tier]
+		v4 += value
+		v5 *= 1 - value
 		count += 1
 	end
 
-	if v2.multiply then
-		v3 = 1 - v4
+	if v3.multiply then
+		v4 = 1 - v5
 	end
 
-	return math.round(v3 * 1000000) / 1000000, count
+	return math.round(v4 * 1000000) / 1000000, count
 end
 
 function Reforge.total(p, p2, p3: string)
@@ -668,33 +732,33 @@ function Reforge.combine(p, p2)
 		return nil
 	end
 
-	local v2 = live(p, p2)
+	local v3 = live(p, p2)
 
-	if #v2 <= 1 then
-		return v2[1]
+	if #v3 <= 1 then
+		return v3[1]
 	end
 
-	local v3 = {}
+	local v4 = {}
 
-	for _, v4 in v2 do
-		table.insert(v3, v4.key)
+	for _, v5 in v3 do
+		table.insert(v4, v5.key)
 	end
 
-	local joined = table.concat(v3, "+")
-	local v4 = values[joined]
+	local joined = table.concat(v4, "+")
+	local v5 = values[joined]
 
-	if v4 then
-		return v4
+	if v5 then
+		return v5
 	end
 
-	local result = { id = v2[1].id, tier = v2[1].tier }
+	local result = { id = v3[1].id, tier = v3[1].tier }
 	local traits = {}
 
-	for _, v5 in v2 do
-		result.color = result.color or v5.color
-		table.insert(traits, { id = v5.id, tier = v5.tier })
-		local v6, v7 = sumOf(v2, v5.id)
-		fill(result, p, Reforge.byId[v5.id], v6, v7)
+	for _, v6 in v3 do
+		result.color = result.color or v6.color
+		table.insert(traits, { id = v6.id, tier = v6.tier })
+		local v7, v8 = sumOf(v3, v6.id)
+		fill(result, p, Reforge.byId[v6.id], v7, v8)
 	end
 
 	result.key = joined
@@ -704,24 +768,24 @@ function Reforge.combine(p, p2)
 end
 
 function Reforge.encode(items)
-	local v2 = {}
+	local v3 = {}
 
 	for k, item in items do
-		local v3 = tostring(k)
+		local v4 = tostring(k)
 
 		for _, trait in item.traits do
-			v3 ..= `:{trait.id}:{trait.tier}`
+			v4 ..= `:{trait.id}:{trait.tier}`
 		end
 
-		table.insert(v2, v3)
+		table.insert(v3, v4)
 	end
 
-	if #v2 == 0 then
+	if #v3 == 0 then
 		return nil
 	end
 
-	table.sort(v2)
-	return table.concat(v2, ",")
+	table.sort(v3)
+	return table.concat(v3, ",")
 end
 
 function Reforge.decode(value)
@@ -731,32 +795,32 @@ function Reforge.decode(value)
 		return result
 	end
 
-	for _, v2 in string.split(value, ",") do
-		local v3 = string.split(v2, ":")
-		local v4 = tonumber(v3[1])
-		local v5
+	for _, v3 in string.split(value, ",") do
+		local v4 = string.split(v3, ":")
+		local v5 = tonumber(v4[1])
+		local v6
 
-		if v4 then
-			v5 = Guns.list[v4]
+		if v5 then
+			v6 = Guns.list[v5]
 		end
 
-		if not (v5 and v4) then
+		if not (v6 and v5) then
 			continue
 		end
 
-		local v6 = {}
+		local v7 = {}
 
-		for i = 2, #v3 - 1, 2 do
-			table.insert(v6, {
-				id = v3[i],
-				tier = tonumber(v3[i + 1])
+		for i = 2, #v4 - 1, 2 do
+			table.insert(v7, {
+				id = v4[i],
+				tier = tonumber(v4[i + 1])
 			})
 		end
 
-		local combined = Reforge.combine(v5, v6)
+		local combined = Reforge.combine(v6, v7)
 
 		if combined then
-			result[v4] = combined
+			result[v5] = combined
 		end
 	end
 
@@ -769,41 +833,41 @@ function Reforge.drawn(p, data)
 		return p
 	end
 
-	local v2 = object[p]
+	local v3 = object[p]
 
-	if not v2 then
-		v2 = {}
-		object[p] = v2
+	if not v3 then
+		v3 = {}
+		object[p] = v3
 	end
 
-	local v3 = v2[data.key]
+	local v4 = v3[data.key]
 
-	if v3 then
-		return v3
+	if v4 then
+		return v4
 	end
 
-	v3 = table.clone(p)
+	v4 = table.clone(p)
 
 	if data.speed then
-		v3.speed = p.speed * data.speed
+		v4.speed = p.speed * data.speed
 	end
 
 	if data.pierce then
-		v3.pierce = p.pierce + data.pierce
+		v4.pierce = p.pierce + data.pierce
 	end
 
 	if data.color then
-		v3.bulletTint = true
-		v3.bulletColor = data.color
-		v3.sparkColor = data.color
-		v3.glowColor = data.color
-		v3.beamColor = data.color
-		v3.element = data.chill and "Frost" or data.shock and "Shock" or "Burning"
+		v4.bulletTint = true
+		v4.bulletColor = data.color
+		v4.sparkColor = data.color
+		v4.glowColor = data.color
+		v4.beamColor = data.color
+		v4.element = data.chill and "Frost" or data.shock and "Shock" or "Burning"
 	end
 
-	v2[data.key] = v3
+	v3[data.key] = v4
 
-	return v3
+	return v4
 end
 
 return Reforge
